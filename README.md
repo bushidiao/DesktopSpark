@@ -2,8 +2,7 @@
 
 A transparent topmost decoration frame around your Windows desktop. Each monitor gets a
 configurable rounded narrow border drawn over every window and the taskbar; the whole
-window is click-through, so it never blocks content or steals focus. Full plan in
-[PLAN.md](PLAN.md).
+window is click-through, so it never blocks content or steals focus.
 
 ## Features
 
