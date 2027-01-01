@@ -13,6 +13,7 @@
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
+        Foreground="{DynamicResource M3.OnSurface}"
         FontFamily="Segoe UI, Microsoft YaHei UI"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
@@ -24,7 +25,10 @@
        style set (it already merges the per-control MD2/MD3 dictionaries); Snackbar's dictionary
        is merged separately because Defaults does not include it. The baseline-scheme dictionary
        (Themes/M3Roles.*) is added in code-behind (light/dark per Windows app mode) for the
-       exact M3 baseline hex of surfaces/roles this window references directly. -->
+       exact M3 baseline hex of surfaces/roles this window references directly.
+        Window Foreground: MDIX TextBox templates bind Foreground to the nearest ancestor's
+        TextElement.Foreground (fallback Black), so the window supplies the baseline on-surface
+        role; without it field text and floating hints render black on the dark surface. -->
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="56" CornerRadius="28"
                   ResizeBorderThickness="0" GlassFrameThickness="0" />
