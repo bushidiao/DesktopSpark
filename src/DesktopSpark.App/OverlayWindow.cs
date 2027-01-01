@@ -94,17 +94,41 @@ public sealed class OverlayWindow : Window
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
     }
 
-    /// <summary>Physical-pixel knobs converted into WPF units for this monitor's DPI.</summary>
-    private void ApplyGeometry(SparkFrame frame)
+    /// <summary>Physical-pixel knobs converted into WPF units for this monitor's DPI (initial install, no animation).</summary>
+    private void ApplyGeometry(SparkFrame frame) => ApplyGeometry(frame, animate: false);
+
+    private void ApplyGeometry(SparkFrame frame, bool animate)
     {
         double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
-        frame.TopThickness = _settings.TopThickness / scale;
-        frame.RightThickness = _settings.RightThickness / scale;
-        frame.BottomThickness = _settings.BottomThickness / scale;
-        frame.LeftThickness = _settings.LeftThickness / scale;
         frame.CornerRadius = _settings.CornerRadius / scale;
         frame.Color = _settings.Color;
         frame.BandOpacity = _settings.Opacity;
+        ApplyThickness(frame, animate);
+    }
+
+    /// <summary>
+    /// Border thickness for the current focus: the per-app rule (desktop / focused exe)
+    /// when one hits, else the base per-side settings. Physical px → WPF units for this
+    /// monitor's DPI; animate routes the change through the MD3E spatial curve.
+    /// </summary>
+    private void ApplyThickness(SparkFrame frame, bool animate)
+    {
+        double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
+        int? rule = _settings.ResolveAppThickness(OverlayManager.FocusKey);
+        double top = rule ?? _settings.TopThickness;
+        double right = rule ?? _settings.RightThickness;
+        double bottom = rule ?? _settings.BottomThickness;
+        double left = rule ?? _settings.LeftThickness;
+        frame.SetThickness(top / scale, right / scale, bottom / scale, left / scale, animate);
+    }
+
+    /// <summary>Re-applies the thickness for the current focus key, animated (focus change).</summary>
+    internal void RefreshThickness()
+    {
+        if (Content is SparkFrame frame)
+        {
+            ApplyThickness(frame, animate: true);
+        }
     }
 
     /// <summary>Re-reads the shared settings (GUI Apply): restyle, refill, re-punch click-through.</summary>
@@ -115,7 +139,7 @@ public sealed class OverlayWindow : Window
         IsHitTestVisible = _settings.ClickThrough;
         if (Content is SparkFrame frame)
         {
-            ApplyGeometry(frame);
+            ApplyGeometry(frame, animate: true);
             _backdropDirty = true;
             UpdateSampledColor(frame);
         }

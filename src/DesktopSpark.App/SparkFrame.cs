@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace DesktopSpark.App;
 
@@ -82,6 +83,36 @@ public sealed class SparkFrame : FrameworkElement
     {
         get => (double)GetValue(BandOpacityProperty);
         set => SetValue(BandOpacityProperty, value);
+    }
+
+    /// <summary>
+    /// Sets the four side thicknesses (DIP). animate:false clears any running animation
+    /// and assigns directly; animate:true runs a 350 ms MD3E spatial (BackEase EaseOut,
+    /// <see cref="M3Motion.Spatial"/>) animation per side — WPF retargets from the current
+    /// animated value, so rapid focus switches stay smooth. BackEase undershoot below 0
+    /// is safe: <see cref="OnRender"/> clamps each side with Math.Max(0).
+    /// </summary>
+    public void SetThickness(double top, double right, double bottom, double left, bool animate)
+    {
+        SetThicknessAnimated(TopThicknessProperty, top, animate);
+        SetThicknessAnimated(RightThicknessProperty, right, animate);
+        SetThicknessAnimated(BottomThicknessProperty, bottom, animate);
+        SetThicknessAnimated(LeftThicknessProperty, left, animate);
+    }
+
+    private void SetThicknessAnimated(DependencyProperty property, double value, bool animate)
+    {
+        if (!animate)
+        {
+            BeginAnimation(property, null);
+            SetValue(property, value);
+            return;
+        }
+
+        BeginAnimation(property, new DoubleAnimation(value, TimeSpan.FromMilliseconds(350))
+        {
+            EasingFunction = M3Motion.Spatial,
+        });
     }
 
     protected override void OnRender(DrawingContext drawingContext)

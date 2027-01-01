@@ -15,6 +15,22 @@ public static class OverlayManager
     /// <summary>The live settings instance shared with the settings GUI.</summary>
     public static FrameSettings Settings => _settings;
 
+    /// <summary>
+    /// Focus key of the currently focused app ("desktop", lowercase exe name, or null).
+    /// New overlays initialise their thickness from this when they are built.
+    /// </summary>
+    public static string? FocusKey { get; private set; }
+
+    /// <summary>Focus changed (FocusTracker): restyle every overlay's border thickness.</summary>
+    public static void OnFocusChanged(string? key)
+    {
+        FocusKey = key;
+        foreach (OverlayWindow window in Overlays)
+        {
+            window.RefreshThickness();
+        }
+    }
+
     /// <summary>Push the shared settings into every open overlay (GUI Apply button).</summary>
     public static void Refresh()
     {
@@ -72,6 +88,8 @@ public static class OverlayManager
 
         foreach (MonitorDescriptor monitor in Monitors.GetAll())
         {
+            // New overlays initialise their thickness from the current FocusKey
+            // (OverlayWindow.InitializeOverlay → ApplyGeometry → ApplyThickness).
             var window = new OverlayWindow(_settings, monitor);
             window.Closed += OnClosed;
             Overlays.Add(window);

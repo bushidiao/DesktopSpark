@@ -11,6 +11,7 @@ public partial class App : System.Windows.Application
     private WinForms.ToolStripMenuItem? _traySettingsItem;
     private WinForms.ToolStripMenuItem? _trayExitItem;
     private HotkeyService? _hotkeys;
+    private FocusTracker? _focusTracker;
     private SettingsWindow? _settingsWindow;
     private AppSettingsWindow? _appSettingsWindow;
 
@@ -24,6 +25,12 @@ public partial class App : System.Windows.Application
         FrameSettings settings = FrameSettings.Load();
         Lang.Set(settings.Language);
         OverlayManager.ShowAll(settings);
+
+        // Per-app focus tracking: seed the overlays with the current focus key, then
+        // keep them in sync with focus changes.
+        _focusTracker = new FocusTracker();
+        OverlayManager.OnFocusChanged(_focusTracker.CurrentKey);
+        _focusTracker.Changed += key => OverlayManager.OnFocusChanged(key);
 
         // Start-with-Windows: HKCU Run value pointing at this exe, re-registered on every
         // start so the path stays correct after moves/updates.
@@ -120,6 +127,7 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         _settingsWindow?.Close();
+        _focusTracker?.Dispose();
         _hotkeys?.Dispose();
         _trayIcon?.Dispose();
         base.OnExit(e);

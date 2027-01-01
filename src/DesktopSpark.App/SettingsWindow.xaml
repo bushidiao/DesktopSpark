@@ -164,6 +164,48 @@
                  materialDesign:HintAssist.Hint="边框厚度 px"
                  materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
+        <!-- Per-app thickness switch: same construction as the uniform/wallpaper switches;
+             when checked it reveals the collapsible editor below (desktop rule + per-app
+             rule list + add row), hidden otherwise (UpdateAppThicknessEditor). -->
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+          <ToggleButton x:Name="AppThicknessBox"
+                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
+                        VerticalAlignment="Center" />
+          <TextBlock x:Name="AppThicknessText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+                     FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
+                     Text="按应用区分边框厚度" />
+        </StackPanel>
+
+        <!-- Per-app thickness editor (collapsed until the switch is on):
+             - desktop rule row: empty DesktopThicknessBox = no desktop rule (base thickness)
+             - rule rows are generated in code-behind (RebuildAppRules): exe name + thickness
+               field + remove icon button per row, 8dp row spacing
+             - add row: running-app exe picker + thickness field + add button -->
+        <StackPanel x:Name="AppThicknessEditor" Margin="0,16,0,0" Visibility="Collapsed">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="DesktopThicknessText" VerticalAlignment="Center" FontSize="14"
+                       FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
+                       Text="桌面" />
+            <TextBox x:Name="DesktopThicknessBox" Width="96" Margin="8,0,0,0" VerticalAlignment="Center"
+                     Style="{StaticResource M3EOutlinedTextBox}"
+                     materialDesign:HintAssist.Hint="厚度 px"
+                     materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
+          </StackPanel>
+
+          <StackPanel x:Name="AppRulesPanel" Margin="0,8,0,0" />
+
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <ComboBox x:Name="AppAddCombo" Width="150" VerticalAlignment="Center"
+                      Style="{StaticResource MaterialDesignOutlinedComboBox}" />
+            <TextBox x:Name="AppAddThicknessBox" Width="72" Margin="8,0,8,0" VerticalAlignment="Center"
+                     Style="{StaticResource M3EOutlinedTextBox}"
+                     materialDesign:HintAssist.Hint="厚度 px"
+                     materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
+            <Button x:Name="AppAddButton" Style="{StaticResource M3EPillFlat}"
+                    Content="添加" Click="AppAddButton_Click" />
+          </StackPanel>
+        </StackPanel>
+
         <TextBox x:Name="RadiusBox" Margin="0,16,0,0"
                  Style="{StaticResource M3EOutlinedTextBox}"
                  materialDesign:HintAssist.Hint="圆角半径 px"

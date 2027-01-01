@@ -10,6 +10,9 @@
   "clickThrough": true,
   "allMonitors": true,
   "uniformThickness": true,
+  "appThicknessEnabled": false,
+  "desktopThickness": null,
+  "appThickness": {},
   "wallpaperColor": false,
   "language": "en"
 }

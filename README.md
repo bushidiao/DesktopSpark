@@ -14,6 +14,9 @@ window is click-through, so it never blocks content or steals focus.
   follows the border colour.
 - **Rounding rule**: inner hole = configured corner radius; outer radius auto-grows to
   radius + max adjacent side thickness (thick borders keep the round corners).
+- **Per-app thickness**: thickness rules for the focused window's process or the desktop;
+  switching between them transitions smoothly with a 350ms MD3E spatial animation
+  (BackEase overshoot, the same motion source as the UI effects).
 - **Wallpaper sampling**: border colour follows the sampled average colour of the desktop
   wallpaper (cover-fit scale + 8px-step average); resampled on wallpaper change without
   pressing Apply.
@@ -48,6 +51,9 @@ window is click-through, so it never blocks content or steals focus.
 | `clickThrough` | click-through |
 | `allMonitors` | draw the frame on every monitor |
 | `uniformThickness` | uniform thickness mode (one value drives all sides, default on) |
+| `appThicknessEnabled` | per-app thickness mode (default off) |
+| `desktopThickness` | uniform thickness (physical px) while the desktop is focused; null = base thickness |
+| `appThickness` | lowercase exe name → uniform thickness (physical px) map |
 | `wallpaperColor` | border colour follows the sampled wallpaper average |
 | `language` | UI language, `en` (default) or `zh` |
 

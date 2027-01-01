@@ -41,6 +41,31 @@ public sealed class FrameSettings
     /// <summary>Uniform thickness mode: one value drives every side (per-side overrides cleared).</summary>
     public bool UniformThickness { get; set; } = true;
 
+    /// <summary>Per-app thickness mode: when on, the focused app's (or desktop's) rule replaces the base per-side thickness.</summary>
+    [JsonPropertyName("appThicknessEnabled")] public bool AppThicknessEnabled { get; set; } = false;
+
+    /// <summary>Uniform thickness (physical px) used while the desktop is focused; null = base thickness.</summary>
+    [JsonPropertyName("desktopThickness")] public int? DesktopThickness { get; set; }
+
+    /// <summary>Per-app thickness rules: lowercase exe name (e.g. "chrome.exe") → uniform thickness (physical px).</summary>
+    [JsonPropertyName("appThickness")] public Dictionary<string, int> AppThickness { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Thickness rule for a focus key ("desktop" or a lowercase exe name);
+    /// null = no rule applies (use the base per-side thickness).
+    /// </summary>
+    public int? ResolveAppThickness(string? focusKey)
+    {
+        if (!AppThicknessEnabled || string.IsNullOrEmpty(focusKey))
+        {
+            return null;
+        }
+
+        return focusKey == "desktop"
+            ? DesktopThickness
+            : AppThickness.TryGetValue(focusKey, out int thickness) ? thickness : null;
+    }
+
     /// <summary>Border colour follows the sampled average colour of the desktop backdrop.</summary>
     public bool WallpaperColor { get; set; }
 

@@ -1,7 +1,10 @@
-﻿using System.Globalization;
+﻿using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace DesktopSpark.App;
@@ -45,6 +48,8 @@ public partial class SettingsWindow : Window
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
         UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
         UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
+        AppThicknessBox.Checked += (_, _) => UpdateAppThicknessEditor();
+        AppThicknessBox.Unchecked += (_, _) => UpdateAppThicknessEditor();
         WallpaperColorBox.Checked += (_, _) => UpdateColorFieldVisibility();
         WallpaperColorBox.Unchecked += (_, _) => UpdateColorFieldVisibility();
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
@@ -66,6 +71,12 @@ public partial class SettingsWindow : Window
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessBottomBox, Lang.T("下边框厚度 px", "Bottom thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessLeftBox, Lang.T("左边框厚度 px", "Left thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(UniformThicknessValueBox, Lang.T("边框厚度 px", "Border thickness px"));
+        AppThicknessText.Text = Lang.T("按应用区分边框厚度", "Per-app border thickness");
+        DesktopThicknessText.Text = Lang.T("桌面", "Desktop");
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(DesktopThicknessBox, Lang.T("厚度 px", "Thickness px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(AppAddThicknessBox, Lang.T("厚度 px", "Thickness px"));
+        AppAddButton.Content = Lang.T("添加", "Add");
+        RebuildAppRules(); // re-render rule rows (thickness hints + remove tooltips) with the new language
         MaterialDesignThemes.Wpf.HintAssist.SetHint(RadiusBox, Lang.T("圆角半径 px", "Corner radius px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ColorBox, Lang.T("边框颜色", "Border color"));
         WallpaperColorText.Text = Lang.T("壁纸取色", "Wallpaper color");
@@ -96,6 +107,45 @@ public partial class SettingsWindow : Window
         UniformThicknessValueBox.Text = s.Thickness.ToString(CultureInfo.InvariantCulture);
         UpdateThicknessMode();
         WallpaperColorBox.IsChecked = s.WallpaperColor;
+
+        // Per-app thickness section: switch, desktop rule, rule rows; the exe picker lists
+        // running window-owning apps (excluding this process) plus every existing rule key.
+        AppThicknessBox.IsChecked = s.AppThicknessEnabled;
+        DesktopThicknessBox.Text = s.DesktopThickness?.ToString(CultureInfo.InvariantCulture);
+        _appRules.Clear();
+        foreach (KeyValuePair<string, int> rule in s.AppThickness.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            _appRules.Add((rule.Key, rule.Value.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        SortedSet<string> exes = new(StringComparer.OrdinalIgnoreCase);
+        foreach (Process p in Process.GetProcesses())
+        {
+            try
+            {
+                if (p.Id != Environment.ProcessId && p.MainWindowHandle != IntPtr.Zero)
+                {
+                    exes.Add(p.ProcessName + ".exe");
+                }
+            }
+            catch (Exception)
+            {
+                // process exited between enumeration and property access
+            }
+            finally
+            {
+                p.Dispose();
+            }
+        }
+
+        foreach (string key in s.AppThickness.Keys)
+        {
+            exes.Add(key);
+        }
+
+        AppAddCombo.ItemsSource = exes.ToList();
+        UpdateAppThicknessEditor();
+        RebuildAppRules();
     }
 
     /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>
@@ -131,6 +181,100 @@ public partial class SettingsWindow : Window
         UniformThicknessValueBox.Visibility = uniform ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // Per-app thickness rule rows (exe name + thickness text); rebuilt into AppRulesPanel.
+    private readonly List<(string Exe, string Thickness)> _appRules = new();
+
+    /// <summary>Per-app section: the editor shows only while the switch is on.</summary>
+    private void UpdateAppThicknessEditor() =>
+        AppThicknessEditor.Visibility = AppThicknessBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    /// <summary>
+    /// Rebuilds the rule rows in <see cref="AppRulesPanel"/> from <see cref="_appRules"/>:
+    /// exe name (12px on-surface-variant, ellipsized) + thickness field + remove icon
+    /// button, 8dp row spacing. Each thickness field writes its text back into the model
+    /// so Apply persists in-row edits.
+    /// </summary>
+    private void RebuildAppRules()
+    {
+        AppRulesPanel.Children.Clear();
+        foreach ((string exe, string thickness) in _appRules)
+        {
+            Grid row = new() { Margin = new Thickness(0, 0, 0, 8) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            TextBlock name = new()
+            {
+                Text = exe,
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 0, 8, 0),
+            };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "M3.OnSurfaceVariant");
+            Grid.SetColumn(name, 0);
+            row.Children.Add(name);
+
+            System.Windows.Controls.TextBox thicknessBox = new()
+            {
+                Width = 72,
+                Text = thickness,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0),
+                Style = (Style)FindResource("M3EOutlinedTextBox"),
+            };
+            MaterialDesignThemes.Wpf.HintAssist.SetHint(thicknessBox, Lang.T("厚度 px", "Thickness px"));
+            thicknessBox.SetResourceReference(MaterialDesignThemes.Wpf.HintAssist.HintPaddingBrushProperty, "M3.SC.High");
+            thicknessBox.TextChanged += (_, _) =>
+            {
+                // keep the model in sync with in-row edits so Apply persists them
+                for (int i = 0; i < _appRules.Count; i++)
+                {
+                    if (string.Equals(_appRules[i].Exe, exe, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _appRules[i] = (exe, thicknessBox.Text);
+                    }
+                }
+            };
+            Grid.SetColumn(thicknessBox, 1);
+            row.Children.Add(thicknessBox);
+
+            System.Windows.Controls.Button remove = new()
+            {
+                Style = (Style)FindResource("M3EIconRound"),
+                Padding = new Thickness(0),
+                ToolTip = Lang.T("移除", "Remove"),
+            };
+            Path closeIcon = new()
+            {
+                Width = 20,
+                Height = 20,
+                Stretch = Stretch.None,
+                StrokeThickness = 2,
+                Data = Geometry.Parse("M 5,5 L 15,15 M 15,5 L 5,15"),
+            };
+            // same pattern as the title-bar icon buttons: the stroke follows the button foreground
+            closeIcon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding
+            {
+                RelativeSource = new System.Windows.Data.RelativeSource { AncestorType = typeof(ButtonBase) },
+                Path = new System.Windows.PropertyPath("Foreground"),
+            });
+            remove.Content = closeIcon;
+            remove.Click += (_, _) =>
+            {
+                _appRules.RemoveAll(r => string.Equals(r.Exe, exe, StringComparison.OrdinalIgnoreCase));
+                RebuildAppRules();
+            };
+            Grid.SetColumn(remove, 2);
+            row.Children.Add(remove);
+
+            AppRulesPanel.Children.Add(row);
+        }
+    }
+
     private void UpdateSwatch()
     {
         try
@@ -149,6 +293,38 @@ public partial class SettingsWindow : Window
     private void UpdateOpacityText()
     {
         OpacityValueText.Text = $"{(int)Math.Round(OpacitySlider.Value * 100)}%";
+    }
+
+    /// <summary>
+    /// Adds a per-app thickness rule from the add row (selected exe + thickness); an
+    /// existing exe is overwritten. Requires a non-negative integer thickness.
+    /// </summary>
+    private void AppAddButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppAddCombo.SelectedItem is not string exe || string.IsNullOrWhiteSpace(exe))
+        {
+            return;
+        }
+
+        if (!int.TryParse(AppAddThicknessBox.Text, out int thickness) || thickness < 0)
+        {
+            return;
+        }
+
+        string text = thickness.ToString(CultureInfo.InvariantCulture);
+        int existing = _appRules.FindIndex(r => string.Equals(r.Exe, exe, StringComparison.OrdinalIgnoreCase));
+        if (existing >= 0)
+        {
+            _appRules[existing] = (exe, text);
+        }
+        else
+        {
+            _appRules.Add((exe, text));
+        }
+
+        RebuildAppRules();
+        AppAddCombo.SelectedItem = null;
+        AppAddThicknessBox.Text = string.Empty;
     }
 
     private void ApplyButton_Click(object sender, RoutedEventArgs e)
@@ -195,6 +371,15 @@ public partial class SettingsWindow : Window
 
         s.Opacity = OpacitySlider.Value;
         s.ClickThrough = ClickThroughBox.IsChecked == true;
+
+        // Per-app thickness rules; also closes the pre-existing gap where Apply never
+        // persisted anything to disk.
+        s.AppThicknessEnabled = AppThicknessBox.IsChecked == true;
+        s.DesktopThickness = int.TryParse(DesktopThicknessBox.Text, out int dt) && dt >= 0 ? dt : null;
+        s.AppThickness = _appRules
+            .Where(r => int.TryParse(r.Thickness, out _))
+            .ToDictionary(r => r.Exe.ToLowerInvariant(), r => int.Parse(r.Thickness, CultureInfo.InvariantCulture));
+        s.Save(FrameSettings.ConfigPath);
 
         OverlayManager.Refresh();
         ApplySampledTheme(); // the wallpaper may have changed since the window opened
