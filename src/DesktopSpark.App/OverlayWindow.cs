@@ -37,7 +37,7 @@ public sealed class OverlayWindow : Window
         ShowInTaskbar = false;
         Topmost = true;
         Background = System.Windows.Media.Brushes.Transparent;
-        IsHitTestVisible = settings.ClickThrough;
+        IsHitTestVisible = settings.ResolveProfile(OverlayManager.FocusKey).ClickThrough;
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
 
@@ -78,7 +78,6 @@ public sealed class OverlayWindow : Window
     {
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
 
-        Win32.ApplyOverlayStyle(hwnd, _settings.ClickThrough);
         Win32.DisableDwmCornerRounding(hwnd);
         Win32.SetWindowPos(hwnd, Win32.HwndTopMost, _bounds.Left, _bounds.Top, _bounds.Width, _bounds.Height,
             Win32.SWP_NOACTIVATE | Win32.SWP_SHOWWINDOW);
@@ -88,58 +87,57 @@ public sealed class OverlayWindow : Window
             HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
             VerticalAlignment = System.Windows.VerticalAlignment.Stretch,
         };
-        ApplyGeometry(frame);
+        ApplyProfile(frame, animateThickness: false);
         Content = frame;
 
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
     }
 
-    /// <summary>Physical-pixel knobs converted into WPF units for this monitor's DPI (initial install, no animation).</summary>
-    private void ApplyGeometry(SparkFrame frame) => ApplyGeometry(frame, animate: false);
-
-    private void ApplyGeometry(SparkFrame frame, bool animate)
-    {
-        double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
-        frame.CornerRadius = _settings.CornerRadius / scale;
-        frame.Color = _settings.Color;
-        frame.BandOpacity = _settings.Opacity;
-        ApplyThickness(frame, animate);
-    }
-
     /// <summary>
-    /// Border thickness for the current focus: the per-app rule (desktop / focused exe)
-    /// when one hits, else the base per-side settings. Physical px → WPF units for this
-    /// monitor's DPI; animate routes the change through the MD3E spatial curve.
+    /// Applies the profile for the current focus key (app plan → desktop plan → default)
+    /// as a whole: click-through style + hit test, per-side thickness (physical px → WPF
+    /// units for this monitor's DPI; animate routes the change through the MD3E spatial
+    /// curve), corner radius, band opacity and colour — the sampled wallpaper colour when
+    /// the profile asks for it, else the profile's own colour.
     /// </summary>
-    private void ApplyThickness(SparkFrame frame, bool animate)
+    private void ApplyProfile(SparkFrame frame, bool animateThickness)
     {
+        Profile profile = _settings.ResolveProfile(OverlayManager.FocusKey);
+
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+        Win32.ApplyOverlayStyle(hwnd, profile.ClickThrough);
+        IsHitTestVisible = profile.ClickThrough;
+
         double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
-        int? rule = _settings.ResolveAppThickness(OverlayManager.FocusKey);
-        double top = rule ?? _settings.TopThickness;
-        double right = rule ?? _settings.RightThickness;
-        double bottom = rule ?? _settings.BottomThickness;
-        double left = rule ?? _settings.LeftThickness;
-        frame.SetThickness(top / scale, right / scale, bottom / scale, left / scale, animate);
+        frame.SetThickness(
+            profile.TopThickness / scale,
+            profile.RightThickness / scale,
+            profile.BottomThickness / scale,
+            profile.LeftThickness / scale,
+            animateThickness);
+        frame.CornerRadius = profile.CornerRadius / scale;
+        frame.BandOpacity = profile.Opacity;
+        if (!profile.WallpaperColor)
+        {
+            frame.Color = profile.Color;
+        }
     }
 
-    /// <summary>Re-applies the thickness for the current focus key, animated (focus change).</summary>
-    internal void RefreshThickness()
+    /// <summary>Focus changed: re-applies the whole profile for the new focus key (thickness animated).</summary>
+    internal void RefreshFocus()
     {
         if (Content is SparkFrame frame)
         {
-            ApplyThickness(frame, animate: true);
+            ApplyProfile(frame, animateThickness: true);
         }
     }
 
     /// <summary>Re-reads the shared settings (GUI Apply): restyle, refill, re-punch click-through.</summary>
     public void ApplySettings()
     {
-        IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        Win32.ApplyOverlayStyle(hwnd, _settings.ClickThrough);
-        IsHitTestVisible = _settings.ClickThrough;
         if (Content is SparkFrame frame)
         {
-            ApplyGeometry(frame, animate: true);
+            ApplyProfile(frame, animateThickness: true);
             _backdropDirty = true;
             UpdateSampledColor(frame);
         }
@@ -153,9 +151,10 @@ public sealed class OverlayWindow : Window
     /// </summary>
     private void UpdateSampledColor(SparkFrame frame)
     {
-        if (!_settings.WallpaperColor)
+        Profile profile = _settings.ResolveProfile(OverlayManager.FocusKey);
+        if (!profile.WallpaperColor)
         {
-            frame.Color = _settings.Color;
+            frame.Color = profile.Color;
             return;
         }
 
@@ -316,7 +315,7 @@ public sealed class OverlayWindow : Window
                     suggested.Width, suggested.Height, Win32.SWP_NOACTIVATE);
                 if (Content is SparkFrame frame)
                 {
-                    ApplyGeometry(frame);
+                    ApplyProfile(frame, animateThickness: false);
                 }
 
                 handled = true;
@@ -328,7 +327,7 @@ public sealed class OverlayWindow : Window
                 handled = true;
                 break;
 
-            case WM_NCHITTEST when _settings.ClickThrough:
+            case WM_NCHITTEST when _settings.ResolveProfile(OverlayManager.FocusKey).ClickThrough:
                 // Fallback for compositing paths that ignore WS_EX_TRANSPARENT.
                 handled = true;
                 break;

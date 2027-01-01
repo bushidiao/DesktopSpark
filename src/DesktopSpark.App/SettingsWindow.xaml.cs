@@ -23,9 +23,32 @@ public static class M3Motion
     public static CubicEase Effects { get; } = new() { EasingMode = EasingMode.EaseOut };
 }
 
-/// <summary>Settings GUI (M3 Expressive via MDIX): edits the live <see cref="FrameSettings"/> and pushes them to every overlay.</summary>
+/// <summary>Settings GUI (M3 Expressive via MDIX): edits the live <see cref="FrameSettings"/> profiles and pushes them to every overlay.</summary>
 public partial class SettingsWindow : Window
 {
+    /// <summary>Slot key of the profile the fields currently edit: "default", "desktop", or a lowercase exe name.</summary>
+    private string _selectedProfileKey = "default";
+
+    /// <summary>Guards the profile combo against programmatic selection changes (rebuilds must not reload the fields).</summary>
+    private bool _suppressProfileSelection;
+
+    /// <summary>One profile selector entry: slot key + display text (language-aware) + the live profile reference.</summary>
+    private sealed class ProfileOption
+    {
+        public ProfileOption(string key, string text, Profile profile)
+        {
+            Key = key;
+            Text = text;
+            Profile = profile;
+        }
+
+        public string Key { get; }
+        public string Text { get; }
+        public Profile Profile { get; }
+
+        public override string ToString() => Text;
+    }
+
     public SettingsWindow()
     {
         InitializeComponent();
@@ -38,9 +61,6 @@ public partial class SettingsWindow : Window
         });
         LoadFromSettings();
         MonitorText.Text = string.Join(" | ", OverlayManager.OpenWindows.Select(w => w.Monitor.ToString()));
-        UpdateSwatch();
-        UpdateOpacityText();
-        UpdateColorFieldVisibility();
         ApplyLanguage();
         Lang.Changed += ApplyLanguage;
         ApplySampledTheme();
@@ -48,10 +68,9 @@ public partial class SettingsWindow : Window
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
         UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
         UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
-        AppThicknessBox.Checked += (_, _) => UpdateAppThicknessEditor();
-        AppThicknessBox.Unchecked += (_, _) => UpdateAppThicknessEditor();
         WallpaperColorBox.Checked += (_, _) => UpdateColorFieldVisibility();
         WallpaperColorBox.Unchecked += (_, _) => UpdateColorFieldVisibility();
+        ProfileCombo.SelectionChanged += ProfileCombo_SelectionChanged;
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
         Loaded += (_, _) => PlayEntrance();
     }
@@ -61,22 +80,23 @@ public partial class SettingsWindow : Window
 
     /// <summary>
     /// Re-apply every user-facing string for the current <see cref="Lang"/>; called on open
-    /// and on language switch (the combo in the app-settings dialog).
+    /// and on language switch (the combo in the app-settings dialog). The profile combo is
+    /// rebuilt so its option texts (默认/Default, 桌面/Desktop) follow the language; field
+    /// reload is suppressed so unapplied edits survive the switch.
     /// </summary>
     private void ApplyLanguage()
     {
+        ProfileLabel.Text = Lang.T("配置方案", "Profile");
+        ProfileRemoveButton.ToolTip = Lang.T("删除方案", "Remove profile");
+        ProfileAddButton.Content = Lang.T("添加方案", "Add profile");
+        RebuildProfileCombo(); // re-render option texts with the new language, keep the current selection
+
         UniformThicknessText.Text = Lang.T("统一边框厚度", "Uniform border thickness");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessTopBox, Lang.T("上边框厚度 px", "Top thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessRightBox, Lang.T("右边框厚度 px", "Right thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessBottomBox, Lang.T("下边框厚度 px", "Bottom thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessLeftBox, Lang.T("左边框厚度 px", "Left thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(UniformThicknessValueBox, Lang.T("边框厚度 px", "Border thickness px"));
-        AppThicknessText.Text = Lang.T("按应用区分边框厚度", "Per-app border thickness");
-        DesktopThicknessText.Text = Lang.T("桌面", "Desktop");
-        MaterialDesignThemes.Wpf.HintAssist.SetHint(DesktopThicknessBox, Lang.T("厚度 px", "Thickness px"));
-        MaterialDesignThemes.Wpf.HintAssist.SetHint(AppAddThicknessBox, Lang.T("厚度 px", "Thickness px"));
-        AppAddButton.Content = Lang.T("添加", "Add");
-        RebuildAppRules(); // re-render rule rows (thickness hints + remove tooltips) with the new language
         MaterialDesignThemes.Wpf.HintAssist.SetHint(RadiusBox, Lang.T("圆角半径 px", "Corner radius px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ColorBox, Lang.T("边框颜色", "Border color"));
         WallpaperColorText.Text = Lang.T("壁纸取色", "Wallpaper color");
@@ -92,31 +112,14 @@ public partial class SettingsWindow : Window
 
     private FrameSettings Settings => OverlayManager.Settings;
 
+    /// <summary>
+    /// Fills the exe picker (running window-owning apps, excluding this process, plus every
+    /// existing app-profile key), selects the default profile in the selector combo and
+    /// loads its values into the fields below.
+    /// </summary>
     private void LoadFromSettings()
     {
         FrameSettings s = Settings;
-        ThicknessTopBox.Text = s.TopThickness.ToString(CultureInfo.InvariantCulture);
-        ThicknessBottomBox.Text = s.BottomThickness.ToString(CultureInfo.InvariantCulture);
-        ThicknessLeftBox.Text = s.LeftThickness.ToString(CultureInfo.InvariantCulture);
-        ThicknessRightBox.Text = s.RightThickness.ToString(CultureInfo.InvariantCulture);
-        RadiusBox.Text = s.CornerRadius.ToString(CultureInfo.InvariantCulture);
-        ColorBox.Text = s.Color;
-        OpacitySlider.Value = s.Opacity;
-        ClickThroughBox.IsChecked = s.ClickThrough;
-        UniformThicknessBox.IsChecked = s.UniformThickness;
-        UniformThicknessValueBox.Text = s.Thickness.ToString(CultureInfo.InvariantCulture);
-        UpdateThicknessMode();
-        WallpaperColorBox.IsChecked = s.WallpaperColor;
-
-        // Per-app thickness section: switch, desktop rule, rule rows; the exe picker lists
-        // running window-owning apps (excluding this process) plus every existing rule key.
-        AppThicknessBox.IsChecked = s.AppThicknessEnabled;
-        DesktopThicknessBox.Text = s.DesktopThickness?.ToString(CultureInfo.InvariantCulture);
-        _appRules.Clear();
-        foreach (KeyValuePair<string, int> rule in s.AppThickness.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            _appRules.Add((rule.Key, rule.Value.ToString(CultureInfo.InvariantCulture)));
-        }
 
         SortedSet<string> exes = new(StringComparer.OrdinalIgnoreCase);
         foreach (Process p in Process.GetProcesses())
@@ -138,17 +141,122 @@ public partial class SettingsWindow : Window
             }
         }
 
-        foreach (string key in s.AppThickness.Keys)
+        foreach (string key in s.AppProfiles.Keys)
         {
             exes.Add(key);
         }
 
-        AppAddCombo.ItemsSource = exes.ToList();
-        UpdateAppThicknessEditor();
-        RebuildAppRules();
+        ProfileAddCombo.ItemsSource = exes.ToList();
+
+        _selectedProfileKey = "default";
+        RebuildProfileCombo();
+        LoadProfileIntoFields(s.DefaultProfile);
     }
 
-    /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>
+    /// <summary>
+    /// Rebuilds the profile selector items — default, desktop (only when a desktop profile
+    /// exists), then the app profiles sorted by exe — and re-selects
+    /// <see cref="_selectedProfileKey"/> when it still exists. Selection changes are
+    /// suppressed so rebuilds (open, language switch, add/remove) never clobber field edits.
+    /// </summary>
+    private void RebuildProfileCombo()
+    {
+        FrameSettings s = Settings;
+        List<ProfileOption> options = new()
+        {
+            new ProfileOption("default", Lang.T("默认", "Default"), s.DefaultProfile),
+        };
+        if (s.DesktopProfile is not null)
+        {
+            options.Add(new ProfileOption("desktop", Lang.T("桌面", "Desktop"), s.DesktopProfile));
+        }
+        foreach (KeyValuePair<string, Profile> rule in s.AppProfiles.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            options.Add(new ProfileOption(rule.Key, rule.Key, rule.Value));
+        }
+
+        _suppressProfileSelection = true;
+        ProfileCombo.ItemsSource = options;
+        ProfileOption? selected = options.FirstOrDefault(o =>
+            string.Equals(o.Key, _selectedProfileKey, StringComparison.OrdinalIgnoreCase));
+        ProfileCombo.SelectedItem = selected ?? options[0];
+        _selectedProfileKey = (ProfileCombo.SelectedItem as ProfileOption)?.Key ?? "default";
+        _suppressProfileSelection = false;
+
+        // the default profile can never be removed
+        ProfileRemoveButton.IsEnabled = !string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>User picked a profile in the selector combo: track the slot and load its values into the fields.</summary>
+    private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressProfileSelection)
+        {
+            return;
+        }
+
+        if (ProfileCombo.SelectedItem is ProfileOption option)
+        {
+            _selectedProfileKey = option.Key;
+            LoadProfileIntoFields(option.Profile);
+        }
+
+        ProfileRemoveButton.IsEnabled = !string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Writes one profile's values into the editor fields (and refreshes the derived UI state).</summary>
+    private void LoadProfileIntoFields(Profile p)
+    {
+        UniformThicknessBox.IsChecked = p.UniformThickness;
+        UniformThicknessValueBox.Text = p.Thickness.ToString(CultureInfo.InvariantCulture);
+        ThicknessTopBox.Text = p.TopThickness.ToString(CultureInfo.InvariantCulture);
+        ThicknessBottomBox.Text = p.BottomThickness.ToString(CultureInfo.InvariantCulture);
+        ThicknessLeftBox.Text = p.LeftThickness.ToString(CultureInfo.InvariantCulture);
+        ThicknessRightBox.Text = p.RightThickness.ToString(CultureInfo.InvariantCulture);
+        RadiusBox.Text = p.CornerRadius.ToString(CultureInfo.InvariantCulture);
+        ColorBox.Text = p.Color;
+        OpacitySlider.Value = p.Opacity;
+        ClickThroughBox.IsChecked = p.ClickThrough;
+        WallpaperColorBox.IsChecked = p.WallpaperColor;
+        UpdateThicknessMode();
+        UpdateColorFieldVisibility();
+        UpdateSwatch();
+        UpdateOpacityText();
+    }
+
+    /// <summary>The profile slot the fields currently edit (falls back to the default profile).</summary>
+    private Profile GetSelectedProfile()
+    {
+        FrameSettings s = Settings;
+        if (string.Equals(_selectedProfileKey, "desktop", StringComparison.OrdinalIgnoreCase) && s.DesktopProfile is not null)
+        {
+            return s.DesktopProfile;
+        }
+
+        if (s.AppProfiles.TryGetValue(_selectedProfileKey, out Profile? appProfile))
+        {
+            return appProfile;
+        }
+
+        return s.DefaultProfile;
+    }
+
+    /// <summary>Field-by-field copy of a profile (the model contract has no clone helper).</summary>
+    private static Profile CloneProfile(Profile source) => new()
+    {
+        UniformThickness = source.UniformThickness,
+        Thickness = source.Thickness,
+        ThicknessTop = source.ThicknessTop,
+        ThicknessRight = source.ThicknessRight,
+        ThicknessBottom = source.ThicknessBottom,
+        ThicknessLeft = source.ThicknessLeft,
+        CornerRadius = source.CornerRadius,
+        Color = source.Color,
+        Opacity = source.Opacity,
+        ClickThrough = source.ClickThrough,
+        WallpaperColor = source.WallpaperColor,
+    };
+
     /// <summary>Title-bar drag: any press on the heading row moves the window.</summary>
     private void TitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
@@ -173,6 +281,7 @@ public partial class SettingsWindow : Window
             ? Visibility.Collapsed
             : Visibility.Visible;
 
+    /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>
     private void UpdateThicknessMode()
     {
         bool uniform = UniformThicknessBox.IsChecked == true;
@@ -181,98 +290,51 @@ public partial class SettingsWindow : Window
         UniformThicknessValueBox.Visibility = uniform ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // Per-app thickness rule rows (exe name + thickness text); rebuilt into AppRulesPanel.
-    private readonly List<(string Exe, string Thickness)> _appRules = new();
+    /// <summary>
+    /// Adds an app profile cloned from the default profile under the selected running exe
+    /// (lowercase key, overwriting any existing entry), then selects it so the fields below
+    /// edit the new profile immediately.
+    /// </summary>
+    private void ProfileAddButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProfileAddCombo.SelectedItem is not string exe || string.IsNullOrWhiteSpace(exe))
+        {
+            return;
+        }
 
-    /// <summary>Per-app section: the editor shows only while the switch is on.</summary>
-    private void UpdateAppThicknessEditor() =>
-        AppThicknessEditor.Visibility = AppThicknessBox.IsChecked == true
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        FrameSettings s = Settings;
+        string key = exe.Trim().ToLowerInvariant();
+        s.AppProfiles[key] = CloneProfile(s.DefaultProfile);
+        _selectedProfileKey = key;
+        RebuildProfileCombo();
+        LoadProfileIntoFields(GetSelectedProfile());
+        ProfileAddCombo.SelectedItem = null;
+    }
 
     /// <summary>
-    /// Rebuilds the rule rows in <see cref="AppRulesPanel"/> from <see cref="_appRules"/>:
-    /// exe name (12px on-surface-variant, ellipsized) + thickness field + remove icon
-    /// button, 8dp row spacing. Each thickness field writes its text back into the model
-    /// so Apply persists in-row edits.
+    /// Deletes the selected profile: the desktop profile nulls out, an app profile is removed
+    /// from AppProfiles; the selection falls back to the default profile and the fields reload.
     /// </summary>
-    private void RebuildAppRules()
+    private void ProfileRemoveButton_Click(object sender, RoutedEventArgs e)
     {
-        AppRulesPanel.Children.Clear();
-        foreach ((string exe, string thickness) in _appRules)
+        if (string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase))
         {
-            Grid row = new() { Margin = new Thickness(0, 0, 0, 8) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            TextBlock name = new()
-            {
-                Text = exe,
-                FontSize = 12,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(0, 0, 8, 0),
-            };
-            name.SetResourceReference(TextBlock.ForegroundProperty, "M3.OnSurfaceVariant");
-            Grid.SetColumn(name, 0);
-            row.Children.Add(name);
-
-            System.Windows.Controls.TextBox thicknessBox = new()
-            {
-                Width = 72,
-                Text = thickness,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0),
-                Style = (Style)FindResource("M3EOutlinedTextBox"),
-            };
-            MaterialDesignThemes.Wpf.HintAssist.SetHint(thicknessBox, Lang.T("厚度 px", "Thickness px"));
-            thicknessBox.SetResourceReference(MaterialDesignThemes.Wpf.HintAssist.HintPaddingBrushProperty, "M3.SC.High");
-            thicknessBox.TextChanged += (_, _) =>
-            {
-                // keep the model in sync with in-row edits so Apply persists them
-                for (int i = 0; i < _appRules.Count; i++)
-                {
-                    if (string.Equals(_appRules[i].Exe, exe, StringComparison.OrdinalIgnoreCase))
-                    {
-                        _appRules[i] = (exe, thicknessBox.Text);
-                    }
-                }
-            };
-            Grid.SetColumn(thicknessBox, 1);
-            row.Children.Add(thicknessBox);
-
-            System.Windows.Controls.Button remove = new()
-            {
-                Style = (Style)FindResource("M3EIconRound"),
-                Padding = new Thickness(0),
-                ToolTip = Lang.T("移除", "Remove"),
-            };
-            Path closeIcon = new()
-            {
-                Width = 20,
-                Height = 20,
-                Stretch = Stretch.None,
-                StrokeThickness = 2,
-                Data = Geometry.Parse("M 5,5 L 15,15 M 15,5 L 5,15"),
-            };
-            // same pattern as the title-bar icon buttons: the stroke follows the button foreground
-            closeIcon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding
-            {
-                RelativeSource = new System.Windows.Data.RelativeSource { AncestorType = typeof(ButtonBase) },
-                Path = new System.Windows.PropertyPath("Foreground"),
-            });
-            remove.Content = closeIcon;
-            remove.Click += (_, _) =>
-            {
-                _appRules.RemoveAll(r => string.Equals(r.Exe, exe, StringComparison.OrdinalIgnoreCase));
-                RebuildAppRules();
-            };
-            Grid.SetColumn(remove, 2);
-            row.Children.Add(remove);
-
-            AppRulesPanel.Children.Add(row);
+            return;
         }
+
+        FrameSettings s = Settings;
+        if (string.Equals(_selectedProfileKey, "desktop", StringComparison.OrdinalIgnoreCase))
+        {
+            s.DesktopProfile = null;
+        }
+        else
+        {
+            s.AppProfiles.Remove(_selectedProfileKey);
+        }
+
+        _selectedProfileKey = "default";
+        RebuildProfileCombo();
+        LoadProfileIntoFields(s.DefaultProfile);
     }
 
     private void UpdateSwatch()
@@ -296,94 +358,61 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
-    /// Adds a per-app thickness rule from the add row (selected exe + thickness); an
-    /// existing exe is overwritten. Requires a non-negative integer thickness.
+    /// Writes the editor fields back into the currently selected profile slot (default /
+    /// desktop / AppProfiles[exe]), persists the settings and refreshes every overlay.
     /// </summary>
-    private void AppAddButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (AppAddCombo.SelectedItem is not string exe || string.IsNullOrWhiteSpace(exe))
-        {
-            return;
-        }
-
-        if (!int.TryParse(AppAddThicknessBox.Text, out int thickness) || thickness < 0)
-        {
-            return;
-        }
-
-        string text = thickness.ToString(CultureInfo.InvariantCulture);
-        int existing = _appRules.FindIndex(r => string.Equals(r.Exe, exe, StringComparison.OrdinalIgnoreCase));
-        if (existing >= 0)
-        {
-            _appRules[existing] = (exe, text);
-        }
-        else
-        {
-            _appRules.Add((exe, text));
-        }
-
-        RebuildAppRules();
-        AppAddCombo.SelectedItem = null;
-        AppAddThicknessBox.Text = string.Empty;
-    }
-
     private void ApplyButton_Click(object sender, RoutedEventArgs e)
     {
         FrameSettings s = Settings;
+        Profile profile = GetSelectedProfile();
+
         if (int.TryParse(ThicknessTopBox.Text, out int top) && top >= 0)
         {
-            s.ThicknessTop = top;
+            profile.ThicknessTop = top;
         }
 
         if (int.TryParse(ThicknessBottomBox.Text, out int bottom) && bottom >= 0)
         {
-            s.ThicknessBottom = bottom;
+            profile.ThicknessBottom = bottom;
         }
 
         if (int.TryParse(ThicknessLeftBox.Text, out int left) && left >= 0)
         {
-            s.ThicknessLeft = left;
+            profile.ThicknessLeft = left;
         }
 
         if (int.TryParse(ThicknessRightBox.Text, out int right) && right >= 0)
         {
-            s.ThicknessRight = right;
+            profile.ThicknessRight = right;
         }
 
         // Uniform mode: one value drives every side; per-side overrides are cleared.
-        s.UniformThickness = UniformThicknessBox.IsChecked == true;
-        if (s.UniformThickness)
+        profile.UniformThickness = UniformThicknessBox.IsChecked == true;
+        if (profile.UniformThickness)
         {
             if (int.TryParse(UniformThicknessValueBox.Text, out int uniform) && uniform >= 0)
             {
-                s.Thickness = uniform;
+                profile.Thickness = uniform;
             }
 
-            s.ThicknessTop = s.ThicknessRight = s.ThicknessBottom = s.ThicknessLeft = null;
+            profile.ThicknessTop = profile.ThicknessRight = profile.ThicknessBottom = profile.ThicknessLeft = null;
         }
 
-        s.WallpaperColor = WallpaperColorBox.IsChecked == true;
-        s.CornerRadius = int.TryParse(RadiusBox.Text, out int r) ? Math.Max(0, r) : s.CornerRadius;
+        profile.WallpaperColor = WallpaperColorBox.IsChecked == true;
+        profile.CornerRadius = int.TryParse(RadiusBox.Text, out int r) ? Math.Max(0, r) : profile.CornerRadius;
         if (!string.IsNullOrWhiteSpace(ColorBox.Text))
         {
-            s.Color = ColorBox.Text.Trim();
+            profile.Color = ColorBox.Text.Trim();
         }
 
-        s.Opacity = OpacitySlider.Value;
-        s.ClickThrough = ClickThroughBox.IsChecked == true;
+        profile.Opacity = OpacitySlider.Value;
+        profile.ClickThrough = ClickThroughBox.IsChecked == true;
 
-        // Per-app thickness rules; also closes the pre-existing gap where Apply never
-        // persisted anything to disk.
-        s.AppThicknessEnabled = AppThicknessBox.IsChecked == true;
-        s.DesktopThickness = int.TryParse(DesktopThicknessBox.Text, out int dt) && dt >= 0 ? dt : null;
-        s.AppThickness = _appRules
-            .Where(r => int.TryParse(r.Thickness, out _))
-            .ToDictionary(r => r.Exe.ToLowerInvariant(), r => int.Parse(r.Thickness, CultureInfo.InvariantCulture));
         s.Save(FrameSettings.ConfigPath);
 
         OverlayManager.Refresh();
         ApplySampledTheme(); // the wallpaper may have changed since the window opened
-        ShowSnackbar("已应用");
+        ShowSnackbar(Lang.T("已应用", "Applied"));
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();

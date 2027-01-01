@@ -1,18 +1,15 @@
 ﻿{
-  "thickness": 9,
-  "thicknessTop": 9,
-  "thicknessRight": 9,
-  "thicknessBottom": 9,
-  "thicknessLeft": 9,
-  "cornerRadius": 24,
-  "color": "#000000",
-  "opacity": 1.0,
-  "clickThrough": true,
+  "language": "en",
   "allMonitors": true,
-  "uniformThickness": true,
-  "appThicknessEnabled": false,
-  "desktopThickness": null,
-  "appThickness": {},
-  "wallpaperColor": false,
-  "language": "en"
+  "default": {
+    "uniformThickness": true,
+    "thickness": 9,
+    "cornerRadius": 24,
+    "color": "#000000",
+    "opacity": 1.0,
+    "clickThrough": true,
+    "wallpaperColor": false
+  },
+  "desktop": null,
+  "apps": {}
 }

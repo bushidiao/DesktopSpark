@@ -14,17 +14,20 @@ window is click-through, so it never blocks content or steals focus.
   follows the border colour.
 - **Rounding rule**: inner hole = configured corner radius; outer radius auto-grows to
   radius + max adjacent side thickness (thick borders keep the round corners).
-- **Per-app thickness**: thickness rules for the focused window's process or the desktop;
-  switching between them transitions smoothly with a 350ms MD3E spatial animation
-  (BackEase overshoot, the same motion source as the UI effects).
+- **Per-app profiles**: each profile bundles border thickness (uniform or per-side), corner
+  radius, colour, opacity, click-through and wallpaper-colour sampling; the focused window's
+  process (or the desktop) selects its profile and switching between them applies the whole
+  profile with a 350ms MD3E spatial animation on the thickness (BackEase overshoot, the same
+  motion source as the UI effects).
 - **Wallpaper sampling**: border colour follows the sampled average colour of the desktop
   wallpaper (cover-fit scale + 8px-step average); resampled on wallpaper change without
   pressing Apply.
 - **DPI aware**: PerMonitorV2, reacts to `WM_DPICHANGED` (instant rescale) and
   `WM_DISPLAYCHANGE` (overlay rebuild).
-- **Settings GUI** (M3 Expressive, Material Design in XAML): per-side thickness /
-  uniform-thickness switch (default on), corner radius, colour (live swatch), opacity,
-  click-through, wallpaper-sampling switch; Apply takes effect immediately. The theme
+- **Settings GUI** (M3 Expressive, Material Design in XAML): profile selector (default /
+  desktop / per-app, with add + remove) — per-side thickness / uniform-thickness switch
+  (default on), corner radius, colour (live swatch), opacity, click-through and
+  wallpaper-sampling are edited per profile; Apply takes effect immediately. The theme
   (primary/secondary/container roles) is derived from the sampled wallpaper colour and
   follows the desktop; GitHub repo icon button.
 - **App settings dialog** (gear button): UI language switch (English default, 中文
@@ -43,19 +46,11 @@ window is click-through, so it never blocks content or steals focus.
 
 | Key | Meaning |
 |---|---|
-| `thickness` | border thickness (physical pixels, default for sides without override) |
-| `thicknessTop/Right/Bottom/Left` | per-side thickness overrides |
-| `cornerRadius` | inner-hole corner radius (physical pixels) |
-| `color` | border colour `#RRGGBB` / `#AARRGGBB` |
-| `opacity` | border opacity 0..1 |
-| `clickThrough` | click-through |
-| `allMonitors` | draw the frame on every monitor |
-| `uniformThickness` | uniform thickness mode (one value drives all sides, default on) |
-| `appThicknessEnabled` | per-app thickness mode (default off) |
-| `desktopThickness` | uniform thickness (physical px) while the desktop is focused; null = base thickness |
-| `appThickness` | lowercase exe name → uniform thickness (physical px) map |
-| `wallpaperColor` | border colour follows the sampled wallpaper average |
+| `default` | default profile: `uniformThickness`, `thickness` (+ optional per-side `thicknessTop/Right/Bottom/Left`), `cornerRadius`, `color`, `opacity`, `clickThrough`, `wallpaperColor` |
+| `desktop` | profile used while the desktop is focused (same shape as `default`); null = use `default` |
+| `apps` | lowercase exe name → profile (same shape as `default`) map, e.g. `{"chrome.exe": {...}}` |
 | `language` | UI language, `en` (default) or `zh` |
+| `allMonitors` | draw the frame on every monitor |
 
 ## Build & run
 

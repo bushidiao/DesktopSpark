@@ -112,6 +112,40 @@
       </Grid>
 
       <StackPanel Grid.Row="1" Margin="0,0,0,16">
+        <!-- Profile selector row (below the title bar, above the uniform-thickness switch):
+             the fields below edit the selected profile — default, desktop (only offered when
+             a desktop profile exists) or a per-app profile; the round remove button deletes
+             the selected non-default profile (disabled while the default is selected). -->
+        <Grid Margin="0,0,0,8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="ProfileLabel" Text="配置方案" VerticalAlignment="Center"
+                     FontSize="14" FontWeight="Medium"
+                     Foreground="{DynamicResource M3.OnSurface}" />
+          <ComboBox x:Name="ProfileCombo" Grid.Column="1" Width="180" Margin="12,0,8,0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource MaterialDesignOutlinedComboBox}" />
+          <Button x:Name="ProfileRemoveButton" Grid.Column="2" Style="{StaticResource M3EIconRound}"
+                  Padding="0" Click="ProfileRemoveButton_Click" ToolTip="删除方案">
+            <!-- Custom 2dp-stroke close path, same construction as the title-bar buttons -->
+            <Path Width="20" Height="20" Stretch="None" StrokeThickness="2"
+                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                  Data="M 5,5 L 15,15 M 15,5 L 5,15" />
+          </Button>
+        </Grid>
+
+        <!-- Add-profile row: pick a running window-owning app and clone the default profile
+             into its slot, then select it so the fields below edit the new profile. -->
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+          <ComboBox x:Name="ProfileAddCombo" Width="180" VerticalAlignment="Center"
+                    Style="{StaticResource MaterialDesignOutlinedComboBox}" />
+          <Button x:Name="ProfileAddButton" Style="{StaticResource M3EPillFlat}" Margin="8,0,0,0"
+                  Content="添加方案" Click="ProfileAddButton_Click" />
+        </StackPanel>
+
         <TextBlock x:Name="MonitorText" FontSize="12" Margin="0,0,0,4"
                    Foreground="{DynamicResource M3.OnSurfaceVariant}" />
 
@@ -164,48 +198,7 @@
                  materialDesign:HintAssist.Hint="边框厚度 px"
                  materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
-        <!-- Per-app thickness switch: same construction as the uniform/wallpaper switches;
-             when checked it reveals the collapsible editor below (desktop rule + per-app
-             rule list + add row), hidden otherwise (UpdateAppThicknessEditor). -->
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-          <ToggleButton x:Name="AppThicknessBox"
-                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
-                        VerticalAlignment="Center" />
-          <TextBlock x:Name="AppThicknessText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
-                     FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
-                     Text="按应用区分边框厚度" />
-        </StackPanel>
-
-        <!-- Per-app thickness editor (collapsed until the switch is on):
-             - desktop rule row: empty DesktopThicknessBox = no desktop rule (base thickness)
-             - rule rows are generated in code-behind (RebuildAppRules): exe name + thickness
-               field + remove icon button per row, 8dp row spacing
-             - add row: running-app exe picker + thickness field + add button -->
-        <StackPanel x:Name="AppThicknessEditor" Margin="0,16,0,0" Visibility="Collapsed">
-          <StackPanel Orientation="Horizontal">
-            <TextBlock x:Name="DesktopThicknessText" VerticalAlignment="Center" FontSize="14"
-                       FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
-                       Text="桌面" />
-            <TextBox x:Name="DesktopThicknessBox" Width="96" Margin="8,0,0,0" VerticalAlignment="Center"
-                     Style="{StaticResource M3EOutlinedTextBox}"
-                     materialDesign:HintAssist.Hint="厚度 px"
-                     materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
-          </StackPanel>
-
-          <StackPanel x:Name="AppRulesPanel" Margin="0,8,0,0" />
-
-          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-            <ComboBox x:Name="AppAddCombo" Width="150" VerticalAlignment="Center"
-                      Style="{StaticResource MaterialDesignOutlinedComboBox}" />
-            <TextBox x:Name="AppAddThicknessBox" Width="72" Margin="8,0,8,0" VerticalAlignment="Center"
-                     Style="{StaticResource M3EOutlinedTextBox}"
-                     materialDesign:HintAssist.Hint="厚度 px"
-                     materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
-            <Button x:Name="AppAddButton" Style="{StaticResource M3EPillFlat}"
-                    Content="添加" Click="AppAddButton_Click" />
-          </StackPanel>
-        </StackPanel>
-
+        <!-- Radius field -->
         <TextBox x:Name="RadiusBox" Margin="0,16,0,0"
                  Style="{StaticResource M3EOutlinedTextBox}"
                  materialDesign:HintAssist.Hint="圆角半径 px"

@@ -4,13 +4,18 @@ using System.Text.Json.Serialization;
 
 namespace DesktopSpark.App;
 
-/// <summary>Border look-and-behaviour knobs, loaded from JSON at startup (P0: no settings UI).</summary>
-public sealed class FrameSettings
+/// <summary>
+/// One complete visual plan for the border band: thickness (uniform or per-side),
+/// corner rounding, colour (fixed or wallpaper-sampled), opacity and click-through.
+/// A plan applies as a whole whenever its focus key becomes active.
+/// </summary>
+public sealed class Profile
 {
-    public const string ConfigFileName = "config.json";
+    /// <summary>Uniform thickness mode: one value drives every side (per-side overrides cleared).</summary>
+    [JsonPropertyName("uniformThickness")] public bool UniformThickness { get; set; } = true;
 
     /// <summary>Default border band thickness in physical pixels (sides without an override).</summary>
-    public int Thickness { get; set; } = 9;
+    [JsonPropertyName("thickness")] public int Thickness { get; set; } = 9;
 
     /// <summary>Per-side thickness overrides in physical pixels; null = use <see cref="Thickness"/>.</summary>
     [JsonPropertyName("thicknessTop")] public int? ThicknessTop { get; set; }
@@ -21,59 +26,76 @@ public sealed class FrameSettings
 
     [JsonPropertyName("thicknessLeft")] public int? ThicknessLeft { get; set; }
 
-    public int TopThickness => ThicknessTop ?? Thickness;
-    public int RightThickness => ThicknessRight ?? Thickness;
-    public int BottomThickness => ThicknessBottom ?? Thickness;
-    public int LeftThickness => ThicknessLeft ?? Thickness;
+    [JsonIgnore] public int TopThickness => ThicknessTop ?? Thickness;
+
+    [JsonIgnore] public int RightThickness => ThicknessRight ?? Thickness;
+
+    [JsonIgnore] public int BottomThickness => ThicknessBottom ?? Thickness;
+
+    [JsonIgnore] public int LeftThickness => ThicknessLeft ?? Thickness;
 
     /// <summary>Inner-hole corner rounding in physical pixels (outer rounding auto-grows by the max side thickness).</summary>
-    public int CornerRadius { get; set; } = 24;
+    [JsonPropertyName("cornerRadius")] public int CornerRadius { get; set; } = 24;
 
     /// <summary>Border colour, #RRGGBB or #AARRGGBB.</summary>
-    public string Color { get; set; } = "#000000";
+    [JsonPropertyName("color")] public string Color { get; set; } = "#000000";
 
     /// <summary>Border opacity, 0..1.</summary>
     [JsonPropertyName("opacity")] public double Opacity { get; set; } = 1.0;
 
     /// <summary>Click-through: overlay never receives mouse input.</summary>
-    public bool ClickThrough { get; set; } = true;
-
-    /// <summary>Uniform thickness mode: one value drives every side (per-side overrides cleared).</summary>
-    public bool UniformThickness { get; set; } = true;
-
-    /// <summary>Per-app thickness mode: when on, the focused app's (or desktop's) rule replaces the base per-side thickness.</summary>
-    [JsonPropertyName("appThicknessEnabled")] public bool AppThicknessEnabled { get; set; } = false;
-
-    /// <summary>Uniform thickness (physical px) used while the desktop is focused; null = base thickness.</summary>
-    [JsonPropertyName("desktopThickness")] public int? DesktopThickness { get; set; }
-
-    /// <summary>Per-app thickness rules: lowercase exe name (e.g. "chrome.exe") → uniform thickness (physical px).</summary>
-    [JsonPropertyName("appThickness")] public Dictionary<string, int> AppThickness { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Thickness rule for a focus key ("desktop" or a lowercase exe name);
-    /// null = no rule applies (use the base per-side thickness).
-    /// </summary>
-    public int? ResolveAppThickness(string? focusKey)
-    {
-        if (!AppThicknessEnabled || string.IsNullOrEmpty(focusKey))
-        {
-            return null;
-        }
-
-        return focusKey == "desktop"
-            ? DesktopThickness
-            : AppThickness.TryGetValue(focusKey, out int thickness) ? thickness : null;
-    }
+    [JsonPropertyName("clickThrough")] public bool ClickThrough { get; set; } = true;
 
     /// <summary>Border colour follows the sampled average colour of the desktop backdrop.</summary>
-    public bool WallpaperColor { get; set; }
+    [JsonPropertyName("wallpaperColor")] public bool WallpaperColor { get; set; }
+}
 
-    /// <summary>Draw a frame on every monitor.</summary>
-    public bool AllMonitors { get; set; } = true;
+/// <summary>
+/// Persisted configuration: one default plan, an optional desktop plan, and per-app plans
+/// keyed by lowercase exe name. Loaded from JSON at startup; the settings GUI edits the
+/// live instance and saves it back.
+/// </summary>
+public sealed class FrameSettings
+{
+    public const string ConfigFileName = "config.json";
 
     /// <summary>UI language: "en" (default) or "zh", switched in the app-settings dialog.</summary>
-    public string Language { get; set; } = "en";
+    [JsonPropertyName("language")] public string Language { get; set; } = "en";
+
+    /// <summary>Draw a frame on every monitor.</summary>
+    [JsonPropertyName("allMonitors")] public bool AllMonitors { get; set; } = true;
+
+    /// <summary>The plan used when no app or desktop plan applies (focus key null / unknown exe).</summary>
+    [JsonPropertyName("default")] public Profile DefaultProfile { get; set; } = new();
+
+    /// <summary>Optional plan applied while the desktop itself is focused; null = fall back to the default.</summary>
+    [JsonPropertyName("desktop")] public Profile? DesktopProfile { get; set; }
+
+    /// <summary>Per-app plans: lowercase exe name (e.g. "chrome.exe") → plan.</summary>
+    [JsonPropertyName("apps")] public Dictionary<string, Profile> AppProfiles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Resolves the plan for a focus key ("desktop", lowercase exe name, or null):
+    /// the app plan when one hits, else the desktop plan when the key is "desktop" and one
+    /// exists, else the default plan.
+    /// </summary>
+    public Profile ResolveProfile(string? focusKey)
+    {
+        if (!string.IsNullOrEmpty(focusKey))
+        {
+            if (AppProfiles.TryGetValue(focusKey, out Profile? profile))
+            {
+                return profile;
+            }
+
+            if (focusKey == FocusTracker.DesktopKey && DesktopProfile is not null)
+            {
+                return DesktopProfile;
+            }
+        }
+
+        return DefaultProfile;
+    }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -95,9 +117,11 @@ public sealed class FrameSettings
             {
                 if (File.Exists(path))
                 {
-                    FrameSettings? loaded = JsonSerializer.Deserialize<FrameSettings>(File.ReadAllText(path), JsonOptions);
+                    string json = File.ReadAllText(path);
+                    FrameSettings? loaded = JsonSerializer.Deserialize<FrameSettings>(json, JsonOptions);
                     if (loaded is not null)
                     {
+                        MigrateLegacyFlatKeys(loaded, json);
                         return loaded;
                     }
                 }
@@ -111,6 +135,129 @@ public sealed class FrameSettings
         var defaults = new FrameSettings();
         defaults.Save(ConfigPath);
         return defaults;
+    }
+
+    /// <summary>
+    /// Migrates pre-profile configs: when the raw JSON has no "default" property, the old
+    /// flat knobs (thickness / per-side overrides / cornerRadius / color / opacity /
+    /// clickThrough / uniformThickness / wallpaperColor) are mapped onto DefaultProfile, and
+    /// each old appThickness rule becomes a Profile carrying just that thickness in
+    /// AppProfiles (desktopThickness becomes the desktop plan, both only while the old
+    /// appThicknessEnabled switch was on). A config that already has "default" is untouched.
+    /// </summary>
+    private static void MigrateLegacyFlatKeys(FrameSettings settings, string json)
+    {
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || TryGetProperty(root, "default", out _))
+            {
+                return; // new schema already in place
+            }
+
+            Profile profile = settings.DefaultProfile;
+            if (TryGetProperty(root, "thickness", out JsonElement thickness) && thickness.ValueKind == JsonValueKind.Number)
+            {
+                profile.Thickness = thickness.GetInt32();
+            }
+
+            if (TryGetProperty(root, "thicknessTop", out JsonElement top) && top.ValueKind == JsonValueKind.Number)
+            {
+                profile.ThicknessTop = top.GetInt32();
+            }
+
+            if (TryGetProperty(root, "thicknessRight", out JsonElement right) && right.ValueKind == JsonValueKind.Number)
+            {
+                profile.ThicknessRight = right.GetInt32();
+            }
+
+            if (TryGetProperty(root, "thicknessBottom", out JsonElement bottom) && bottom.ValueKind == JsonValueKind.Number)
+            {
+                profile.ThicknessBottom = bottom.GetInt32();
+            }
+
+            if (TryGetProperty(root, "thicknessLeft", out JsonElement left) && left.ValueKind == JsonValueKind.Number)
+            {
+                profile.ThicknessLeft = left.GetInt32();
+            }
+
+            if (TryGetProperty(root, "cornerRadius", out JsonElement radius) && radius.ValueKind == JsonValueKind.Number)
+            {
+                profile.CornerRadius = radius.GetInt32();
+            }
+
+            if (TryGetProperty(root, "color", out JsonElement color) && color.ValueKind == JsonValueKind.String)
+            {
+                profile.Color = color.GetString() ?? profile.Color;
+            }
+
+            if (TryGetProperty(root, "opacity", out JsonElement opacity) && opacity.ValueKind == JsonValueKind.Number)
+            {
+                profile.Opacity = opacity.GetDouble();
+            }
+
+            if (TryGetProperty(root, "clickThrough", out JsonElement clickThrough) &&
+                (clickThrough.ValueKind == JsonValueKind.True || clickThrough.ValueKind == JsonValueKind.False))
+            {
+                profile.ClickThrough = clickThrough.GetBoolean();
+            }
+
+            if (TryGetProperty(root, "uniformThickness", out JsonElement uniform) &&
+                (uniform.ValueKind == JsonValueKind.True || uniform.ValueKind == JsonValueKind.False))
+            {
+                profile.UniformThickness = uniform.GetBoolean();
+            }
+
+            if (TryGetProperty(root, "wallpaperColor", out JsonElement wallpaper) &&
+                (wallpaper.ValueKind == JsonValueKind.True || wallpaper.ValueKind == JsonValueKind.False))
+            {
+                profile.WallpaperColor = wallpaper.GetBoolean();
+            }
+
+            bool appThicknessEnabled = TryGetProperty(root, "appThicknessEnabled", out JsonElement enabled) &&
+                enabled.ValueKind == JsonValueKind.True;
+            if (!appThicknessEnabled)
+            {
+                return; // old per-app rules were off: the default plan covers everything
+            }
+
+            if (TryGetProperty(root, "desktopThickness", out JsonElement desktop) && desktop.ValueKind == JsonValueKind.Number)
+            {
+                settings.DesktopProfile = new Profile { Thickness = desktop.GetInt32() };
+            }
+
+            if (TryGetProperty(root, "appThickness", out JsonElement apps) && apps.ValueKind == JsonValueKind.Object)
+            {
+                foreach (JsonProperty rule in apps.EnumerateObject())
+                {
+                    if (rule.Value.ValueKind == JsonValueKind.Number)
+                    {
+                        settings.AppProfiles[rule.Name] = new Profile { Thickness = rule.Value.GetInt32() };
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // malformed legacy JSON: keep whatever the deserializer produced
+        }
+    }
+
+    /// <summary>Case-insensitive root property lookup (legacy configs mix camelCase and PascalCase keys).</summary>
+    private static bool TryGetProperty(JsonElement element, string name, out JsonElement value)
+    {
+        foreach (JsonProperty property in element.EnumerateObject())
+        {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                value = property.Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
     }
 
     public void Save(string path)

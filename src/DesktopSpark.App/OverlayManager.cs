@@ -17,17 +17,17 @@ public static class OverlayManager
 
     /// <summary>
     /// Focus key of the currently focused app ("desktop", lowercase exe name, or null).
-    /// New overlays initialise their thickness from this when they are built.
+    /// New overlays initialise their profile from this when they are built.
     /// </summary>
     public static string? FocusKey { get; private set; }
 
-    /// <summary>Focus changed (FocusTracker): restyle every overlay's border thickness.</summary>
+    /// <summary>Focus changed (FocusTracker): apply the matching profile to every overlay.</summary>
     public static void OnFocusChanged(string? key)
     {
         FocusKey = key;
         foreach (OverlayWindow window in Overlays)
         {
-            window.RefreshThickness();
+            window.RefreshFocus();
         }
     }
 
@@ -88,8 +88,8 @@ public static class OverlayManager
 
         foreach (MonitorDescriptor monitor in Monitors.GetAll())
         {
-            // New overlays initialise their thickness from the current FocusKey
-            // (OverlayWindow.InitializeOverlay → ApplyGeometry → ApplyThickness).
+            // New overlays initialise their profile from the current FocusKey
+            // (OverlayWindow.InitializeOverlay → ApplyProfile).
             var window = new OverlayWindow(_settings, monitor);
             window.Closed += OnClosed;
             Overlays.Add(window);
