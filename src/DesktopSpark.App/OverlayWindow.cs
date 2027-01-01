@@ -201,7 +201,12 @@ public sealed class OverlayWindow : Window
                     {
                         g.CopyFromScreen(grabLeft, grabTop, 0, 0, new System.Drawing.Size(pw, ph));
                     }
-                    PaintBandWithAverage(src, AverageColor(src));
+                    // The overlay is topmost, so the grab sees the band's own previous
+                    // frame exactly where the desktop continues underneath. Replace the
+                    // band region with edge-extended pixels of the first unoccluded row /
+                    // column on each side before blurring: the glass then samples live
+                    // desktop colour at the border instead of smearing its own stale frame.
+                    ExtendBandFromNeighbors(src);
                     BlurInPlace(src, 4);
                     BlurInPlace(src, 4);
                     using System.Drawing.Bitmap dip = new(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
@@ -225,12 +230,18 @@ public sealed class OverlayWindow : Window
                 {
                     frame.Color = colour;
                 }
-                if (glass is not null)
-                {
-                    var brush = new ImageBrush(glass) { Stretch = Stretch.None };
-                    brush.Freeze();
-                    frame.FrostedBackdrop = brush;
-                }
+                // Always assign: a stale backdrop brush from an earlier frosted-glass
+                // session would otherwise keep painting a coloured ring after the
+                // toggle went off (e.g. with wallpaper colour still on).
+                var brush = glass is not null
+                    ? new ImageBrush(glass)
+                    {
+                        Stretch = Stretch.None,
+                        Opacity = Math.Clamp(_settings.Opacity, 0.0, 1.0),
+                    }
+                    : null;
+                brush?.Freeze();
+                frame.FrostedBackdrop = brush;
             }));
         });
     }
@@ -243,46 +254,7 @@ public sealed class OverlayWindow : Window
         return glass;
     }
 
-    /// <summary>
-    /// Overwrites the border band's own pixels (all four edges, physical-pixel thickness from
-    /// <see cref="FrameSettings"/>) with one colour, so a later blur of the live grab cannot
-    /// pick up the band the overlay draws on top of the desktop.
-    /// </summary>
-    private void PaintBandWithAverage(System.Drawing.Bitmap bmp, string color)
-    {
-        int w = bmp.Width;
-        int h = bmp.Height;
-        int top = _settings.TopThickness;
-        int right = _settings.RightThickness;
-        int bottom = _settings.BottomThickness;
-        int left = _settings.LeftThickness;
 
-        int r = Convert.ToInt32(color.Substring(1, 2), 16);
-        int g = Convert.ToInt32(color.Substring(3, 2), 16);
-        int b = Convert.ToInt32(color.Substring(5, 2), 16);
-        int bgra = unchecked((int)(0xFF000000u | (uint)(r << 16) | (uint)(g << 8) | (uint)b));
-
-        System.Drawing.Imaging.BitmapData data = bmp.LockBits(
-            new System.Drawing.Rectangle(0, 0, w, h),
-            System.Drawing.Imaging.ImageLockMode.ReadWrite,
-            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        int[] px = new int[w * h];
-        Marshal.Copy(data.Scan0, px, 0, px.Length);
-        for (int y = 0; y < h; y++)
-        {
-            int row = y * w;
-            bool edgeRow = y < top || y >= h - bottom;
-            for (int x = 0; x < w; x++)
-            {
-                if (edgeRow || x < left || x >= w - right)
-                {
-                    px[row + x] = bgra;
-                }
-            }
-        }
-        Marshal.Copy(px, 0, data.Scan0, px.Length);
-        bmp.UnlockBits(data);
-    }
 
     /// <summary>
     /// The current wallpaper file: <c>WallpaperPath</c> where set, else the theme-transcoded
@@ -356,6 +328,59 @@ public sealed class OverlayWindow : Window
         }
 
         return $"#{sr / n:X2}{sg / n:X2}{sb / n:X2}";
+    }
+
+    /// <summary>
+    /// Overwrites the band region (all four edges, physical-pixel thickness from
+    /// <see cref="FrameSettings"/>) with the nearest unoccluded row / column of the grab
+    /// edge-extended inward, so blurring the live grab cannot smear the band's own pixels.
+    /// </summary>
+    private void ExtendBandFromNeighbors(System.Drawing.Bitmap bmp)
+    {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        int top = Math.Min(_settings.TopThickness, h - 1);
+        int bottom = Math.Min(_settings.BottomThickness, h - 1);
+        int left = Math.Min(_settings.LeftThickness, w - 1);
+        int right = Math.Min(_settings.RightThickness, w - 1);
+
+        System.Drawing.Imaging.BitmapData data = bmp.LockBits(
+            new System.Drawing.Rectangle(0, 0, w, h),
+            System.Drawing.Imaging.ImageLockMode.ReadWrite,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        int[] px = new int[w * h];
+        Marshal.Copy(data.Scan0, px, 0, px.Length);
+
+        int topSrc = top;
+        int bottomSrc = h - bottom - 1;
+        int leftSrc = left;
+        int rightSrc = w - right - 1;
+        for (int x = 0; x < w; x++)
+        {
+            for (int y = 0; y < top; y++)
+            {
+                px[y * w + x] = px[topSrc * w + x];
+            }
+            for (int y = h - bottom; y < h; y++)
+            {
+                px[y * w + x] = px[bottomSrc * w + x];
+            }
+        }
+        for (int y = top; y < h - bottom; y++)
+        {
+            int row = y * w;
+            for (int x = 0; x < left; x++)
+            {
+                px[row + x] = px[row + leftSrc];
+            }
+            for (int x = w - right; x < w; x++)
+            {
+                px[row + x] = px[row + rightSrc];
+            }
+        }
+
+        Marshal.Copy(px, 0, data.Scan0, px.Length);
+        bmp.UnlockBits(data);
     }
 
     private static int[] GetPixels(System.Drawing.Bitmap bmp)

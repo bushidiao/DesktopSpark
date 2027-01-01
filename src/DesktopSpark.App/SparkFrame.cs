@@ -130,13 +130,12 @@ public sealed class SparkFrame : FrameworkElement
 
         if (FrostedBackdrop is System.Windows.Media.Brush backdrop)
         {
-            // Frosted glass: blurred backdrop plus a colour tint scaled by the opacity knob.
-            // The slivers outside the rounded outline get the SAME fill as the band.
-            var tint = ResolveTint();
+            // Frosted glass: the blurred backdrop alone. A colour tint over it made the
+            // border read as a coloured ring even with wallpaper colour off; the colour
+            // shows through the band only in solid mode (Color, incl. the wallpaper
+            // average). The slivers outside the rounded outline get the SAME fill.
             drawingContext.DrawGeometry(backdrop, null, geometry);
-            drawingContext.DrawGeometry(tint, null, geometry);
             drawingContext.DrawGeometry(backdrop, null, outside);
-            drawingContext.DrawGeometry(tint, null, outside);
             return;
         }
 
@@ -177,24 +176,6 @@ public sealed class SparkFrame : FrameworkElement
     private System.Windows.Media.Brush? _brush;
     private string? _brushKey;
     private double _brushOpacity = -1;
-
-    private System.Windows.Media.Brush? _tint;
-    private string? _tintKey;
-    private double _tintOpacity = -1;
-
-    private System.Windows.Media.Brush ResolveTint()
-    {
-        double tintOpacity = BandOpacity * 0.35;
-        if (_tint is not null && _tintKey == Color && Math.Abs(_tintOpacity - tintOpacity) < 1e-6)
-        {
-            return _tint;
-        }
-
-        _tintKey = Color;
-        _tintOpacity = tintOpacity;
-        _tint = MakeBrush(Color, tintOpacity);
-        return _tint;
-    }
 
     private System.Windows.Media.Brush ResolveBrush()
     {
