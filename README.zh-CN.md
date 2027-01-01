@@ -6,6 +6,8 @@
 
 ![DesktopSpark 边框截图](docs/screenshot.png)
 
+![边框设置界面](docs/screenshot-settings.png)
+
 ## 功能
 
 - **透明置顶叠层**:每显示器一个无边框窗口(`WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_TOPMOST`),完全点击穿透,沿四边绘制圆角窄边框并覆盖任务栏角落。

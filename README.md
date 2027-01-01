@@ -8,6 +8,8 @@ window is click-through, so it never blocks content or steals focus.
 
 ![DesktopSpark border frame](docs/screenshot.png)
 
+![Border settings dialog](docs/screenshot-settings.png)
+
 ## Features
 
 - **Transparent topmost overlay**: one borderless window per monitor
