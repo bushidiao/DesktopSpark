@@ -19,13 +19,15 @@ public sealed class OverlayWindow : Window
     private const int WM_DISPLAYCHANGE = 0x007E;
     private const int WM_NCHITTEST = 0x0084;
 
-    private readonly FrameSettings _settings;
+    // Live settings reference (not a captured instance): a config import swaps
+    // OverlayManager.Settings to a freshly loaded instance, and every overlay must render the
+    // current one so subsequent GUI edits apply without a window rebuild.
+    private FrameSettings Settings => OverlayManager.Settings;
     private readonly WinRect _bounds;
     private readonly IntPtr _monitor;
 
     public OverlayWindow(FrameSettings settings, MonitorDescriptor monitor)
     {
-        _settings = settings;
         _monitor = monitor.Handle;
         _bounds = monitor.Bounds;
         Monitor = monitor;
@@ -37,7 +39,7 @@ public sealed class OverlayWindow : Window
         ShowInTaskbar = false;
         Topmost = true;
         Background = System.Windows.Media.Brushes.Transparent;
-        IsHitTestVisible = settings.ResolveProfile(OverlayManager.FocusKey).ClickThrough;
+        IsHitTestVisible = Settings.ResolveProfile(OverlayManager.FocusKey).ClickThrough;
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
 
@@ -102,7 +104,7 @@ public sealed class OverlayWindow : Window
     /// </summary>
     private void ApplyProfile(SparkFrame frame, bool animateThickness)
     {
-        Profile profile = _settings.ResolveProfile(OverlayManager.FocusKey);
+        Profile profile = Settings.ResolveProfile(OverlayManager.FocusKey);
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         Win32.ApplyOverlayStyle(hwnd, profile.ClickThrough);
@@ -151,7 +153,7 @@ public sealed class OverlayWindow : Window
     /// </summary>
     private void UpdateSampledColor(SparkFrame frame)
     {
-        Profile profile = _settings.ResolveProfile(OverlayManager.FocusKey);
+        Profile profile = Settings.ResolveProfile(OverlayManager.FocusKey);
         if (!profile.WallpaperColor)
         {
             frame.Color = profile.Color;
@@ -327,7 +329,7 @@ public sealed class OverlayWindow : Window
                 handled = true;
                 break;
 
-            case WM_NCHITTEST when _settings.ResolveProfile(OverlayManager.FocusKey).ClickThrough:
+            case WM_NCHITTEST when Settings.ResolveProfile(OverlayManager.FocusKey).ClickThrough:
                 // Fallback for compositing paths that ignore WS_EX_TRANSPARENT.
                 handled = true;
                 break;

@@ -47,11 +47,12 @@
         <ResourceDictionary Source="/Themes/M3Buttons.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
-      <!-- Outlined text fields with enlarged hint labels: the floating label renders at the
-           full field font size (FloatingScale 1 instead of the MDIX shrink factor) so the
-           per-field hints read like M3 labels rather than captions. -->
-      <Style x:Key="M3EOutlinedTextBox" TargetType="TextBox"
-             BasedOn="{StaticResource MaterialDesignOutlinedTextBox}">
+      <!-- Filled text fields (native M3 filled box, matching the filled combos below) with
+           enlarged hint labels: the floating label renders at the full field font size
+           (FloatingScale 1 instead of the MDIX shrink factor) so the per-field hints read
+           like M3 labels rather than captions. -->
+      <Style x:Key="M3ETextBox" TargetType="TextBox"
+             BasedOn="{StaticResource MaterialDesignTextBox}">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="materialDesign:HintAssist.FloatingScale" Value="1" />
       </Style>
@@ -131,16 +132,8 @@
                      FontSize="14" FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}" />
           <ComboBox x:Name="ProfileCombo" Grid.Column="1" Width="180" Margin="12,0,8,0"
-                    VerticalAlignment="Center" FontSize="16" FontWeight="Medium"
-                    Style="{StaticResource MaterialDesignOutlinedComboBox}">
-            <!-- Dropdown items render inside a Popup (no font inheritance from the field),
-                 so the item container style mirrors the enlarged field font. -->
-            <ComboBox.ItemContainerStyle>
-              <Style TargetType="ComboBoxItem">
-                <Setter Property="FontSize" Value="16" />
-              </Style>
-            </ComboBox.ItemContainerStyle>
-          </ComboBox>
+                    VerticalAlignment="Center"
+                    Style="{StaticResource MaterialDesignComboBox}" />
           <Button x:Name="ProfileRemoveButton" Grid.Column="2" Style="{StaticResource M3EIconRound}"
                   Padding="0" Click="ProfileRemoveButton_Click" ToolTip="删除方案">
             <!-- Custom 2dp-stroke close path, same construction as the title-bar buttons -->
@@ -153,8 +146,8 @@
         <!-- Add-profile row: pick a running window-owning app and clone the default profile
              into its slot, then select it so the fields below edit the new profile. -->
         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-          <ComboBox x:Name="ProfileAddCombo" Width="180" VerticalAlignment="Center" FontSize="16"
-                    Style="{StaticResource MaterialDesignOutlinedComboBox}" />
+          <ComboBox x:Name="ProfileAddCombo" Width="180" VerticalAlignment="Center"
+                    Style="{StaticResource MaterialDesignComboBox}" />
           <Button x:Name="ProfileAddButton" Style="{StaticResource M3EPillFlat}" Margin="8,0,0,0"
                   Content="添加方案" Click="ProfileAddButton_Click" />
         </StackPanel>
@@ -165,7 +158,7 @@
           <ToggleButton x:Name="UniformThicknessBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock x:Name="UniformThicknessText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="16"
+          <TextBlock x:Name="UniformThicknessText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
                      FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
                      Text="统一边框厚度" />
         </StackPanel>
@@ -179,11 +172,11 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBox x:Name="ThicknessTopBox" Grid.Column="0"
-                   Style="{StaticResource M3EOutlinedTextBox}"
+                   Style="{StaticResource M3ETextBox}"
                    materialDesign:HintAssist.Hint="上边框厚度 px"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
           <TextBox x:Name="ThicknessRightBox" Grid.Column="2"
-                   Style="{StaticResource M3EOutlinedTextBox}"
+                   Style="{StaticResource M3ETextBox}"
                    materialDesign:HintAssist.Hint="右边框厚度 px"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
         </Grid>
@@ -194,23 +187,23 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBox x:Name="ThicknessBottomBox" Grid.Column="0"
-                   Style="{StaticResource M3EOutlinedTextBox}"
+                   Style="{StaticResource M3ETextBox}"
                    materialDesign:HintAssist.Hint="下边框厚度 px"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
           <TextBox x:Name="ThicknessLeftBox" Grid.Column="2"
-                   Style="{StaticResource M3EOutlinedTextBox}"
+                   Style="{StaticResource M3ETextBox}"
                    materialDesign:HintAssist.Hint="左边框厚度 px"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
         </Grid>
 
         <TextBox x:Name="UniformThicknessValueBox" Margin="0,16,0,0" Visibility="Collapsed"
-                 Style="{StaticResource M3EOutlinedTextBox}"
+                 Style="{StaticResource M3ETextBox}"
                  materialDesign:HintAssist.Hint="边框厚度 px"
                  materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
         <!-- Radius field -->
         <TextBox x:Name="RadiusBox" Margin="0,16,0,0"
-                 Style="{StaticResource M3EOutlinedTextBox}"
+                 Style="{StaticResource M3ETextBox}"
                  materialDesign:HintAssist.Hint="圆角半径 px"
                  materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
@@ -218,7 +211,7 @@
              sampling switch below is on (the border color then follows the wallpaper) -->
         <Grid x:Name="ColorFieldGrid" Margin="0,16,0,0">
           <TextBox x:Name="ColorBox"
-                   Style="{StaticResource M3EOutlinedTextBox}"
+                   Style="{StaticResource M3ETextBox}"
                    materialDesign:HintAssist.Hint="边框颜色"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}"
                    Padding="16,16,48,16" />
@@ -234,7 +227,7 @@
           <ToggleButton x:Name="WallpaperColorBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock x:Name="WallpaperColorText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="16"
+          <TextBlock x:Name="WallpaperColorText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
                      FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}"
                      Text="壁纸取色" />
@@ -260,7 +253,7 @@
           <ToggleButton x:Name="ClickThroughBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock x:Name="ClickThroughText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="16"
+          <TextBlock x:Name="ClickThroughText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
                      FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}"
                      Text="点击穿透" />

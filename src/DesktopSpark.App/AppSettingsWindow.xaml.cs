@@ -115,15 +115,10 @@ public partial class AppSettingsWindow : Window
     /// </summary>
     private void ExportButton_Click(object sender, RoutedEventArgs e)
     {
-        string tracePath = @"C:\Users\u\AppData\Local\Temp\opencode\spark_export_trace.log";
-        void Trace(string msg) => File.AppendAllText(tracePath, DateTime.Now.ToString("HH:mm:ss.fff") + " " + msg + "\n");
-        Trace("export click entered");
         string configPath = FrameSettings.ConfigPath;
-        Trace("configPath=" + configPath + " exists=" + File.Exists(configPath));
         if (!File.Exists(configPath))
         {
             BackupStatusText.Text = Lang.T("配置文件尚不存在", "Config file does not exist yet");
-            Trace("early return: config missing");
             return;
         }
 
@@ -133,11 +128,9 @@ public partial class AppSettingsWindow : Window
             FileName = $"DesktopSpark-config-{DateTime.Now:yyyyMMdd-HHmmss}.json",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
-        Trace("showing dialog");
         bool? ok = null;
         try { ok = dialog.ShowDialog(this); }
-        catch (Exception ex) { Trace("showDialog threw: " + ex); }
-        Trace("showDialog returned: " + ok);
+        catch { /* dialog host unavailable */ }
         if (ok != true)
         {
             return;
@@ -171,9 +164,6 @@ public partial class AppSettingsWindow : Window
     /// </summary>
     private void ImportButton_Click(object sender, RoutedEventArgs e)
     {
-        string tracePath = @"C:\Users\u\AppData\Local\Temp\opencode\spark_export_trace.log";
-        void Trace(string msg) => File.AppendAllText(tracePath, DateTime.Now.ToString("HH:mm:ss.fff") + " import click entered\n");
-        Trace("import click entered");
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Filter = "JSON (*.json)|*.json",
@@ -181,8 +171,7 @@ public partial class AppSettingsWindow : Window
         };
         bool? ok = null;
         try { ok = dialog.ShowDialog(this); }
-        catch (Exception ex) { Trace("import showDialog threw: " + ex); }
-        Trace("import showDialog returned: " + ok);
+        catch { /* dialog host unavailable */ }
         if (ok != true)
         {
             return;
