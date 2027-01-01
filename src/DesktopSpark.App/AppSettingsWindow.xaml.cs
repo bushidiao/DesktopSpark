@@ -64,10 +64,9 @@ public partial class AppSettingsWindow : Window
         BackupLabel.Text = Lang.T("配置备份", "Config backup");
         ImportPathLabel.Text = Lang.T("配置路径", "Config path");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ImportPathBox,
-            Lang.T("配置文件完整路径(留空用浏览;选定即为活动配置,修改会写回该文件)",
-                "Full path to config file (empty = browse; chosen file becomes the active config and is written back on changes)"));
+            Lang.T("配置文件完整路径(回车导入;留空用浏览)", "Full path to config file (Enter to import; empty = browse)"));
+        BrowseButton.Content = Lang.T("浏览", "Browse");
         ExportButton.Content = Lang.T("导出", "Export");
-        ImportButton.Content = Lang.T("导入", "Import");
         CloseContentButton.Content = Lang.T("关闭", "Close");
     }
 
@@ -173,13 +172,46 @@ public partial class AppSettingsWindow : Window
     /// are hot-reloaded (every overlay refreshes, the language follows the imported file) and the
     /// border settings dialog is notified through <see cref="ConfigImported"/>.
     /// </summary>
-    private void ImportButton_Click(object sender, RoutedEventArgs e)
+    /// <summary>Enter in the path box applies immediately.</summary>
+    private void ImportPathBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter || e.Key == System.Windows.Input.Key.Return)
+        {
+            ApplyImport();
+        }
+    }
+
+    /// <summary>Browse picks a file, fills the path box, and applies it right away.</summary>
+    private void BrowseButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "JSON (*.json)|*.json|所有文件 (*.*)|*.*",
+        };
+        bool? ok = null;
+        try
+        {
+            ok = dialog.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            BackupStatusText.Text = string.Format(
+                Lang.T("导入失败: 对话框无法打开 {0}", "Import failed: dialog unavailable {0}"), ex.Message);
+            return;
+        }
+        if (ok == true)
+        {
+            ImportPathBox.Text = dialog.FileName;
+            ApplyImport();
+        }
+    }
+
+    private void ApplyImport()
     {
         string previousActive = FrameSettings.ConfigPath;
         string sourcePath;
 
-        // Free location: a typed/pasted full path wins; only fall back to the browse dialog
-        // when the path box is empty.
+        // A typed/pasted full path wins; only fall back to the browse dialog when it is empty.
         string typed = ImportPathBox.Text.Trim().Trim('"');
         if (typed.Length > 0)
         {

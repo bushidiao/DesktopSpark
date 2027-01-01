@@ -111,26 +111,30 @@
 
         <!-- Free config-file location: type/paste the full path to any JSON config here; the
              Import button reads from it directly. Leave empty to fall back to the browse dialog. -->
+        <!-- Config path is the import control: type/paste a full path and press Enter, or hit
+             Browse to pick a file (it fills the box and imports immediately). The chosen file
+             becomes the active config (read now, written back on changes, persisted across
+             restarts); a missing file is created as an empty default config first. -->
         <Grid Margin="0,16,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <TextBlock x:Name="ImportPathLabel" VerticalAlignment="Center" FontSize="12"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置路径" />
           <TextBox x:Name="ImportPathBox" Grid.Column="1" Margin="8,0,0,0"
                    Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                   materialDesign:HintAssist.Hint="配置文件完整路径(留空用浏览)"
-                   FontSize="12" />
+                   materialDesign:HintAssist.Hint="配置文件完整路径(回车导入;留空用浏览)"
+                   FontSize="12" KeyDown="ImportPathBox_KeyDown" />
+          <Button x:Name="BrowseButton" Grid.Column="2" Margin="8,0,0,0"
+                  Style="{StaticResource M3EPillFlat}" Content="浏览" Click="BrowseButton_Click" />
         </Grid>
 
-        <!-- Config backup: byte-exact export of config.json to a user-chosen file; import
-             validates the JSON (new-schema "default" or legacy flat knobs), backs the
-             current config up to config.json.bak, copies the file in place and hot-reloads
-             it (overlays refresh, the border settings dialog reloads via AppSettingsWindow.ConfigImported). -->
+        <!-- Config backup: byte-exact export of the active config to a user-chosen file; the
+             result is reported in BackupStatusText. -->
         <Grid Margin="0,16,0,0">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -139,9 +143,7 @@
                      Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置备份" />
           <Button x:Name="ExportButton" Grid.Column="1" Margin="8,0,0,0"
                    Style="{StaticResource M3EPillFlat}" Content="导出" Click="ExportButton_Click" />
-          <Button x:Name="ImportButton" Grid.Column="2" Margin="8,0,0,0"
-                   Style="{StaticResource M3EPillFlat}" Content="导入" Click="ImportButton_Click" />
-          <TextBlock x:Name="BackupStatusText" Grid.Column="3" Margin="8,0,0,0"
+          <TextBlock x:Name="BackupStatusText" Grid.Column="2" Margin="8,0,0,0"
                      VerticalAlignment="Center" FontSize="12"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}"
                      TextTrimming="CharacterEllipsis" />
