@@ -42,11 +42,6 @@ public sealed class SparkFrame : FrameworkElement
         nameof(BandOpacity), typeof(double), typeof(SparkFrame),
         new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>Blurred backdrop fill for frosted-glass mode; null = solid colour band.</summary>
-    public static readonly DependencyProperty FrostedBackdropProperty = DependencyProperty.Register(
-        nameof(FrostedBackdrop), typeof(System.Windows.Media.Brush), typeof(SparkFrame),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-
     public double TopThickness
     {
         get => (double)GetValue(TopThicknessProperty);
@@ -89,12 +84,6 @@ public sealed class SparkFrame : FrameworkElement
         set => SetValue(BandOpacityProperty, value);
     }
 
-    public System.Windows.Media.Brush? FrostedBackdrop
-    {
-        get => (System.Windows.Media.Brush?)GetValue(FrostedBackdropProperty);
-        set => SetValue(FrostedBackdropProperty, value);
-    }
-
     protected override void OnRender(DrawingContext drawingContext)
     {
         double w = ActualWidth;
@@ -127,17 +116,6 @@ public sealed class SparkFrame : FrameworkElement
         var outside = new GeometryGroup { FillRule = FillRule.EvenOdd };
         outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), 0, 0));
         outside.Children.Add(outerPath);
-
-        if (FrostedBackdrop is System.Windows.Media.Brush backdrop)
-        {
-            // Frosted glass: the blurred backdrop alone. A colour tint over it made the
-            // border read as a coloured ring even with wallpaper colour off; the colour
-            // shows through the band only in solid mode (Color, incl. the wallpaper
-            // average). The slivers outside the rounded outline get the SAME fill.
-            drawingContext.DrawGeometry(backdrop, null, geometry);
-            drawingContext.DrawGeometry(backdrop, null, outside);
-            return;
-        }
 
         drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
 

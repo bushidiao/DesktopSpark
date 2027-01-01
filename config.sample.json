@@ -8,5 +8,7 @@
   "color": "#000000",
   "opacity": 1.0,
   "clickThrough": true,
-  "allMonitors": true
+  "allMonitors": true,
+  "uniformThickness": false,
+  "wallpaperColor": false
 }

@@ -41,9 +41,6 @@ public sealed class FrameSettings
     /// <summary>Uniform thickness mode: one value drives every side (per-side overrides cleared).</summary>
     public bool UniformThickness { get; set; }
 
-    /// <summary>Frosted-glass band: blurred desktop backdrop, tinted by the border colour.</summary>
-    public bool FrostedGlass { get; set; }
-
     /// <summary>Border colour follows the sampled average colour of the desktop backdrop.</summary>
     public bool WallpaperColor { get; set; }
 

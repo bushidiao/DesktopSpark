@@ -25,10 +25,12 @@
        style set (it already merges the per-control MD2/MD3 dictionaries); Snackbar's dictionary
        is merged separately because Defaults does not include it. The baseline-scheme dictionary
        (Themes/M3Roles.*) is added in code-behind (light/dark per Windows app mode) for the
-       exact M3 baseline hex of surfaces/roles this window references directly.
-        Window Foreground: MDIX TextBox templates bind Foreground to the nearest ancestor's
-        TextElement.Foreground (fallback Black), so the window supplies the baseline on-surface
-        role; without it field text and floating hints render black on the dark surface. -->
+       exact M3 baseline hex of surfaces/roles this window references directly; the dynamic
+       theme (sampled wallpaper average) overrides the primary roles at window level and
+       rebuilds the CustomColorTheme palette at runtime.
+       Window Foreground: MDIX TextBox templates bind Foreground to the nearest ancestor's
+       TextElement.Foreground (fallback Black), so the window supplies the baseline on-surface
+       role; without it field text and floating hints render black on the dark surface. -->
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="56" CornerRadius="28"
                   ResizeBorderThickness="0" GlassFrameThickness="0" />
@@ -74,7 +76,7 @@
         </Button>
       </Grid>
 
-      <StackPanel Grid.Row="1" Margin="0,0,0,16">
+      <StackPanel Grid.Row="1" Margin="0,0,0,4">
         <TextBlock x:Name="MonitorText" FontSize="12" Margin="0,0,0,4"
                    Foreground="{DynamicResource M3.OnSurfaceVariant}" />
 
@@ -175,15 +177,6 @@
                      Text="点击穿透（鼠标穿过边框）" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-          <ToggleButton x:Name="FrostedGlassBox"
-                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
-                        VerticalAlignment="Center" />
-          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
-                     FontWeight="Medium"
-                     Foreground="{DynamicResource M3.OnSurface}"
-                     Text="毛玻璃透明效果" />
-        </StackPanel>
-        <StackPanel x:Name="WallColorRow" Orientation="Horizontal" Margin="0,8,0,0">
           <ToggleButton x:Name="WallpaperColorBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
@@ -195,16 +188,14 @@
       </StackPanel>
 
       <!-- Dialog actions: M3 filled (raised) + text (flat), trailing-aligned,
-           lower emphasis left of the primary -->
+           lower emphasis left of the primary; GitHub button is icon-only -->
       <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right"
                   Margin="0,20,0,0">
         <Button x:Name="GithubButton" Style="{StaticResource MaterialDesignFlatButton}"
-                Margin="0,0,8,0" Click="GithubButton_Click" ToolTip="GitHub 仓库">
-          <StackPanel Orientation="Horizontal">
-            <materialDesign:PackIcon Kind="Github" Width="18" Height="18"
-                                     VerticalAlignment="Center" />
-            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="GitHub" />
-          </StackPanel>
+                Margin="0,0,8,0" Click="GithubButton_Click" ToolTip="GitHub 仓库"
+                Padding="10,0">
+          <materialDesign:PackIcon Kind="Github" Width="20" Height="20"
+                                    VerticalAlignment="Center" />
         </Button>
         <Button x:Name="TextCloseButton" Style="{StaticResource MaterialDesignFlatButton}"
                 Content="关闭" Margin="0,0,8,0" Click="CloseButton_Click" />
@@ -213,8 +204,8 @@
       </StackPanel>
 
       <!-- M3 snackbar: inverse surface + inverse on-surface (baseline tokens). Rendered here
-           (not MDIX Snackbar): MDIX's SnackbarMessage content never paints inside this window
-           (circular measure + template alignment); ours rises with the spatial spring. -->
+            (not MDIX Snackbar): MDIX's SnackbarMessage content never paints inside this window
+            (circular measure + template alignment); ours rises with the spatial spring. -->
       <Border x:Name="Snackbar" Grid.Row="0" Grid.RowSpan="6"
               VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
               Margin="0,0,0,8" Padding="16,14" CornerRadius="4"

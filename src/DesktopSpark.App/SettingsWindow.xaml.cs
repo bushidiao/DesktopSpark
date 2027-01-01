@@ -37,20 +37,131 @@ public partial class SettingsWindow : Window
         MonitorText.Text = string.Join(" | ", OverlayManager.OpenWindows.Select(w => w.Monitor.ToString()));
         UpdateSwatch();
         UpdateOpacityText();
+        ApplySampledTheme();
         ColorBox.TextChanged += (_, _) => UpdateSwatch();
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
         UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
         UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
-        // Wallpaper colour only makes sense on top of the glass: frosted off hides the option.
-        FrostedGlassBox.Checked += (_, _) => WallColorRow.Visibility = Visibility.Visible;
-        FrostedGlassBox.Unchecked += (_, _) =>
-        {
-            WallpaperColorBox.IsChecked = false;
-            WallColorRow.Visibility = Visibility.Collapsed;
-        };
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
         Loaded += (_, _) => PlayEntrance();
     }
+
+    /// <summary>Window-level overrides of the primary M3 roles, replaced on every resample.</summary>
+    private ResourceDictionary? _themeOverrides;
+
+    /// <summary>
+    /// Dynamic theme: derives the M3 primary roles (and the MDIX control palette via
+    /// CustomColorTheme) from the sampled wallpaper average colour, so the GUI follows the
+    /// desktop. Resampled when the window opens and again on Apply. CustomColorTheme is not
+    /// reachable by x:Name (elements inside MergedDictionaries get no window field), so it is
+    /// located by walking the merged dictionaries; its setters rebuild the tonal palettes.
+    /// </summary>
+    private void ApplySampledTheme()
+    {
+        string? seed = OverlayWindow.SampleWallpaperAverageColor();
+        if (seed is null || System.Windows.Media.ColorConverter.ConvertFromString(seed) is not System.Windows.Media.Color c)
+        {
+            return; // keep the baseline scheme when no wallpaper resolves
+        }
+
+        bool light = IsLightTheme();
+        MaterialDesignThemes.Wpf.CustomColorTheme? colorTheme = FindColorTheme();
+        if (colorTheme is not null)
+        {
+            colorTheme.BaseTheme = light
+                ? MaterialDesignThemes.Wpf.BaseTheme.Light
+                : MaterialDesignThemes.Wpf.BaseTheme.Dark;
+            colorTheme.PrimaryColor = c;
+            var (h, s, l) = ToHsl(c);
+            colorTheme.SecondaryColor = FromHsl((h + 30) % 360, s, l);
+        }
+
+        var onPrimary = Luminance(c) > 0.55
+            ? System.Windows.Media.Colors.Black
+            : System.Windows.Media.Colors.White;
+        var container = light
+            ? TowardColor(c, System.Windows.Media.Colors.White, 0.88)
+            : TowardColor(c, System.Windows.Media.Colors.Black, 0.75);
+        var onContainer = light
+            ? TowardColor(c, System.Windows.Media.Colors.Black, 0.85)
+            : TowardColor(c, System.Windows.Media.Colors.White, 0.88);
+
+        _themeOverrides ??= new ResourceDictionary();
+        _themeOverrides.Clear();
+        _themeOverrides["M3.Primary"] = new SolidColorBrush(c);
+        _themeOverrides["M3.OnPrimary"] = new SolidColorBrush(onPrimary);
+        _themeOverrides["M3.PrimaryContainer"] = new SolidColorBrush(container);
+        _themeOverrides["M3.OnPrimaryContainer"] = new SolidColorBrush(onContainer);
+        Resources.MergedDictionaries.Add(_themeOverrides);
+    }
+
+    private MaterialDesignThemes.Wpf.CustomColorTheme? FindColorTheme()
+    {
+        // BAML flattening puts the CustomColorTheme directly in Window.Resources.MergedDictionaries
+        // (the XAML's outer ResourceDictionary IS Window.Resources); also scan one level deeper.
+        foreach (ResourceDictionary top in Resources.MergedDictionaries)
+        {
+            if (top is MaterialDesignThemes.Wpf.CustomColorTheme cct)
+            {
+                return cct;
+            }
+            foreach (ResourceDictionary inner in top.MergedDictionaries)
+            {
+                if (inner is MaterialDesignThemes.Wpf.CustomColorTheme cct2)
+                {
+                    return cct2;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static (double H, double S, double L) ToHsl(System.Windows.Media.Color c)
+    {
+        double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0;
+        double max = Math.Max(r, Math.Max(g, b));
+        double min = Math.Min(r, Math.Min(g, b));
+        double l = (max + min) / 2.0;
+        double h = 0, s = 0;
+        if (max > min)
+        {
+            double d = max - min;
+            s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+            h = max == r ? (g - b) / d + (g < b ? 6 : 0)
+                : max == g ? (b - r) / d + 2
+                : (r - g) / d + 4;
+            h *= 60;
+        }
+        return (h, s, l);
+    }
+
+    private static System.Windows.Media.Color FromHsl(double h, double s, double l)
+    {
+        double ch = (1 - Math.Abs(2 * l - 1)) * s;
+        double x = ch * (1 - Math.Abs((h / 60) % 2 - 1));
+        double m = l - ch / 2;
+        (double r, double g, double b) = h switch
+        {
+            < 60 => (ch, x, 0.0),
+            < 120 => (x, ch, 0.0),
+            < 180 => (0.0, ch, x),
+            < 240 => (0.0, x, ch),
+            < 300 => (x, 0.0, ch),
+            _ => (ch, 0.0, x),
+        };
+        return System.Windows.Media.Color.FromRgb(
+            (byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
+    }
+
+    private static System.Windows.Media.Color TowardColor(
+        System.Windows.Media.Color c, System.Windows.Media.Color target, double t)
+        => System.Windows.Media.Color.FromRgb(
+            (byte)(c.R + (target.R - c.R) * t),
+            (byte)(c.G + (target.G - c.G) * t),
+            (byte)(c.B + (target.B - c.B) * t));
+
+    private static double Luminance(System.Windows.Media.Color c)
+        => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
 
     private static bool IsLightTheme()
     {
@@ -83,9 +194,7 @@ public partial class SettingsWindow : Window
         UniformThicknessBox.IsChecked = s.UniformThickness;
         UniformThicknessValueBox.Text = s.Thickness.ToString(CultureInfo.InvariantCulture);
         UpdateThicknessMode();
-        FrostedGlassBox.IsChecked = s.FrostedGlass;
-        WallColorRow.Visibility = s.FrostedGlass ? Visibility.Visible : Visibility.Collapsed;
-        WallpaperColorBox.IsChecked = s.WallpaperColor && s.FrostedGlass;
+        WallpaperColorBox.IsChecked = s.WallpaperColor;
     }
 
     /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>
@@ -152,7 +261,6 @@ public partial class SettingsWindow : Window
             s.ThicknessTop = s.ThicknessRight = s.ThicknessBottom = s.ThicknessLeft = null;
         }
 
-        s.FrostedGlass = FrostedGlassBox.IsChecked == true;
         s.WallpaperColor = WallpaperColorBox.IsChecked == true;
         s.CornerRadius = int.TryParse(RadiusBox.Text, out int r) ? Math.Max(0, r) : s.CornerRadius;
         if (!string.IsNullOrWhiteSpace(ColorBox.Text))
@@ -164,6 +272,7 @@ public partial class SettingsWindow : Window
         s.ClickThrough = ClickThroughBox.IsChecked == true;
 
         OverlayManager.Refresh();
+        ApplySampledTheme(); // the wallpaper may have changed since the window opened
         ShowSnackbar("已应用");
     }
 
