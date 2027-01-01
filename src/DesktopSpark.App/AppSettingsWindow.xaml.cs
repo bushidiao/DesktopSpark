@@ -62,6 +62,9 @@ public partial class AppSettingsWindow : Window
         UpdateLabel.Text = Lang.T("更新", "Update");
         CheckUpdateButton.Content = Lang.T("检查更新", "Check for updates");
         BackupLabel.Text = Lang.T("配置备份", "Config backup");
+        ImportPathLabel.Text = Lang.T("配置路径", "Config path");
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(ImportPathBox,
+            Lang.T("配置文件完整路径(留空用浏览)", "Full path to config file (empty = browse)"));
         ExportButton.Content = Lang.T("导出", "Export");
         ImportButton.Content = Lang.T("导入", "Import");
         CloseContentButton.Content = Lang.T("关闭", "Close");
@@ -169,32 +172,49 @@ public partial class AppSettingsWindow : Window
     /// </summary>
     private void ImportButton_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog
+        string configPath = FrameSettings.ConfigPath;
+        string sourcePath;
+
+        // Free location: a typed/pasted full path wins; only fall back to the browse dialog
+        // when the path box is empty.
+        string typed = ImportPathBox.Text.Trim().Trim('"');
+        if (typed.Length > 0)
         {
-            Filter = "JSON (*.json)|*.json",
-            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        };
-        bool? ok = null;
-        try
-        {
-            // No owner window: a transparent Topmost owner renders the modal dialog
-            // unreliably (it can appear off-screen or fail to activate). A parameterless
-            // ShowDialog owns itself to the desktop and always surfaces.
-            ok = dialog.ShowDialog();
+            if (!File.Exists(typed))
+            {
+                BackupStatusText.Text = string.Format(
+                    Lang.T("导入失败: 找不到文件 {0}", "Import failed: file not found {0}"), typed);
+                return;
+            }
+            sourcePath = typed;
         }
-        catch (Exception ex)
+        else
         {
-            BackupStatusText.Text = string.Format(
-                Lang.T("导入失败: 对话框无法打开 {0}", "Import failed: dialog unavailable {0}"), ex.Message);
-            return;
-        }
-        if (ok != true)
-        {
-            return;
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = "JSON (*.json)|*.json|所有文件 (*.*)|*.*",
+            };
+            bool? ok = null;
+            try
+            {
+                // No owner window: a transparent Topmost owner renders the modal dialog
+                // unreliably (it can appear off-screen or fail to activate). A parameterless
+                // ShowDialog owns itself to the desktop and always surfaces.
+                ok = dialog.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                BackupStatusText.Text = string.Format(
+                    Lang.T("导入失败: 对话框无法打开 {0}", "Import failed: dialog unavailable {0}"), ex.Message);
+                return;
+            }
+            if (ok != true)
+            {
+                return;
+            }
+            sourcePath = dialog.FileName;
         }
 
-        string configPath = FrameSettings.ConfigPath;
-        string sourcePath = dialog.FileName;
         bool sameFile = string.Equals(
             Path.GetFullPath(sourcePath), Path.GetFullPath(configPath),
             StringComparison.OrdinalIgnoreCase);

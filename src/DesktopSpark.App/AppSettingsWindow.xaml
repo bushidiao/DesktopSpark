@@ -109,6 +109,21 @@
                   Content="检查更新" Click="CheckUpdateButton_Click" />
         </Grid>
 
+        <!-- Free config-file location: type/paste the full path to any JSON config here; the
+             Import button reads from it directly. Leave empty to fall back to the browse dialog. -->
+        <Grid Margin="0,16,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="ImportPathLabel" VerticalAlignment="Center" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置路径" />
+          <TextBox x:Name="ImportPathBox" Grid.Column="1" Margin="8,0,0,0"
+                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   materialDesign:HintAssist.Hint="配置文件完整路径(留空用浏览)"
+                   FontSize="12" />
+        </Grid>
+
         <!-- Config backup: byte-exact export of config.json to a user-chosen file; import
              validates the JSON (new-schema "default" or legacy flat knobs), backs the
              current config up to config.json.bak, copies the file in place and hot-reloads
