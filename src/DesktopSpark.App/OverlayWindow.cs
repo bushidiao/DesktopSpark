@@ -67,12 +67,13 @@ public sealed class OverlayWindow : Window
     private void ApplyGeometry(SparkFrame frame)
     {
         double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
-        frame.Thickness = _settings.Thickness / scale;
+        frame.TopThickness = _settings.TopThickness / scale;
+        frame.RightThickness = _settings.RightThickness / scale;
+        frame.BottomThickness = _settings.BottomThickness / scale;
+        frame.LeftThickness = _settings.LeftThickness / scale;
         frame.CornerRadius = _settings.CornerRadius / scale;
         frame.Color = _settings.Color;
         frame.BandOpacity = _settings.Opacity;
-        frame.FillColor = _settings.Fill;
-        frame.FillOpacity = _settings.FillOpacity;
     }
 
     /// <summary>Re-reads the shared settings (GUI Apply): restyle, refill, re-punch click-through.</summary>

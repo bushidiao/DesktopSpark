@@ -23,6 +23,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
     <Grid.Resources>
       <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -39,36 +40,38 @@
       </Style>
     </Grid.Resources>
 
-    <TextBlock Grid.Row="0" Text="边框厚度 px" />
-    <TextBox x:Name="ThicknessBox" Grid.Row="0" Grid.Column="1" />
+    <TextBlock Grid.Row="0" Text="上边框厚度 px" />
+    <TextBox x:Name="ThicknessTopBox" Grid.Row="0" Grid.Column="1" />
 
-    <TextBlock Grid.Row="1" Text="圆角半径 px" />
-    <TextBox x:Name="RadiusBox" Grid.Row="1" Grid.Column="1" />
+    <TextBlock Grid.Row="1" Text="下边框厚度 px" />
+    <TextBox x:Name="ThicknessBottomBox" Grid.Row="1" Grid.Column="1" />
 
-    <TextBlock Grid.Row="2" Text="边框颜色" />
-    <TextBox x:Name="ColorBox" Grid.Row="2" Grid.Column="1" />
+    <TextBlock Grid.Row="2" Text="左边框厚度 px" />
+    <TextBox x:Name="ThicknessLeftBox" Grid.Row="2" Grid.Column="1" />
 
-    <TextBlock Grid.Row="3" Text="边框不透明度" />
-    <Slider x:Name="OpacitySlider" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="1"
+    <TextBlock Grid.Row="3" Text="右边框厚度 px" />
+    <TextBox x:Name="ThicknessRightBox" Grid.Row="3" Grid.Column="1" />
+
+    <TextBlock Grid.Row="4" Text="圆角半径 px" />
+    <TextBox x:Name="RadiusBox" Grid.Row="4" Grid.Column="1" />
+
+    <TextBlock Grid.Row="5" Text="边框颜色" />
+    <TextBox x:Name="ColorBox" Grid.Row="5" Grid.Column="1" />
+
+    <TextBlock Grid.Row="6" Text="边框不透明度" />
+    <Slider x:Name="OpacitySlider" Grid.Row="6" Grid.Column="1" Minimum="0" Maximum="1"
             TickFrequency="0.05" IsSnapToTickEnabled="False" />
 
-    <TextBlock Grid.Row="4" Text="外部填充颜色" />
-    <TextBox x:Name="FillBox" Grid.Row="4" Grid.Column="1" />
-
-    <TextBlock Grid.Row="5" Text="填充不透明度" />
-    <Slider x:Name="FillOpacitySlider" Grid.Row="5" Grid.Column="1" Minimum="0" Maximum="1"
-            TickFrequency="0.05" IsSnapToTickEnabled="False" />
-
-    <CheckBox x:Name="ClickThroughBox" Grid.Row="6" Grid.Column="1"
+    <CheckBox x:Name="ClickThroughBox" Grid.Row="7" Grid.Column="1"
               HorizontalAlignment="Left" Margin="0,0,0,8"
               Content="点击穿透（鼠标穿过边框）" />
 
-    <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
+    <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
       <TextBlock x:Name="StatusText" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="Gray" />
       <Button x:Name="ApplyButton" Content="应用" Padding="18,4" Margin="0,0,8,0" Click="ApplyButton_Click" IsDefault="True" />
       <Button x:Name="CloseButton" Content="关闭" Padding="18,4" Click="CloseButton_Click" IsCancel="True" />
     </StackPanel>
 
-    <TextBlock Grid.Row="8" Grid.ColumnSpan="2" x:Name="MonitorText" Margin="0,8,0,0" Foreground="Gray" FontSize="11" />
+    <TextBlock Grid.Row="9" Grid.ColumnSpan="2" x:Name="MonitorText" Margin="0,8,0,0" Foreground="Gray" FontSize="11" />
   </Grid>
 </Window>

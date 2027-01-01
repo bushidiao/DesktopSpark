@@ -5,13 +5,26 @@ namespace DesktopSpark.App;
 
 /// <summary>
 /// Draws the border band: a rounded outer rectangle with a rounded inner rectangle punched out
-/// (even-odd fill), so both outer and inner corners are rounded.
-/// All geometry is computed in device-independent units; callers pass DIP thickness/radius.
+/// (even-odd fill), so both outer and inner corners are rounded. Each side has its own
+/// thickness (DIP); the inner hole is inset per side and its corner radius shrinks by the
+/// largest side inset so the band stays rounded everywhere.
 /// </summary>
 public sealed class SparkFrame : FrameworkElement
 {
-    public static readonly DependencyProperty ThicknessProperty = DependencyProperty.Register(
-        nameof(Thickness), typeof(double), typeof(SparkFrame),
+    public static readonly DependencyProperty TopThicknessProperty = DependencyProperty.Register(
+        nameof(TopThickness), typeof(double), typeof(SparkFrame),
+        new FrameworkPropertyMetadata(9.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty RightThicknessProperty = DependencyProperty.Register(
+        nameof(RightThickness), typeof(double), typeof(SparkFrame),
+        new FrameworkPropertyMetadata(9.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty BottomThicknessProperty = DependencyProperty.Register(
+        nameof(BottomThickness), typeof(double), typeof(SparkFrame),
+        new FrameworkPropertyMetadata(9.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty LeftThicknessProperty = DependencyProperty.Register(
+        nameof(LeftThickness), typeof(double), typeof(SparkFrame),
         new FrameworkPropertyMetadata(9.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(
@@ -26,18 +39,28 @@ public sealed class SparkFrame : FrameworkElement
         nameof(BandOpacity), typeof(double), typeof(SparkFrame),
         new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    public static readonly DependencyProperty FillColorProperty = DependencyProperty.Register(
-        nameof(FillColor), typeof(string), typeof(SparkFrame),
-        new FrameworkPropertyMetadata("#000000", FrameworkPropertyMetadataOptions.AffectsRender));
-
-    public static readonly DependencyProperty FillOpacityProperty = DependencyProperty.Register(
-        nameof(FillOpacity), typeof(double), typeof(SparkFrame),
-        new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
-
-    public double Thickness
+    public double TopThickness
     {
-        get => (double)GetValue(ThicknessProperty);
-        set => SetValue(ThicknessProperty, value);
+        get => (double)GetValue(TopThicknessProperty);
+        set => SetValue(TopThicknessProperty, value);
+    }
+
+    public double RightThickness
+    {
+        get => (double)GetValue(RightThicknessProperty);
+        set => SetValue(RightThicknessProperty, value);
+    }
+
+    public double BottomThickness
+    {
+        get => (double)GetValue(BottomThicknessProperty);
+        set => SetValue(BottomThicknessProperty, value);
+    }
+
+    public double LeftThickness
+    {
+        get => (double)GetValue(LeftThicknessProperty);
+        set => SetValue(LeftThicknessProperty, value);
     }
 
     public double CornerRadius
@@ -58,18 +81,6 @@ public sealed class SparkFrame : FrameworkElement
         set => SetValue(BandOpacityProperty, value);
     }
 
-    public string FillColor
-    {
-        get => (string)GetValue(FillColorProperty);
-        set => SetValue(FillColorProperty, value);
-    }
-
-    public double FillOpacity
-    {
-        get => (double)GetValue(FillOpacityProperty);
-        set => SetValue(FillOpacityProperty, value);
-    }
-
     protected override void OnRender(DrawingContext drawingContext)
     {
         double w = ActualWidth;
@@ -79,32 +90,26 @@ public sealed class SparkFrame : FrameworkElement
             return;
         }
 
-        double thickness = Math.Max(1.0, Thickness);
+        double top = Math.Max(1.0, TopThickness);
+        double right = Math.Max(1.0, RightThickness);
+        double bottom = Math.Max(1.0, BottomThickness);
+        double left = Math.Max(1.0, LeftThickness);
         double radius = Math.Max(0.0, CornerRadius);
-        // Keep the band width constant through the corners.
-        double innerRadius = Math.Max(0.0, radius - thickness);
-        var inner = new Rect(thickness, thickness, Math.Max(0.0, w - 2 * thickness), Math.Max(0.0, h - 2 * thickness));
+        // Shrinking the inner corner radius by the largest side inset keeps every
+        // corner's inner outline rounded without the band pinching to zero.
+        double innerRadius = Math.Max(0.0, radius - Math.Max(top, Math.Max(right, Math.Max(bottom, left))));
+        var inner = new Rect(left, top, Math.Max(0.0, w - left - right), Math.Max(0.0, h - top - bottom));
 
         var geometry = new GeometryGroup { FillRule = FillRule.EvenOdd };
         geometry.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), radius, radius));
         geometry.Children.Add(new RectangleGeometry(inner, innerRadius, innerRadius));
 
         drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
-
-        // Fill the screen area OUTSIDE the outer rounded outline (the corner slivers
-        // where the wallpaper would otherwise peek through), so nothing shows behind.
-        var outside = new GeometryGroup { FillRule = FillRule.EvenOdd };
-        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), 0, 0));
-        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), radius, radius));
-        drawingContext.DrawGeometry(ResolveFillBrush(), null, outside);
     }
 
     private System.Windows.Media.Brush? _brush;
     private string? _brushKey;
     private double _brushOpacity = -1;
-    private System.Windows.Media.Brush? _fillBrush;
-    private string? _fillKey;
-    private double _fillOpacity = -1;
 
     private System.Windows.Media.Brush ResolveBrush()
     {
@@ -117,19 +122,6 @@ public sealed class SparkFrame : FrameworkElement
         _brushOpacity = BandOpacity;
         _brush = MakeBrush(Color, BandOpacity);
         return _brush;
-    }
-
-    private System.Windows.Media.Brush ResolveFillBrush()
-    {
-        if (_fillBrush is not null && _fillKey == FillColor && Math.Abs(_fillOpacity - FillOpacity) < 1e-6)
-        {
-            return _fillBrush;
-        }
-
-        _fillKey = FillColor;
-        _fillOpacity = FillOpacity;
-        _fillBrush = MakeBrush(FillColor, FillOpacity);
-        return _fillBrush;
     }
 
     private static System.Windows.Media.Brush MakeBrush(string colorSpec, double opacity)

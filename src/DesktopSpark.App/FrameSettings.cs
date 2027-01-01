@@ -9,10 +9,24 @@ public sealed class FrameSettings
 {
     public const string ConfigFileName = "config.json";
 
-    /// <summary>Border band thickness in physical pixels.</summary>
+    /// <summary>Default border band thickness in physical pixels (sides without an override).</summary>
     public int Thickness { get; set; } = 9;
 
-    /// <summary>Corner radius in physical pixels (inner corners use radius - thickness).</summary>
+    /// <summary>Per-side thickness overrides in physical pixels; null = use <see cref="Thickness"/>.</summary>
+    [JsonPropertyName("thicknessTop")] public int? ThicknessTop { get; set; }
+
+    [JsonPropertyName("thicknessRight")] public int? ThicknessRight { get; set; }
+
+    [JsonPropertyName("thicknessBottom")] public int? ThicknessBottom { get; set; }
+
+    [JsonPropertyName("thicknessLeft")] public int? ThicknessLeft { get; set; }
+
+    public int TopThickness => ThicknessTop ?? Thickness;
+    public int RightThickness => ThicknessRight ?? Thickness;
+    public int BottomThickness => ThicknessBottom ?? Thickness;
+    public int LeftThickness => ThicknessLeft ?? Thickness;
+
+    /// <summary>Corner radius in physical pixels (inner corners use radius - max side thickness).</summary>
     public int CornerRadius { get; set; } = 24;
 
     /// <summary>Border colour, #RRGGBB or #AARRGGBB.</summary>
@@ -20,12 +34,6 @@ public sealed class FrameSettings
 
     /// <summary>Border opacity, 0..1.</summary>
     [JsonPropertyName("opacity")] public double Opacity { get; set; } = 1.0;
-
-    /// <summary>Fill colour of the screen area outside the border band (corner slivers), #RRGGBB or #AARRGGBB.</summary>
-    public string Fill { get; set; } = "#000000";
-
-    /// <summary>Fill opacity, 0..1 (0 = transparent, wallpaper shows through).</summary>
-    [JsonPropertyName("fillOpacity")] public double FillOpacity { get; set; } = 1.0;
 
     /// <summary>Click-through: overlay never receives mouse input.</summary>
     public bool ClickThrough { get; set; } = true;

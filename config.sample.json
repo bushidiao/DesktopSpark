@@ -1,10 +1,12 @@
 ﻿{
   "thickness": 9,
+  "thicknessTop": 9,
+  "thicknessRight": 9,
+  "thicknessBottom": 9,
+  "thicknessLeft": 9,
   "cornerRadius": 24,
   "color": "#000000",
   "opacity": 1.0,
-  "fill": "#000000",
-  "fillOpacity": 1.0,
   "clickThrough": true,
   "allMonitors": true
 }

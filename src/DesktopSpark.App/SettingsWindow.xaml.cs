@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Windows;
 
 namespace DesktopSpark.App;
@@ -19,12 +18,13 @@ public partial class SettingsWindow : Window
     private void LoadFromSettings()
     {
         FrameSettings s = Settings;
-        ThicknessBox.Text = s.Thickness.ToString(CultureInfo.InvariantCulture);
+        ThicknessTopBox.Text = s.TopThickness.ToString(CultureInfo.InvariantCulture);
+        ThicknessBottomBox.Text = s.BottomThickness.ToString(CultureInfo.InvariantCulture);
+        ThicknessLeftBox.Text = s.LeftThickness.ToString(CultureInfo.InvariantCulture);
+        ThicknessRightBox.Text = s.RightThickness.ToString(CultureInfo.InvariantCulture);
         RadiusBox.Text = s.CornerRadius.ToString(CultureInfo.InvariantCulture);
         ColorBox.Text = s.Color;
         OpacitySlider.Value = s.Opacity;
-        FillBox.Text = s.Fill;
-        FillOpacitySlider.Value = s.FillOpacity;
         ClickThroughBox.IsChecked = s.ClickThrough;
         StatusText.Text = "";
     }
@@ -32,7 +32,26 @@ public partial class SettingsWindow : Window
     private void ApplyButton_Click(object sender, RoutedEventArgs e)
     {
         FrameSettings s = Settings;
-        s.Thickness = int.TryParse(ThicknessBox.Text, out int t) ? Math.Max(1, t) : s.Thickness;
+        if (int.TryParse(ThicknessTopBox.Text, out int top) && top >= 1)
+        {
+            s.ThicknessTop = top;
+        }
+
+        if (int.TryParse(ThicknessBottomBox.Text, out int bottom) && bottom >= 1)
+        {
+            s.ThicknessBottom = bottom;
+        }
+
+        if (int.TryParse(ThicknessLeftBox.Text, out int left) && left >= 1)
+        {
+            s.ThicknessLeft = left;
+        }
+
+        if (int.TryParse(ThicknessRightBox.Text, out int right) && right >= 1)
+        {
+            s.ThicknessRight = right;
+        }
+
         s.CornerRadius = int.TryParse(RadiusBox.Text, out int r) ? Math.Max(0, r) : s.CornerRadius;
         if (!string.IsNullOrWhiteSpace(ColorBox.Text))
         {
@@ -40,12 +59,6 @@ public partial class SettingsWindow : Window
         }
 
         s.Opacity = OpacitySlider.Value;
-        if (!string.IsNullOrWhiteSpace(FillBox.Text))
-        {
-            s.Fill = FillBox.Text.Trim();
-        }
-
-        s.FillOpacity = FillOpacitySlider.Value;
         s.ClickThrough = ClickThroughBox.IsChecked == true;
 
         OverlayManager.Refresh();
