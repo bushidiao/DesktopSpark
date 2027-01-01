@@ -1,0 +1,45 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- M3 baseline static scheme, light theme (Material Theme Builder default values).
+       Role names follow md.sys.color.*; state layers are the on-color at 8% / 10%. -->
+  <SolidColorBrush x:Key="M3.Primary" Color="#6750A4" />
+  <SolidColorBrush x:Key="M3.OnPrimary" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="M3.PrimaryContainer" Color="#EADDFF" />
+  <SolidColorBrush x:Key="M3.OnPrimaryContainer" Color="#21005D" />
+  <SolidColorBrush x:Key="M3.Secondary" Color="#625B71" />
+  <SolidColorBrush x:Key="M3.OnSecondary" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="M3.SecondaryContainer" Color="#E8DEF8" />
+  <SolidColorBrush x:Key="M3.OnSecondaryContainer" Color="#1D192B" />
+  <SolidColorBrush x:Key="M3.Tertiary" Color="#7D5260" />
+  <SolidColorBrush x:Key="M3.OnTertiary" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="M3.TertiaryContainer" Color="#FFD8E4" />
+  <SolidColorBrush x:Key="M3.OnTertiaryContainer" Color="#31111D" />
+  <SolidColorBrush x:Key="M3.Error" Color="#B3261E" />
+  <SolidColorBrush x:Key="M3.OnError" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="M3.ErrorContainer" Color="#F9DEDC" />
+  <SolidColorBrush x:Key="M3.OnErrorContainer" Color="#410E0B" />
+  <SolidColorBrush x:Key="M3.Surface" Color="#FEF7FF" />
+  <SolidColorBrush x:Key="M3.OnSurface" Color="#1D1B1F" />
+  <SolidColorBrush x:Key="M3.SurfaceVariant" Color="#E7E0EC" />
+  <SolidColorBrush x:Key="M3.OnSurfaceVariant" Color="#49454F" />
+  <SolidColorBrush x:Key="M3.SC.Lowest" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="M3.SC.Low" Color="#F7F2FA" />
+  <SolidColorBrush x:Key="M3.SC.Container" Color="#F3EDF7" />
+  <SolidColorBrush x:Key="M3.SC.High" Color="#ECE6F0" />
+  <SolidColorBrush x:Key="M3.SC.Highest" Color="#E6E0E9" />
+  <SolidColorBrush x:Key="M3.Outline" Color="#79747E" />
+  <SolidColorBrush x:Key="M3.OutlineVariant" Color="#CAC4D0" />
+  <SolidColorBrush x:Key="M3.InverseSurface" Color="#322F35" />
+  <SolidColorBrush x:Key="M3.InverseOnSurface" Color="#F5EFF7" />
+  <SolidColorBrush x:Key="M3.InversePrimary" Color="#D0BCFF" />
+  <!-- Color mirrors of the animated roles (ColorAnimation.To needs a Color, not a Brush) -->
+  <Color x:Key="M3.C.Primary">#6750A4</Color>
+  <Color x:Key="M3.C.OnPrimary">#FFFFFF</Color>
+  <Color x:Key="M3.C.Outline">#79747E</Color>
+  <Color x:Key="M3.C.SC.Highest">#E6E0E9</Color>
+  <!-- state layers: on-surface 8%/10%, on-primary 8%/10% -->
+  <SolidColorBrush x:Key="M3.StateHoverSurface" Color="#141D1B1F" />
+  <SolidColorBrush x:Key="M3.StatePressedSurface" Color="#1A1D1B1F" />
+  <SolidColorBrush x:Key="M3.StateHoverOnPrimary" Color="#14FFFFFF" />
+  <SolidColorBrush x:Key="M3.StatePressedOnPrimary" Color="#1AFFFFFF" />
+</ResourceDictionary>
