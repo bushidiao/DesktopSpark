@@ -7,6 +7,7 @@ Windows 屏幕外围装饰框叠层（P0 原型，见 [PLAN.md](PLAN.md)）。
 - 配置：`%AppData%\DesktopSpark\config.json`（厚度/圆角为物理像素；边框与外部填充的颜色/不透明度）；首次运行写入默认值，样例见 `config.sample.json`。
 - 热键 `Ctrl+Alt+V` 显隐边框、`Ctrl+Alt+F` 打开设置 GUI；托盘图标退出。
 - 设置 GUI：厚度/圆角/颜色/不透明度/外部填充/点击穿透，改后点「应用」即时生效。
+- Nightly：`.github/workflows/nightly.yml` 每晚 00:00（UTC+8）自动编译 self-contained win-x64 包，滚动更新 GitHub Release `nightly`（prerelease）；也可 Actions 页手动 Run workflow。
 
 ## 构建与运行
 
