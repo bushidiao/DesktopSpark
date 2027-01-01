@@ -39,6 +39,8 @@ public partial class SettingsWindow : Window
         UpdateOpacityText();
         ColorBox.TextChanged += (_, _) => UpdateSwatch();
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
+        UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
+        UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
         Loaded += (_, _) => PlayEntrance();
     }
@@ -71,6 +73,19 @@ public partial class SettingsWindow : Window
         ColorBox.Text = s.Color;
         OpacitySlider.Value = s.Opacity;
         ClickThroughBox.IsChecked = s.ClickThrough;
+        UniformThicknessBox.IsChecked = s.UniformThickness;
+        UniformThicknessValueBox.Text = s.Thickness.ToString(CultureInfo.InvariantCulture);
+        UpdateThicknessMode();
+        FrostedGlassBox.IsChecked = s.FrostedGlass;
+    }
+
+    /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>
+    private void UpdateThicknessMode()
+    {
+        bool uniform = UniformThicknessBox.IsChecked == true;
+        ThicknessGridTop.Visibility = uniform ? Visibility.Collapsed : Visibility.Visible;
+        ThicknessGridBottom.Visibility = uniform ? Visibility.Collapsed : Visibility.Visible;
+        UniformThicknessValueBox.Visibility = uniform ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateSwatch()
@@ -116,6 +131,19 @@ public partial class SettingsWindow : Window
             s.ThicknessRight = right;
         }
 
+        // Uniform mode: one value drives every side; per-side overrides are cleared.
+        s.UniformThickness = UniformThicknessBox.IsChecked == true;
+        if (s.UniformThickness)
+        {
+            if (int.TryParse(UniformThicknessValueBox.Text, out int uniform) && uniform >= 0)
+            {
+                s.Thickness = uniform;
+            }
+
+            s.ThicknessTop = s.ThicknessRight = s.ThicknessBottom = s.ThicknessLeft = null;
+        }
+
+        s.FrostedGlass = FrostedGlassBox.IsChecked == true;
         s.CornerRadius = int.TryParse(RadiusBox.Text, out int r) ? Math.Max(0, r) : s.CornerRadius;
         if (!string.IsNullOrWhiteSpace(ColorBox.Text))
         {

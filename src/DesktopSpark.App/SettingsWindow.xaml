@@ -80,7 +80,7 @@
 
         <!-- Thickness fields: M3 outlined text fields (56dp/4dp/16dp inline) with
              floating hints as the M3 labels; 2x2 with 16dp gaps -->
-        <Grid Margin="0,12,0,0">
+        <Grid x:Name="ThicknessGridTop" Margin="0,12,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="16" />
@@ -88,12 +88,14 @@
           </Grid.ColumnDefinitions>
           <TextBox x:Name="ThicknessTopBox" Grid.Column="0"
                    Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                   materialDesign:HintAssist.Hint="上边框厚度 px" />
+                   materialDesign:HintAssist.Hint="上边框厚度 px"
+                   materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
           <TextBox x:Name="ThicknessRightBox" Grid.Column="2"
                    Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                   materialDesign:HintAssist.Hint="右边框厚度 px" />
+                   materialDesign:HintAssist.Hint="右边框厚度 px"
+                   materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
         </Grid>
-        <Grid Margin="0,16,0,0">
+        <Grid x:Name="ThicknessGridBottom" Margin="0,16,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="16" />
@@ -101,22 +103,40 @@
           </Grid.ColumnDefinitions>
           <TextBox x:Name="ThicknessBottomBox" Grid.Column="0"
                    Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                   materialDesign:HintAssist.Hint="下边框厚度 px" />
+                   materialDesign:HintAssist.Hint="下边框厚度 px"
+                   materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
           <TextBox x:Name="ThicknessLeftBox" Grid.Column="2"
                    Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                   materialDesign:HintAssist.Hint="左边框厚度 px" />
+                   materialDesign:HintAssist.Hint="左边框厚度 px"
+                   materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
         </Grid>
+
+        <!-- Uniform thickness: switch collapses the 2x2 per-side grid into one field -->
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+          <ToggleButton x:Name="UniformThicknessBox"
+                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
+                        VerticalAlignment="Center" />
+          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+                     FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
+                     Text="统一边框厚度" />
+        </StackPanel>
+        <TextBox x:Name="UniformThicknessValueBox" Margin="0,12,0,0" Visibility="Collapsed"
+                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 materialDesign:HintAssist.Hint="边框厚度 px"
+                 materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
         <TextBox x:Name="RadiusBox" Margin="0,16,0,0"
                  Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                 materialDesign:HintAssist.Hint="圆角半径 px" />
+                 materialDesign:HintAssist.Hint="圆角半径 px"
+                 materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
         <!-- Color field with trailing 24dp swatch (live preview) -->
         <Grid Margin="0,16,0,0">
           <TextBox x:Name="ColorBox"
                    Style="{StaticResource MaterialDesignOutlinedTextBox}"
                    materialDesign:HintAssist.Hint="边框颜色"
-                   Padding="0,0,48,0" />
+                   materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}"
+                   Padding="16,16,48,16" />
           <Ellipse x:Name="Swatch" Width="24" Height="24" HorizontalAlignment="Right"
                    Margin="0,0,16,0" IsHitTestVisible="False"
                    Stroke="{DynamicResource M3.OutlineVariant}" StrokeThickness="1"
@@ -140,15 +160,27 @@
       <Slider x:Name="OpacitySlider" Grid.Row="3"
               Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="False" />
 
-      <!-- M3 switch (52x32 track, 16->24dp handle) via MDIX ToggleButton style -->
-      <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,8,0,0">
-        <ToggleButton x:Name="ClickThroughBox"
-                      Style="{StaticResource MaterialDesignSwitchToggleButton}"
-                      VerticalAlignment="Center" />
-        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
-                   FontWeight="Medium"
-                   Foreground="{DynamicResource M3.OnSurface}"
-                   Text="点击穿透（鼠标穿过边框）" />
+      <!-- M3 switch (52x32 track, 16->24dp handle) via MDIX ToggleButton style;
+           one row per switch (dialog is 432dp wide, both on one row overflow) -->
+      <StackPanel Grid.Row="4" Margin="0,8,0,0">
+        <StackPanel Orientation="Horizontal">
+          <ToggleButton x:Name="ClickThroughBox"
+                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
+                        VerticalAlignment="Center" />
+          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+                     FontWeight="Medium"
+                     Foreground="{DynamicResource M3.OnSurface}"
+                     Text="点击穿透（鼠标穿过边框）" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <ToggleButton x:Name="FrostedGlassBox"
+                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
+                        VerticalAlignment="Center" />
+          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+                     FontWeight="Medium"
+                     Foreground="{DynamicResource M3.OnSurface}"
+                     Text="毛玻璃透明效果" />
+        </StackPanel>
       </StackPanel>
 
       <!-- Dialog actions: M3 filled (raised) + text (flat), trailing-aligned,

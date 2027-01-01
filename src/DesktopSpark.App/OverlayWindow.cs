@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using DesktopSpark.Interop;
 
 namespace DesktopSpark.App;
@@ -39,6 +40,13 @@ public sealed class OverlayWindow : Window
         UseLayoutRounding = true;
 
         SourceInitialized += (_, _) => InitializeOverlay();
+        Loaded += (_, _) =>
+        {
+            if (Content is SparkFrame frame)
+            {
+                UpdateBackdrop(frame);
+            }
+        };
     }
 
     public MonitorDescriptor Monitor { get; }
@@ -85,8 +93,155 @@ public sealed class OverlayWindow : Window
         if (Content is SparkFrame frame)
         {
             ApplyGeometry(frame);
+            UpdateBackdrop(frame);
         }
     }
+
+    /// <summary>
+    /// Frosted-glass backdrop: grab the desktop behind this monitor (hidden so the band does not
+    /// bleed into its own glass), box-blur it twice, rescale to DIP space and hand the result to
+    /// <see cref="SparkFrame"/> as an image fill. Null when frosted glass is off.
+    /// </summary>
+    private void UpdateBackdrop(SparkFrame frame)
+    {
+        if (!_settings.FrostedGlass)
+        {
+            frame.FrostedBackdrop = null;
+            return;
+        }
+
+        bool wasVisible = IsVisible;
+        if (wasVisible)
+        {
+            Hide();
+        }
+
+        try
+        {
+            int pw = (int)Math.Ceiling((double)_bounds.Width);
+            int ph = (int)Math.Ceiling((double)_bounds.Height);
+            using System.Drawing.Bitmap src = new(pw, ph, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(src))
+            {
+                g.CopyFromScreen((int)_bounds.Left, (int)_bounds.Top, 0, 0, new System.Drawing.Size(pw, ph));
+            }
+
+            BlurInPlace(src, 4);
+            BlurInPlace(src, 4);
+
+            double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
+            int tw = Math.Max(1, (int)Math.Round(pw / scale));
+            int th = Math.Max(1, (int)Math.Round(ph / scale));
+            using System.Drawing.Bitmap dip = new(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(dip))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.DrawImage(src, new System.Drawing.Rectangle(0, 0, tw, th));
+            }
+
+            var wb = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
+            int[] pixels = GetPixels(dip);
+            wb.WritePixels(new Int32Rect(0, 0, tw, th), pixels, tw * 4, 0);
+            var brush = new ImageBrush(wb) { Stretch = Stretch.None };
+            brush.Freeze();
+            frame.FrostedBackdrop = brush;
+        }
+        catch (Exception)
+        {
+            frame.FrostedBackdrop = null;
+        }
+        finally
+        {
+            if (wasVisible)
+            {
+                Show();
+            }
+        }
+    }
+
+    private static int[] GetPixels(System.Drawing.Bitmap bmp)
+    {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        System.Drawing.Imaging.BitmapData data = bmp.LockBits(
+            new System.Drawing.Rectangle(0, 0, w, h),
+            System.Drawing.Imaging.ImageLockMode.ReadOnly,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        int[] pixels = new int[w * h];
+        Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
+        bmp.UnlockBits(data);
+        return pixels;
+    }
+
+    /// <summary>Separable box blur (radius r) in BGRA integer pixels, two axes, in place.</summary>
+    private static void BlurInPlace(System.Drawing.Bitmap bmp, int r)
+    {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        System.Drawing.Imaging.BitmapData data = bmp.LockBits(
+            new System.Drawing.Rectangle(0, 0, w, h),
+            System.Drawing.Imaging.ImageLockMode.ReadWrite,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        int[] px = new int[w * h];
+        Marshal.Copy(data.Scan0, px, 0, px.Length);
+
+        int[] tmp = new int[w * h];
+        int span = 2 * r + 1;
+
+        // Horizontal: sliding-window sums per channel with clamped edges.
+        for (int y = 0; y < h; y++)
+        {
+            int row = y * w;
+            long sa = 0, sr = 0, sg = 0, sb = 0;
+            for (int x = -r; x <= r; x++)
+            {
+                (long a, long rr, long g, long b) = Split(px[row + Math.Clamp(x, 0, w - 1)]);
+                sa += a; sr += rr; sg += g; sb += b;
+            }
+            for (int x = 0; x < w; x++)
+            {
+                tmp[row + x] = Merge((int)(sa / span), (int)(sr / span), (int)(sg / span), (int)(sb / span));
+                if (x + r + 1 < w)
+                {
+                    (long a, long rr, long g, long b) = Split(px[row + x + r + 1]);
+                    sa += a; sr += rr; sg += g; sb += b;
+                    (long a2, long rr2, long g2, long b2) = Split(px[row + Math.Clamp(x - r, 0, w - 1)]);
+                    sa -= a2; sr -= rr2; sg -= g2; sb -= b2;
+                }
+            }
+        }
+
+        // Vertical: same over tmp back into px.
+        for (int x = 0; x < w; x++)
+        {
+            long sa = 0, sr = 0, sg = 0, sb = 0;
+            for (int y = -r; y <= r; y++)
+            {
+                (long a, long rr, long g, long b) = Split(tmp[Math.Clamp(y, 0, h - 1) * w + x]);
+                sa += a; sr += rr; sg += g; sb += b;
+            }
+            for (int y = 0; y < h; y++)
+            {
+                px[y * w + x] = Merge((int)(sa / span), (int)(sr / span), (int)(sg / span), (int)(sb / span));
+                if (y + r + 1 < h)
+                {
+                    (long a, long rr, long g, long b) = Split(tmp[Math.Min(y + r + 1, h - 1) * w + x]);
+                    sa += a; sr += rr; sg += g; sb += b;
+                    (long a2, long rr2, long g2, long b2) = Split(tmp[Math.Clamp(y - r, 0, h - 1) * w + x]);
+                    sa -= a2; sr -= rr2; sg -= g2; sb -= b2;
+                }
+            }
+        }
+
+        Marshal.Copy(px, 0, data.Scan0, px.Length);
+        bmp.UnlockBits(data);
+    }
+
+    private static (long a, long r, long g, long b) Split(int pixel)
+        => ((pixel >> 24) & 0xFF, (pixel >> 16) & 0xFF, (pixel >> 8) & 0xFF, pixel & 0xFF);
+
+    private static int Merge(long a, long r, long g, long b)
+        => (int)(((a & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF));
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {

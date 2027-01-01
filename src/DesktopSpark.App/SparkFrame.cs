@@ -42,6 +42,11 @@ public sealed class SparkFrame : FrameworkElement
         nameof(BandOpacity), typeof(double), typeof(SparkFrame),
         new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Blurred backdrop fill for frosted-glass mode; null = solid colour band.</summary>
+    public static readonly DependencyProperty FrostedBackdropProperty = DependencyProperty.Register(
+        nameof(FrostedBackdrop), typeof(System.Windows.Media.Brush), typeof(SparkFrame),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public double TopThickness
     {
         get => (double)GetValue(TopThicknessProperty);
@@ -84,6 +89,12 @@ public sealed class SparkFrame : FrameworkElement
         set => SetValue(BandOpacityProperty, value);
     }
 
+    public System.Windows.Media.Brush? FrostedBackdrop
+    {
+        get => (System.Windows.Media.Brush?)GetValue(FrostedBackdropProperty);
+        set => SetValue(FrostedBackdropProperty, value);
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         double w = ActualWidth;
@@ -113,14 +124,26 @@ public sealed class SparkFrame : FrameworkElement
         geometry.Children.Add(outerPath);
         geometry.Children.Add(new RectangleGeometry(inner, radius, radius));
 
+        var outside = new GeometryGroup { FillRule = FillRule.EvenOdd };
+        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), 0, 0));
+        outside.Children.Add(outerPath);
+
+        if (FrostedBackdrop is System.Windows.Media.Brush backdrop)
+        {
+            // Frosted glass: blurred backdrop plus a colour tint scaled by the opacity knob.
+            var tint = ResolveTint();
+            drawingContext.DrawGeometry(backdrop, null, geometry);
+            drawingContext.DrawGeometry(tint, null, geometry);
+            drawingContext.DrawGeometry(backdrop, null, outside);
+            drawingContext.DrawGeometry(tint, null, outside);
+            return;
+        }
+
         drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
 
         // Fill the corner slivers outside the outer rounded outline with the SAME
         // brush as the band: the outside fill has no separate setting, it follows
         // the border colour/opacity.
-        var outside = new GeometryGroup { FillRule = FillRule.EvenOdd };
-        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), 0, 0));
-        outside.Children.Add(outerPath);
         drawingContext.DrawGeometry(ResolveBrush(), null, outside);
     }
 
@@ -153,6 +176,24 @@ public sealed class SparkFrame : FrameworkElement
     private System.Windows.Media.Brush? _brush;
     private string? _brushKey;
     private double _brushOpacity = -1;
+
+    private System.Windows.Media.Brush? _tint;
+    private string? _tintKey;
+    private double _tintOpacity = -1;
+
+    private System.Windows.Media.Brush ResolveTint()
+    {
+        double tintOpacity = BandOpacity * 0.35;
+        if (_tint is not null && _tintKey == Color && Math.Abs(_tintOpacity - tintOpacity) < 1e-6)
+        {
+            return _tint;
+        }
+
+        _tintKey = Color;
+        _tintOpacity = tintOpacity;
+        _tint = MakeBrush(Color, tintOpacity);
+        return _tint;
+    }
 
     private System.Windows.Media.Brush ResolveBrush()
     {

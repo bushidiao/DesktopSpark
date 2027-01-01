@@ -38,6 +38,12 @@ public sealed class FrameSettings
     /// <summary>Click-through: overlay never receives mouse input.</summary>
     public bool ClickThrough { get; set; } = true;
 
+    /// <summary>Uniform thickness mode: one value drives every side (per-side overrides cleared).</summary>
+    public bool UniformThickness { get; set; }
+
+    /// <summary>Frosted-glass band: blurred desktop backdrop, tinted by the border colour.</summary>
+    public bool FrostedGlass { get; set; }
+
     /// <summary>Draw a frame on every monitor.</summary>
     public bool AllMonitors { get; set; } = true;
 
