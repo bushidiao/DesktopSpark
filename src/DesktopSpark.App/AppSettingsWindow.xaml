@@ -31,29 +31,10 @@
       <ResourceDictionary.MergedDictionaries>
         <materialDesign:CustomColorTheme BaseTheme="Inherit" PrimaryColor="#6750A4" SecondaryColor="#625B71" />
         <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
+        <!-- Shared MD3 Expressive button styles (capsules, no pressed morph, fade hover):
+             Themes/M3Buttons.xaml, used by both dialogs -->
+        <ResourceDictionary Source="/Themes/M3Buttons.xaml" />
       </ResourceDictionary.MergedDictionaries>
-
-      <!-- Same MD3 Expressive capsule styles as the border settings dialog -->
-      <Style x:Key="M3EPillFilled" TargetType="Button"
-             BasedOn="{StaticResource MaterialDesignRaisedButton}">
-        <Setter Property="Height" Value="40" />
-        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="20" />
-        <Style.Triggers>
-          <Trigger Property="IsPressed" Value="True">
-            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8" />
-          </Trigger>
-        </Style.Triggers>
-      </Style>
-      <Style x:Key="M3EPillFlat" TargetType="Button"
-             BasedOn="{StaticResource MaterialDesignFlatButton}">
-        <Setter Property="Height" Value="40" />
-        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="20" />
-        <Style.Triggers>
-          <Trigger Property="IsPressed" Value="True">
-            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8" />
-          </Trigger>
-        </Style.Triggers>
-      </Style>
     </ResourceDictionary>
   </Window.Resources>
 

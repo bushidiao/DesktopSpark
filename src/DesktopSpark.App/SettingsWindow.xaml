@@ -42,34 +42,10 @@
       <ResourceDictionary.MergedDictionaries>
         <materialDesign:CustomColorTheme BaseTheme="Inherit" PrimaryColor="#6750A4" SecondaryColor="#625B71" />
         <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
+        <!-- Shared MD3 Expressive button styles (capsules + round icon buttons, no pressed
+             morph, fade-in/out hover overlay): Themes/M3Buttons.xaml, used by both dialogs -->
+        <ResourceDictionary Source="/Themes/M3Buttons.xaml" />
       </ResourceDictionary.MergedDictionaries>
-
-      <!-- MD3 Expressive capsule buttons: round shape. The M3 button height is 40dp and the
-           corner radius must equal height/2 (20dp) for the true stadium/capsule outline —
-           WPF Border clamps an over-large radius into elliptical arcs, so the height setter
-           is what keeps radius == height/2. Pressed-state shape morphs to the small-size
-           pressed radius (8dp). MDIX templates consume ButtonAssist.CornerRadius via
-           TemplateBinding, so the radius (and its IsPressed trigger) takes effect live. -->
-      <Style x:Key="M3EPillFilled" TargetType="Button"
-             BasedOn="{StaticResource MaterialDesignRaisedButton}">
-        <Setter Property="Height" Value="40" />
-        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="20" />
-        <Style.Triggers>
-          <Trigger Property="IsPressed" Value="True">
-            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8" />
-          </Trigger>
-        </Style.Triggers>
-      </Style>
-      <Style x:Key="M3EPillFlat" TargetType="Button"
-             BasedOn="{StaticResource MaterialDesignFlatButton}">
-        <Setter Property="Height" Value="40" />
-        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="20" />
-        <Style.Triggers>
-          <Trigger Property="IsPressed" Value="True">
-            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8" />
-          </Trigger>
-        </Style.Triggers>
-      </Style>
 
       <!-- Outlined text fields with enlarged hint labels: the floating label renders at the
            full field font size (FloatingScale 1 instead of the MDIX shrink factor) so the
@@ -113,11 +89,11 @@
                    Text="DesktopSpark" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                     VerticalAlignment="Top" Margin="0,3,0,0">
-          <Button x:Name="AppSettingsButton" Style="{StaticResource M3EPillFlat}"
+          <Button x:Name="AppSettingsButton" Style="{StaticResource M3EIconRound}"
                   Margin="0,0,16,0" Padding="0" Click="AppSettingsButton_Click" ToolTip="软件设置">
             <materialDesign:PackIcon Kind="Cog" Width="24" Height="24" />
           </Button>
-          <Button x:Name="MinimizeButton" Style="{StaticResource M3EPillFlat}"
+          <Button x:Name="MinimizeButton" Style="{StaticResource M3EIconRound}"
                   Margin="0,0,16,0" Padding="0" Click="MinimizeButton_Click" ToolTip="最小化">
             <!-- Custom 2dp-stroke paths instead of PackIcon: mdi window-minimize/minus and
                  mdi-close carry different inherent stroke weights (the old bar was ~2x the
@@ -126,7 +102,7 @@
                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
                   Data="M 4,12 L 20,12" />
           </Button>
-          <Button x:Name="CloseButton" Style="{StaticResource M3EPillFlat}"
+          <Button x:Name="CloseButton" Style="{StaticResource M3EIconRound}"
                   Padding="0" Click="CloseButton_Click" ToolTip="关闭">
             <Path Width="24" Height="24" Stretch="None" StrokeThickness="2"
                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
