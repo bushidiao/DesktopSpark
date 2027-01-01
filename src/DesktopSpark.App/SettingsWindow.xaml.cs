@@ -169,6 +169,10 @@ public partial class SettingsWindow : Window
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void GithubButton_Click(object sender, RoutedEventArgs e) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            "https://github.com/bushidiao/DesktopSpark") { UseShellExecute = true });
+
     // Hero moment (the one on this screen): dialog enters with an expressive spatial
     // spring (default spatial 500ms, overshoot) while the surface fades in (effects).
     private void PlayEntrance()

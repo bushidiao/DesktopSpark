@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DesktopSpark.App"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-        Title="DesktopSpark 设置"
+        Title="DesktopSpark"
         Width="432"
         SizeToContent="Height"
         ResizeMode="CanMinimize"
@@ -65,7 +65,7 @@
       <Grid Grid.Row="0" Margin="0,4,0,2">
         <TextBlock HorizontalAlignment="Left" VerticalAlignment="Center"
                    Style="{StaticResource MaterialDesignHeadline5TextBlock}"
-                   Text="DesktopSpark 设置" />
+                   Text="DesktopSpark" />
         <Button x:Name="CloseButton" Style="{StaticResource MaterialDesignFlatButton}"
                 HorizontalAlignment="Right" VerticalAlignment="Center"
                 WindowChrome.IsHitTestVisibleInChrome="True"
@@ -198,6 +198,14 @@
            lower emphasis left of the primary -->
       <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right"
                   Margin="0,20,0,0">
+        <Button x:Name="GithubButton" Style="{StaticResource MaterialDesignFlatButton}"
+                Margin="0,0,8,0" Click="GithubButton_Click" ToolTip="GitHub 仓库">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="Github" Width="18" Height="18"
+                                     VerticalAlignment="Center" />
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="GitHub" />
+          </StackPanel>
+        </Button>
         <Button x:Name="TextCloseButton" Style="{StaticResource MaterialDesignFlatButton}"
                 Content="关闭" Margin="0,0,8,0" Click="CloseButton_Click" />
         <Button x:Name="ApplyButton" Style="{StaticResource MaterialDesignRaisedButton}"
