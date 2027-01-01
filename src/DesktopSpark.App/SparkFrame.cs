@@ -8,9 +8,9 @@ namespace DesktopSpark.App;
 /// (even-odd fill), so both outer and inner corners are rounded. Each side has its own
 /// thickness (DIP); the inner hole is inset per side and its corner radius shrinks by the
 /// largest side inset so the band stays rounded everywhere: inner rounding = configured
-/// radius (moves inward with the insets), outer rounding = radius + max side thickness.
-/// The corner slivers outside the outer rounded outline are filled with the same brush
-/// (outside fill follows the border).
+/// radius (moves inward with the insets), each outer corner rounds by its own adjacent
+/// side pair (radius + max(top,left) etc.). The corner slivers outside the outer rounded
+/// outline are filled with the same brush (outside fill follows the border).
 /// </summary>
 public sealed class SparkFrame : FrameworkElement
 {
@@ -99,14 +99,18 @@ public sealed class SparkFrame : FrameworkElement
         double left = Math.Max(0.0, LeftThickness);
         double radius = Math.Max(0.0, CornerRadius);
         // Inner hole keeps the configured rounding and moves inward with the insets;
-        // the outer rounding grows by the thickest side so both outlines stay rounded
-        // (concentric offset curve for uniform insets) at any thickness, including 0.
-        double maxSide = Math.Max(top, Math.Max(right, Math.Max(bottom, left)));
-        double outerRadius = radius + maxSide;
+        // each outer corner rounds by its own pair of adjacent side thicknesses
+        // (radius + max(top,left) etc.), clamped so the arcs stay valid.
+        double cap = Math.Max(1.0, Math.Min(w, h) / 2.0 - 1.0);
+        double roTL = OuterRadius(radius, top, left, cap);
+        double roTR = OuterRadius(radius, top, right, cap);
+        double roBR = OuterRadius(radius, bottom, right, cap);
+        double roBL = OuterRadius(radius, bottom, left, cap);
         var inner = new Rect(left, top, Math.Max(0.0, w - left - right), Math.Max(0.0, h - top - bottom));
 
+        Geometry outerPath = BuildRoundedPath(w, h, roTL, roTR, roBR, roBL);
         var geometry = new GeometryGroup { FillRule = FillRule.EvenOdd };
-        geometry.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), outerRadius, outerRadius));
+        geometry.Children.Add(outerPath);
         geometry.Children.Add(new RectangleGeometry(inner, radius, radius));
 
         drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
@@ -116,8 +120,34 @@ public sealed class SparkFrame : FrameworkElement
         // the border colour/opacity.
         var outside = new GeometryGroup { FillRule = FillRule.EvenOdd };
         outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), 0, 0));
-        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), radius, radius));
+        outside.Children.Add(outerPath);
         drawingContext.DrawGeometry(ResolveBrush(), null, outside);
+    }
+
+    private static double OuterRadius(double radius, double sideA, double sideB, double cap)
+    {
+        return Math.Min(radius + Math.Max(sideA, sideB), cap);
+    }
+
+    /// <summary>Clockwise rounded rectangle with per-corner radii (tl, tr, br, bl).</summary>
+    private static Geometry BuildRoundedPath(double w, double h, double tl, double tr, double br, double bl)
+    {
+        var fig = new PathFigure
+        {
+            StartPoint = new System.Windows.Point(0, tl),
+            IsClosed = true,
+            IsFilled = true,
+        };
+        fig.Segments.Add(new ArcSegment(new System.Windows.Point(tl, 0), new System.Windows.Size(tl, tl), 0, false, SweepDirection.Clockwise, false));
+        fig.Segments.Add(new LineSegment(new System.Windows.Point(w - tr, 0), true));
+        fig.Segments.Add(new ArcSegment(new System.Windows.Point(w, tr), new System.Windows.Size(tr, tr), 0, false, SweepDirection.Clockwise, false));
+        fig.Segments.Add(new LineSegment(new System.Windows.Point(w, h - br), true));
+        fig.Segments.Add(new ArcSegment(new System.Windows.Point(w - br, h), new System.Windows.Size(br, br), 0, false, SweepDirection.Clockwise, false));
+        fig.Segments.Add(new LineSegment(new System.Windows.Point(bl, h), true));
+        fig.Segments.Add(new ArcSegment(new System.Windows.Point(0, h - bl), new System.Windows.Size(bl, bl), 0, false, SweepDirection.Clockwise, false));
+        var path = new PathGeometry();
+        path.Figures.Add(fig);
+        return path;
     }
 
     private System.Windows.Media.Brush? _brush;
