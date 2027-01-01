@@ -10,8 +10,7 @@ namespace DesktopSpark.App;
 /// largest side inset so the band stays rounded everywhere: inner rounding = configured
 /// radius (moves inward with the insets), each outer corner rounds by its own adjacent
 /// side pair (radius + max(top,left) etc.). The corner slivers outside the outer rounded
-/// outline are filled with the border brush in both modes (outside fill follows the border
-/// colour, never the frosted backdrop).
+/// outline always get the same fill as the band (outside fill follows the border).
 /// </summary>
 public sealed class SparkFrame : FrameworkElement
 {
@@ -132,19 +131,20 @@ public sealed class SparkFrame : FrameworkElement
         if (FrostedBackdrop is System.Windows.Media.Brush backdrop)
         {
             // Frosted glass: blurred backdrop plus a colour tint scaled by the opacity knob.
+            // The slivers outside the rounded outline get the SAME fill as the band.
             var tint = ResolveTint();
             drawingContext.DrawGeometry(backdrop, null, geometry);
             drawingContext.DrawGeometry(tint, null, geometry);
-        }
-        else
-        {
-            drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
+            drawingContext.DrawGeometry(backdrop, null, outside);
+            drawingContext.DrawGeometry(tint, null, outside);
+            return;
         }
 
+        drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
+
         // Fill the corner slivers outside the outer rounded outline with the SAME
-        // brush as the solid band in BOTH modes: the outside fill has no separate
-        // setting, it follows the border colour/opacity (never the glass backdrop,
-        // which would bleed the wallpaper colour around the border).
+        // brush as the band: the outside fill has no separate setting, it follows
+        // the border colour/opacity.
         drawingContext.DrawGeometry(ResolveBrush(), null, outside);
     }
 

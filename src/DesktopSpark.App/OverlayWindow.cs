@@ -123,12 +123,13 @@ public sealed class OverlayWindow : Window
     }
 
     /// <summary>
-    /// Wallpaper-derived band fill: the wallpaper FILE (not the live screen, so no windows
-    /// bleed into it) is downscaled to DIP size with a cover fit, box-blurred twice for the
-    /// frosted glass, and its strided average colour feeds <see cref="SparkFrame.Color"/> in
-    /// wallpaper-colour mode. Sampling is not continuous: the timer only rebuilds when the
-    /// wallpaper file's write time changes or ApplySettings marks the fill dirty. Rebuilds run
-    /// on a pool thread; the finished brush hops back via the dispatcher.
+    /// Band fill source selection. With wallpaper colour ON, the wallpaper FILE drives both
+    /// the frosted glass (cover-fit downscale + double box blur) and the sampled average
+    /// colour, and rebuilds happen only when its write time changes or ApplySettings marks
+    /// the fill dirty. With wallpaper colour OFF the frosted glass samples the LIVE screen
+    /// continuously (the 100ms timer re-grabs it), masking the band's own pixels first so
+    /// the border cannot feed itself back. Rebuilds run on a pool thread; the finished
+    /// brush hops back via the dispatcher.
     /// </summary>
     private void UpdateBackdrop(SparkFrame frame)
     {
@@ -144,23 +145,33 @@ public sealed class OverlayWindow : Window
             return;
         }
 
-        string? wallpaperPath = WallpaperPath();
-        DateTime stamp = wallpaperPath is not null && File.Exists(wallpaperPath)
-            ? File.GetLastWriteTimeUtc(wallpaperPath)
-            : DateTime.MinValue;
-        if (!_backdropDirty && stamp == _wallpaperStamp)
+        bool frosted = _settings.FrostedGlass;
+        bool sampleColour = _settings.WallpaperColor;
+
+        string? wallpaperPath = null;
+        DateTime stamp = DateTime.MinValue;
+        if (sampleColour)
         {
-            return; // wallpaper unchanged since the current fill was built
+            wallpaperPath = WallpaperPath();
+            stamp = wallpaperPath is not null && File.Exists(wallpaperPath)
+                ? File.GetLastWriteTimeUtc(wallpaperPath)
+                : DateTime.MinValue;
+            if (!_backdropDirty && stamp == _wallpaperStamp)
+            {
+                return; // wallpaper unchanged since the current fill was built
+            }
         }
 
         _backdropDirty = false;
         _backdropBusy = true;
 
-        bool frosted = _settings.FrostedGlass;
-        bool sampleColour = _settings.WallpaperColor;
         double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
         int tw = Math.Max(1, (int)Math.Round((double)_bounds.Width / scale));
         int th = Math.Max(1, (int)Math.Round((double)_bounds.Height / scale));
+        int pw = (int)Math.Ceiling((double)_bounds.Width);
+        int ph = (int)Math.Ceiling((double)_bounds.Height);
+        int grabLeft = (int)_bounds.Left;
+        int grabTop = (int)_bounds.Top;
 
         Task.Run(() =>
         {
@@ -168,23 +179,38 @@ public sealed class OverlayWindow : Window
             WriteableBitmap? glass = null;
             try
             {
-                _wallpaperStamp = stamp;
-                using System.Drawing.Bitmap? dip = BuildWallpaperDip(wallpaperPath, tw, th);
-                if (dip is not null)
+                if (sampleColour)
                 {
-                    if (sampleColour)
+                    _wallpaperStamp = stamp;
+                    using System.Drawing.Bitmap? dip = BuildWallpaperDip(wallpaperPath, tw, th);
+                    if (dip is not null)
                     {
                         colour = AverageColor(dip);
+                        if (frosted)
+                        {
+                            BlurInPlace(dip, 4);
+                            BlurInPlace(dip, 4);
+                            glass = FreezeGlass(dip, tw, th);
+                        }
                     }
-
-                    if (frosted)
+                }
+                else if (frosted)
+                {
+                    using System.Drawing.Bitmap src = new(pw, ph, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(src))
                     {
-                        BlurInPlace(dip, 4);
-                        BlurInPlace(dip, 4);
-                        glass = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
-                        glass.WritePixels(new Int32Rect(0, 0, tw, th), GetPixels(dip), tw * 4, 0);
-                        glass.Freeze();
+                        g.CopyFromScreen(grabLeft, grabTop, 0, 0, new System.Drawing.Size(pw, ph));
                     }
+                    PaintBandWithAverage(src, AverageColor(src));
+                    BlurInPlace(src, 4);
+                    BlurInPlace(src, 4);
+                    using System.Drawing.Bitmap dip = new(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(dip))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g.DrawImage(src, new System.Drawing.Rectangle(0, 0, tw, th));
+                    }
+                    glass = FreezeGlass(dip, tw, th);
                 }
             }
             catch (Exception)
@@ -207,6 +233,55 @@ public sealed class OverlayWindow : Window
                 }
             }));
         });
+    }
+
+    private static WriteableBitmap FreezeGlass(System.Drawing.Bitmap dip, int tw, int th)
+    {
+        var glass = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
+        glass.WritePixels(new Int32Rect(0, 0, tw, th), GetPixels(dip), tw * 4, 0);
+        glass.Freeze();
+        return glass;
+    }
+
+    /// <summary>
+    /// Overwrites the border band's own pixels (all four edges, physical-pixel thickness from
+    /// <see cref="FrameSettings"/>) with one colour, so a later blur of the live grab cannot
+    /// pick up the band the overlay draws on top of the desktop.
+    /// </summary>
+    private void PaintBandWithAverage(System.Drawing.Bitmap bmp, string color)
+    {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        int top = _settings.TopThickness;
+        int right = _settings.RightThickness;
+        int bottom = _settings.BottomThickness;
+        int left = _settings.LeftThickness;
+
+        int r = Convert.ToInt32(color.Substring(1, 2), 16);
+        int g = Convert.ToInt32(color.Substring(3, 2), 16);
+        int b = Convert.ToInt32(color.Substring(5, 2), 16);
+        int bgra = unchecked((int)(0xFF000000u | (uint)(r << 16) | (uint)(g << 8) | (uint)b));
+
+        System.Drawing.Imaging.BitmapData data = bmp.LockBits(
+            new System.Drawing.Rectangle(0, 0, w, h),
+            System.Drawing.Imaging.ImageLockMode.ReadWrite,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        int[] px = new int[w * h];
+        Marshal.Copy(data.Scan0, px, 0, px.Length);
+        for (int y = 0; y < h; y++)
+        {
+            int row = y * w;
+            bool edgeRow = y < top || y >= h - bottom;
+            for (int x = 0; x < w; x++)
+            {
+                if (edgeRow || x < left || x >= w - right)
+                {
+                    px[row + x] = bgra;
+                }
+            }
+        }
+        Marshal.Copy(px, 0, data.Scan0, px.Length);
+        bmp.UnlockBits(data);
     }
 
     /// <summary>
