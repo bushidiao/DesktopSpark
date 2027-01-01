@@ -44,12 +44,15 @@
         <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
-      <!-- MD3 Expressive capsule buttons: round shape (fully-rounded corners, radius 20dp =
-           half of the 40dp M3 button height) with the pressed-state shape morph to the
-           small-size pressed radius (8dp). MDIX templates consume ButtonAssist.CornerRadius
-           via TemplateBinding, so the radius (and its IsPressed trigger) takes effect live. -->
+      <!-- MD3 Expressive capsule buttons: round shape. The M3 button height is 40dp and the
+           corner radius must equal height/2 (20dp) for the true stadium/capsule outline —
+           WPF Border clamps an over-large radius into elliptical arcs, so the height setter
+           is what keeps radius == height/2. Pressed-state shape morphs to the small-size
+           pressed radius (8dp). MDIX templates consume ButtonAssist.CornerRadius via
+           TemplateBinding, so the radius (and its IsPressed trigger) takes effect live. -->
       <Style x:Key="M3EPillFilled" TargetType="Button"
              BasedOn="{StaticResource MaterialDesignRaisedButton}">
+        <Setter Property="Height" Value="40" />
         <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="20" />
         <Style.Triggers>
           <Trigger Property="IsPressed" Value="True">
@@ -59,6 +62,7 @@
       </Style>
       <Style x:Key="M3EPillFlat" TargetType="Button"
              BasedOn="{StaticResource MaterialDesignFlatButton}">
+        <Setter Property="Height" Value="40" />
         <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="20" />
         <Style.Triggers>
           <Trigger Property="IsPressed" Value="True">
