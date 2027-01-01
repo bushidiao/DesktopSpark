@@ -46,7 +46,7 @@
                         Color="#000000" Opacity="0.28" />
     </Border.Effect>
 
-    <Grid Margin="24,12,24,24">
+    <Grid Margin="24,16,24,24">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
@@ -55,7 +55,7 @@
 
       <!-- Heading = title bar: whole row drags the window (same mechanism as the settings
            dialog); no trailing icon buttons — the single close action lives bottom-right -->
-      <Grid Grid.Row="0" Margin="0,4,0,2" Background="Transparent"
+      <Grid Grid.Row="0" Margin="0,10,0,2" Background="Transparent"
             WindowChrome.IsHitTestVisibleInChrome="True"
             MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
         <TextBlock x:Name="TitleText" HorizontalAlignment="Left" VerticalAlignment="Center"
