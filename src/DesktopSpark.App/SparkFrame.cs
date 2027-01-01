@@ -26,6 +26,14 @@ public sealed class SparkFrame : FrameworkElement
         nameof(BandOpacity), typeof(double), typeof(SparkFrame),
         new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty FillColorProperty = DependencyProperty.Register(
+        nameof(FillColor), typeof(string), typeof(SparkFrame),
+        new FrameworkPropertyMetadata("#000000", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty FillOpacityProperty = DependencyProperty.Register(
+        nameof(FillOpacity), typeof(double), typeof(SparkFrame),
+        new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public double Thickness
     {
         get => (double)GetValue(ThicknessProperty);
@@ -50,6 +58,18 @@ public sealed class SparkFrame : FrameworkElement
         set => SetValue(BandOpacityProperty, value);
     }
 
+    public string FillColor
+    {
+        get => (string)GetValue(FillColorProperty);
+        set => SetValue(FillColorProperty, value);
+    }
+
+    public double FillOpacity
+    {
+        get => (double)GetValue(FillOpacityProperty);
+        set => SetValue(FillOpacityProperty, value);
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         double w = ActualWidth;
@@ -70,11 +90,18 @@ public sealed class SparkFrame : FrameworkElement
         geometry.Children.Add(new RectangleGeometry(inner, innerRadius, innerRadius));
 
         drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
+
+        // Fill the screen area inside the band (same rounded inner outline).
+        var fill = new RectangleGeometry(inner, innerRadius, innerRadius);
+        drawingContext.DrawGeometry(ResolveFillBrush(), null, fill);
     }
 
     private System.Windows.Media.Brush? _brush;
     private string? _brushKey;
     private double _brushOpacity = -1;
+    private System.Windows.Media.Brush? _fillBrush;
+    private string? _fillKey;
+    private double _fillOpacity = -1;
 
     private System.Windows.Media.Brush ResolveBrush()
     {
@@ -85,22 +112,41 @@ public sealed class SparkFrame : FrameworkElement
 
         _brushKey = Color;
         _brushOpacity = BandOpacity;
-        byte alpha = (byte)Math.Round(Math.Clamp(BandOpacity, 0.0, 1.0) * 255);
+        _brush = MakeBrush(Color, BandOpacity);
+        return _brush;
+    }
+
+    private System.Windows.Media.Brush ResolveFillBrush()
+    {
+        if (_fillBrush is not null && _fillKey == FillColor && Math.Abs(_fillOpacity - FillOpacity) < 1e-6)
+        {
+            return _fillBrush;
+        }
+
+        _fillKey = FillColor;
+        _fillOpacity = FillOpacity;
+        _fillBrush = MakeBrush(FillColor, FillOpacity);
+        return _fillBrush;
+    }
+
+    private static System.Windows.Media.Brush MakeBrush(string colorSpec, double opacity)
+    {
+        byte alpha = (byte)Math.Round(Math.Clamp(opacity, 0.0, 1.0) * 255);
         System.Windows.Media.Color color;
         try
         {
-            color = System.Windows.Media.ColorConverter.ConvertFromString(Color) is System.Windows.Media.Color c
+            color = System.Windows.Media.ColorConverter.ConvertFromString(colorSpec) is System.Windows.Media.Color c
                 ? c
                 : System.Windows.Media.Colors.Black;
         }
         catch (FormatException)
         {
-            color = Colors.Black;
+            color = System.Windows.Media.Colors.Black;
         }
 
         color.A = alpha;
-        _brush = new SolidColorBrush(color);
-        _brush.Freeze();
-        return _brush;
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 }

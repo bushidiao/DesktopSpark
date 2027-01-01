@@ -12,6 +12,18 @@ public static class OverlayManager
 
     public static IReadOnlyList<OverlayWindow> OpenWindows => Overlays;
 
+    /// <summary>The live settings instance shared with the settings GUI.</summary>
+    public static FrameSettings Settings => _settings;
+
+    /// <summary>Push the shared settings into every open overlay (GUI Apply button).</summary>
+    public static void Refresh()
+    {
+        foreach (OverlayWindow window in Overlays)
+        {
+            window.ApplySettings();
+        }
+    }
+
     public static void ShowAll(FrameSettings settings)
     {
         _settings = settings;

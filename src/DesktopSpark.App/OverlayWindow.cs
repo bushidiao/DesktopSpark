@@ -71,6 +71,20 @@ public sealed class OverlayWindow : Window
         frame.CornerRadius = _settings.CornerRadius / scale;
         frame.Color = _settings.Color;
         frame.BandOpacity = _settings.Opacity;
+        frame.FillColor = _settings.Fill;
+        frame.FillOpacity = _settings.FillOpacity;
+    }
+
+    /// <summary>Re-reads the shared settings (GUI Apply): restyle, refill, re-punch click-through.</summary>
+    public void ApplySettings()
+    {
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+        Win32.ApplyOverlayStyle(hwnd, _settings.ClickThrough);
+        IsHitTestVisible = _settings.ClickThrough;
+        if (Content is SparkFrame frame)
+        {
+            ApplyGeometry(frame);
+        }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
