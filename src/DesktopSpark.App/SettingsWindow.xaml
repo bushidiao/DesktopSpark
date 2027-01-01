@@ -100,17 +100,28 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <!-- Heading: M3 type scale headline small (24/32) via MDIX -->
-      <Grid Grid.Row="0" Margin="0,4,0,2">
+      <!-- Heading = title bar: whole row drags the window (WindowChrome CaptionHeight covers
+           the top 56dp, the row handler + DragMove covers the rest); trailing minimize +
+           close icon buttons. Icon buttons use Padding=0 and a 3dp stack inset so the icon
+           ink-to-edge gaps match on top and right (~29dp) instead of the ~14dp horizontal
+           button padding skewing the right gap. -->
+      <Grid Grid.Row="0" Margin="0,4,0,2" Background="Transparent"
+            WindowChrome.IsHitTestVisibleInChrome="True"
+            MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
         <TextBlock HorizontalAlignment="Left" VerticalAlignment="Center"
                    Style="{StaticResource MaterialDesignHeadline5TextBlock}"
                    Text="DesktopSpark" />
-        <Button x:Name="CloseButton" Style="{StaticResource M3EPillFlat}"
-                HorizontalAlignment="Right" VerticalAlignment="Center"
-                WindowChrome.IsHitTestVisibleInChrome="True"
-                Click="CloseButton_Click" ToolTip="关闭">
-          <materialDesign:PackIcon Kind="Close" Width="24" Height="24" />
-        </Button>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                    VerticalAlignment="Top" Margin="0,3,0,0">
+          <Button x:Name="MinimizeButton" Style="{StaticResource M3EPillFlat}"
+                  Margin="0,0,8,0" Padding="0" Click="MinimizeButton_Click" ToolTip="最小化">
+            <materialDesign:PackIcon Kind="WindowMinimize" Width="24" Height="24" />
+          </Button>
+          <Button x:Name="CloseButton" Style="{StaticResource M3EPillFlat}"
+                  Padding="0" Click="CloseButton_Click" ToolTip="关闭">
+            <materialDesign:PackIcon Kind="Close" Width="24" Height="24" />
+          </Button>
+        </StackPanel>
       </Grid>
 
       <StackPanel Grid.Row="1" Margin="0,0,0,16">

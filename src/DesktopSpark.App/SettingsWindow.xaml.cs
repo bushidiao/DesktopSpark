@@ -174,6 +174,18 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>
+    /// <summary>Title-bar drag: any press on the heading row moves the window.</summary>
+    private void TitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == System.Windows.Input.MouseButtonState.Pressed)
+        {
+            DragMove();
+        }
+    }
+
+    private void MinimizeButton_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
     /// <summary>
     /// While wallpaper sampling is on the hex color field is redundant (the border color
     /// follows the wallpaper average), so hide the whole field row (box + swatch).
