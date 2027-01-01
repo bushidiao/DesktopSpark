@@ -18,9 +18,10 @@
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
 
-  <!-- App-settings dialog (language, version, config path): same M3 dialog shell as the
+  <!-- App-settings dialog (language, config, update/version): same M3 dialog shell as the
        border settings (28dp surface + elevation 3 + capsule actions), sampled wallpaper
-       theme via M3Theme, strings via Lang (switched by the combo below). -->
+       theme via M3Theme, strings via Lang (switched by the combo below). Rows are grouped
+       under two small section headings: 配置 and 更新与版本. -->
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="56" CornerRadius="28"
                   ResizeBorderThickness="0" GlassFrameThickness="0" />
@@ -63,10 +64,10 @@
                    Text="软件设置" />
       </Grid>
 
-      <!-- Language: M3 combo; the items are self-naming (中文 / English) so the switcher
-           stays readable in both languages. Switching persists to config and raises
-           Lang.Changed, which every window and the tray menu listen to. -->
       <StackPanel Grid.Row="1" Margin="0,16,0,0">
+        <!-- Language: M3 combo; the items are self-naming (中文 / English) so the switcher
+             stays readable in both languages. Switching persists to the active config and
+             raises Lang.Changed, which every window and the tray menu listen to. -->
         <TextBlock x:Name="LangLabel" FontSize="14" FontWeight="Medium"
                    Foreground="{DynamicResource M3.OnSurface}" Text="语言" />
         <ComboBox x:Name="LanguageCombo" Width="160" HorizontalAlignment="Left"
@@ -76,13 +77,12 @@
           <ComboBoxItem>English</ComboBoxItem>
         </ComboBox>
 
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-          <TextBlock x:Name="VersionLabel" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="版本" />
-          <TextBlock x:Name="VersionText" Margin="8,0,0,0" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <!-- Section heading: config-related rows -->
+        <TextBlock x:Name="ConfigSectionHeader" Margin="0,20,0,8" FontSize="13"
+                   FontWeight="SemiBold" Foreground="{DynamicResource M3.OnSurface}"
+                   Text="配置" />
+
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
           <TextBlock x:Name="ConfigLabel" FontSize="12"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置文件" />
           <TextBlock x:Name="ConfigPathText" Margin="8,0,0,0" FontSize="12"
@@ -90,32 +90,11 @@
                      TextTrimming="CharacterEllipsis" MaxWidth="240" />
         </StackPanel>
 
-        <!-- Update check against the rolling nightly release: status line + check button;
-             install = download the asset zip, replace the install dir from a detached
-             updater script (running exe is locked), relaunch (UpdateService). -->
-        <Grid Margin="0,16,0,0">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <TextBlock x:Name="UpdateLabel" VerticalAlignment="Center" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="更新" />
-          <TextBlock x:Name="UpdateStatusText" Grid.Column="1" Margin="8,0,8,0"
-                     VerticalAlignment="Center" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}"
-                     TextTrimming="CharacterEllipsis" />
-          <Button x:Name="CheckUpdateButton" Grid.Column="2" Style="{StaticResource M3EPillFlat}"
-                  Content="检查更新" Click="CheckUpdateButton_Click" />
-        </Grid>
-
-        <!-- Free config-file location: type/paste the full path to any JSON config here; the
-             Import button reads from it directly. Leave empty to fall back to the browse dialog. -->
         <!-- Config path is the import control: type/paste a full path and press Enter, or hit
              Browse to pick a file (it fills the box and imports immediately). The chosen file
              becomes the active config (read now, written back on changes, persisted across
              restarts); a missing file is created as an empty default config first. -->
-        <Grid Margin="0,16,0,0">
+        <Grid Margin="0,12,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -133,7 +112,7 @@
 
         <!-- Config backup: byte-exact export of the active config to a user-chosen file; the
              result is reported in BackupStatusText. -->
-        <Grid Margin="0,16,0,0">
+        <Grid Margin="0,12,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
@@ -147,6 +126,37 @@
                      VerticalAlignment="Center" FontSize="12"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}"
                      TextTrimming="CharacterEllipsis" />
+        </Grid>
+
+        <!-- Section heading: update & version rows -->
+        <TextBlock x:Name="UpdateVersionSectionHeader" Margin="0,20,0,8" FontSize="13"
+                   FontWeight="SemiBold" Foreground="{DynamicResource M3.OnSurface}"
+                   Text="更新与版本" />
+
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+          <TextBlock x:Name="VersionLabel" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="版本" />
+          <TextBlock x:Name="VersionText" Margin="8,0,0,0" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" />
+        </StackPanel>
+
+        <!-- Update check against the rolling nightly release: status line + check button;
+             install = download the asset zip, replace the install dir from a detached
+             updater script (running exe is locked), relaunch (UpdateService). -->
+        <Grid Margin="0,12,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="UpdateLabel" VerticalAlignment="Center" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="更新" />
+          <TextBlock x:Name="UpdateStatusText" Grid.Column="1" Margin="8,0,8,0"
+                     VerticalAlignment="Center" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}"
+                     TextTrimming="CharacterEllipsis" />
+          <Button x:Name="CheckUpdateButton" Grid.Column="2" Style="{StaticResource M3EPillFlat}"
+                   Content="检查更新" Click="CheckUpdateButton_Click" />
         </Grid>
       </StackPanel>
 

@@ -57,6 +57,8 @@ public partial class AppSettingsWindow : Window
     {
         TitleText.Text = Lang.T("软件设置", "App Settings");
         LangLabel.Text = Lang.T("语言", "Language");
+        ConfigSectionHeader.Text = Lang.T("配置", "Config");
+        UpdateVersionSectionHeader.Text = Lang.T("更新与版本", "Update & Version");
         VersionLabel.Text = Lang.T("版本", "Version");
         ConfigLabel.Text = Lang.T("配置文件", "Config file");
         UpdateLabel.Text = Lang.T("更新", "Update");
