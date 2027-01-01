@@ -7,7 +7,8 @@ namespace DesktopSpark.App;
 /// Draws the border band: a rounded outer rectangle with a rounded inner rectangle punched out
 /// (even-odd fill), so both outer and inner corners are rounded. Each side has its own
 /// thickness (DIP); the inner hole is inset per side and its corner radius shrinks by the
-/// largest side inset so the band stays rounded everywhere.
+/// largest side inset so the band stays rounded everywhere. The corner slivers outside the
+/// outer rounded outline are filled with the same brush (outside fill follows the border).
 /// </summary>
 public sealed class SparkFrame : FrameworkElement
 {
@@ -105,6 +106,14 @@ public sealed class SparkFrame : FrameworkElement
         geometry.Children.Add(new RectangleGeometry(inner, innerRadius, innerRadius));
 
         drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
+
+        // Fill the corner slivers outside the outer rounded outline with the SAME
+        // brush as the band: the outside fill has no separate setting, it follows
+        // the border colour/opacity.
+        var outside = new GeometryGroup { FillRule = FillRule.EvenOdd };
+        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), 0, 0));
+        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), radius, radius));
+        drawingContext.DrawGeometry(ResolveBrush(), null, outside);
     }
 
     private System.Windows.Media.Brush? _brush;
