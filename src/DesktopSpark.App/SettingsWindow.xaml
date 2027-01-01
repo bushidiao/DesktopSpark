@@ -26,7 +26,8 @@
        is merged separately because Defaults does not include it. The baseline-scheme dictionary
        (Themes/M3Roles.*) is added in code-behind (light/dark per Windows app mode) for the
        exact M3 baseline hex of surfaces/roles this window references directly; the dynamic
-       theme (sampled wallpaper average) overrides the primary roles at window level and
+       theme (sampled wallpaper average as the Material You key color) overrides every M3
+       role at window level via the ported HCT scheme (Hct.cs / MaterialYouScheme.cs) and
        rebuilds the CustomColorTheme palette at runtime.
        Window Foreground: MDIX TextBox templates bind Foreground to the nearest ancestor's
        TextElement.Foreground (fallback Black), so the window supplies the baseline on-surface

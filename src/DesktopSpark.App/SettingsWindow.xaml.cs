@@ -46,13 +46,16 @@ public partial class SettingsWindow : Window
         Loaded += (_, _) => PlayEntrance();
     }
 
-    /// <summary>Window-level overrides of the primary M3 roles, replaced on every resample.</summary>
+    /// <summary>Window-level overrides of the M3 roles, replaced on every resample.</summary>
     private ResourceDictionary? _themeOverrides;
 
     /// <summary>
-    /// Dynamic theme: derives the M3 primary roles (and the MDIX control palette via
-    /// CustomColorTheme) from the sampled wallpaper average colour, so the GUI follows the
-    /// desktop. Resampled when the window opens and again on Apply. CustomColorTheme is not
+    /// Dynamic theme: the sampled wallpaper average is the key color of a Material You
+    /// scheme (<see cref="MaterialYouScheme"/>): HCT tonal palettes (primary/secondary/
+    /// tertiary/neutral) feed every M3 role, surfaces come from the neutral ladder
+    /// (dark N4..N15 / light N98..N90) instead of the raw accent. MDIX controls get the
+    /// same key color through CustomColorTheme (MDIX derives its palettes via HCT).
+    /// Resampled when the window opens and again on Apply. CustomColorTheme is not
     /// reachable by x:Name (elements inside MergedDictionaries get no window field), so it is
     /// located by walking the merged dictionaries; its setters rebuild the tonal palettes.
     /// </summary>
@@ -65,6 +68,8 @@ public partial class SettingsWindow : Window
         }
 
         bool light = IsLightTheme();
+        MaterialYouScheme scheme = MaterialYouScheme.Create(Argb(c), !light);
+
         MaterialDesignThemes.Wpf.CustomColorTheme? colorTheme = FindColorTheme();
         if (colorTheme is not null)
         {
@@ -72,40 +77,43 @@ public partial class SettingsWindow : Window
                 ? MaterialDesignThemes.Wpf.BaseTheme.Light
                 : MaterialDesignThemes.Wpf.BaseTheme.Dark;
             colorTheme.PrimaryColor = c;
-            var (h, s, l) = ToHsl(c);
-            colorTheme.SecondaryColor = FromHsl((h + 30) % 360, s, l);
+            colorTheme.SecondaryColor = FromArgb(scheme.SecondaryKey);
         }
-
-        var onPrimary = Luminance(c) > 0.55
-            ? System.Windows.Media.Colors.Black
-            : System.Windows.Media.Colors.White;
-        var container = light
-            ? TowardColor(c, System.Windows.Media.Colors.White, 0.88)
-            : TowardColor(c, System.Windows.Media.Colors.Black, 0.75);
-        var onContainer = light
-            ? TowardColor(c, System.Windows.Media.Colors.Black, 0.85)
-            : TowardColor(c, System.Windows.Media.Colors.White, 0.88);
-
-        // Material You: the surface ladder carries a low-chroma tint of the sampled
-        // primary hue (same hue, low saturation, dark-theme lightness ladder); on-surface
-        // roles stay baseline so text contrast is preserved.
-        var (seedH, _, _) = ToHsl(c);
-        System.Windows.Media.Color SurfaceTone(double lightness, double saturation)
-            => FromHsl(seedH, saturation, lightness);
 
         _themeOverrides ??= new ResourceDictionary();
         _themeOverrides.Clear();
-        _themeOverrides["M3.Primary"] = new SolidColorBrush(c);
-        _themeOverrides["M3.OnPrimary"] = new SolidColorBrush(onPrimary);
-        _themeOverrides["M3.PrimaryContainer"] = new SolidColorBrush(container);
-        _themeOverrides["M3.OnPrimaryContainer"] = new SolidColorBrush(onContainer);
-        _themeOverrides["M3.Surface"] = new SolidColorBrush(SurfaceTone(light ? 0.98 : 0.11, light ? 0.14 : 0.10));
-        _themeOverrides["M3.SC.Low"] = new SolidColorBrush(SurfaceTone(light ? 0.96 : 0.13, light ? 0.14 : 0.10));
-        _themeOverrides["M3.SC.Container"] = new SolidColorBrush(SurfaceTone(light ? 0.94 : 0.15, light ? 0.15 : 0.11));
-        _themeOverrides["M3.SC.High"] = new SolidColorBrush(SurfaceTone(light ? 0.92 : 0.18, light ? 0.15 : 0.12));
-        _themeOverrides["M3.SC.Highest"] = new SolidColorBrush(SurfaceTone(light ? 0.90 : 0.22, light ? 0.16 : 0.12));
+        _themeOverrides["M3.Primary"] = Brush(scheme.Primary);
+        _themeOverrides["M3.OnPrimary"] = Brush(scheme.OnPrimary);
+        _themeOverrides["M3.PrimaryContainer"] = Brush(scheme.PrimaryContainer);
+        _themeOverrides["M3.OnPrimaryContainer"] = Brush(scheme.OnPrimaryContainer);
+        _themeOverrides["M3.Surface"] = Brush(scheme.Surface);
+        _themeOverrides["M3.SurfaceDim"] = Brush(scheme.SurfaceDim);
+        _themeOverrides["M3.SurfaceBright"] = Brush(scheme.SurfaceBright);
+        _themeOverrides["M3.SC.Lowest"] = Brush(scheme.ScLowest);
+        _themeOverrides["M3.SC.Low"] = Brush(scheme.ScLow);
+        _themeOverrides["M3.SC.Container"] = Brush(scheme.ScContainer);
+        _themeOverrides["M3.SC.High"] = Brush(scheme.ScHigh);
+        _themeOverrides["M3.SC.Highest"] = Brush(scheme.ScHighest);
+        _themeOverrides["M3.SurfaceVariant"] = Brush(scheme.ScHighest); // 2025 remap
+        _themeOverrides["M3.OnSurface"] = Brush(scheme.OnSurface);
+        _themeOverrides["M3.OnSurfaceVariant"] = Brush(scheme.OnSurfaceVariant);
+        _themeOverrides["M3.Outline"] = Brush(scheme.Outline);
+        _themeOverrides["M3.OutlineVariant"] = Brush(scheme.OutlineVariant);
+        _themeOverrides["M3.InverseSurface"] = Brush(scheme.InverseSurface);
+        _themeOverrides["M3.InverseOnSurface"] = Brush(scheme.InverseOnSurface);
         Resources.MergedDictionaries.Add(_themeOverrides);
     }
+
+    private static int Argb(System.Windows.Media.Color c) =>
+        (255 << 24) | (c.R << 16) | (c.G << 8) | c.B;
+
+    private static System.Windows.Media.SolidColorBrush Brush(int argb) => new(
+        System.Windows.Media.Color.FromRgb(
+            (byte)((argb >> 16) & 255), (byte)((argb >> 8) & 255), (byte)(argb & 255)));
+
+    private static System.Windows.Media.Color FromArgb(int argb) =>
+        System.Windows.Media.Color.FromRgb(
+            (byte)((argb >> 16) & 255), (byte)((argb >> 8) & 255), (byte)(argb & 255));
 
     private MaterialDesignThemes.Wpf.CustomColorTheme? FindColorTheme()
     {
@@ -127,53 +135,6 @@ public partial class SettingsWindow : Window
         }
         return null;
     }
-
-    private static (double H, double S, double L) ToHsl(System.Windows.Media.Color c)
-    {
-        double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0;
-        double max = Math.Max(r, Math.Max(g, b));
-        double min = Math.Min(r, Math.Min(g, b));
-        double l = (max + min) / 2.0;
-        double h = 0, s = 0;
-        if (max > min)
-        {
-            double d = max - min;
-            s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-            h = max == r ? (g - b) / d + (g < b ? 6 : 0)
-                : max == g ? (b - r) / d + 2
-                : (r - g) / d + 4;
-            h *= 60;
-        }
-        return (h, s, l);
-    }
-
-    private static System.Windows.Media.Color FromHsl(double h, double s, double l)
-    {
-        double ch = (1 - Math.Abs(2 * l - 1)) * s;
-        double x = ch * (1 - Math.Abs((h / 60) % 2 - 1));
-        double m = l - ch / 2;
-        (double r, double g, double b) = h switch
-        {
-            < 60 => (ch, x, 0.0),
-            < 120 => (x, ch, 0.0),
-            < 180 => (0.0, ch, x),
-            < 240 => (0.0, x, ch),
-            < 300 => (x, 0.0, ch),
-            _ => (ch, 0.0, x),
-        };
-        return System.Windows.Media.Color.FromRgb(
-            (byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
-    }
-
-    private static System.Windows.Media.Color TowardColor(
-        System.Windows.Media.Color c, System.Windows.Media.Color target, double t)
-        => System.Windows.Media.Color.FromRgb(
-            (byte)(c.R + (target.R - c.R) * t),
-            (byte)(c.G + (target.G - c.G) * t),
-            (byte)(c.B + (target.B - c.B) * t));
-
-    private static double Luminance(System.Windows.Media.Color c)
-        => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
 
     private static bool IsLightTheme()
     {
