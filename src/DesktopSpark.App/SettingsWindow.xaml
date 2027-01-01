@@ -78,6 +78,17 @@
         <TextBlock x:Name="MonitorText" FontSize="12" Margin="0,0,0,4"
                    Foreground="{DynamicResource M3.OnSurfaceVariant}" />
 
+        <!-- Uniform thickness switch: ALWAYS above the thickness fields (per-side grid and
+             the single field); checking it collapses the 2x2 grid into the single field -->
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+          <ToggleButton x:Name="UniformThicknessBox"
+                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
+                        VerticalAlignment="Center" />
+          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+                     FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
+                     Text="统一边框厚度" />
+        </StackPanel>
+
         <!-- Thickness fields: M3 outlined text fields (56dp/4dp/16dp inline) with
              floating hints as the M3 labels; 2x2 with 16dp gaps -->
         <Grid x:Name="ThicknessGridTop" Margin="0,12,0,0">
@@ -111,15 +122,6 @@
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
         </Grid>
 
-        <!-- Uniform thickness: switch collapses the 2x2 per-side grid into one field -->
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-          <ToggleButton x:Name="UniformThicknessBox"
-                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
-                        VerticalAlignment="Center" />
-          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
-                     FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
-                     Text="统一边框厚度" />
-        </StackPanel>
         <TextBox x:Name="UniformThicknessValueBox" Margin="0,12,0,0" Visibility="Collapsed"
                  Style="{StaticResource MaterialDesignOutlinedTextBox}"
                  materialDesign:HintAssist.Hint="边框厚度 px"

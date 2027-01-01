@@ -41,6 +41,8 @@ public partial class SettingsWindow : Window
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
         UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
         UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
+        // Wallpaper colour only makes sense on top of the glass: frosted off kills it too.
+        FrostedGlassBox.Unchecked += (_, _) => WallpaperColorBox.IsChecked = false;
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
         Loaded += (_, _) => PlayEntrance();
     }
@@ -77,7 +79,7 @@ public partial class SettingsWindow : Window
         UniformThicknessValueBox.Text = s.Thickness.ToString(CultureInfo.InvariantCulture);
         UpdateThicknessMode();
         FrostedGlassBox.IsChecked = s.FrostedGlass;
-        WallpaperColorBox.IsChecked = s.WallpaperColor;
+        WallpaperColorBox.IsChecked = s.WallpaperColor && s.FrostedGlass;
     }
 
     /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>

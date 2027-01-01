@@ -4,6 +4,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using System.Threading.Tasks;
 using DesktopSpark.Interop;
 
 namespace DesktopSpark.App;
@@ -48,6 +49,7 @@ public sealed class OverlayWindow : Window
                 UpdateBackdrop(frame);
             }
             // Live refresh: the band's glass/tint follows desktop changes without Apply.
+            // >=10 Hz; UpdateBackdrop drops ticks while a grab is in flight.
             _backdropTimer.Tick += (_, _) =>
             {
                 if (IsVisible && Content is SparkFrame frame)
@@ -59,7 +61,10 @@ public sealed class OverlayWindow : Window
         };
     }
 
-    private readonly DispatcherTimer _backdropTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _backdropTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+
+    /// <summary>Guards the background grab: ticks are dropped while one is in flight.</summary>
+    private bool _backdropBusy;
 
     public MonitorDescriptor Monitor { get; }
 
@@ -124,52 +129,82 @@ public sealed class OverlayWindow : Window
             return;
         }
 
-        try
+        if (_backdropBusy)
         {
-            int pw = (int)Math.Ceiling((double)_bounds.Width);
-            int ph = (int)Math.Ceiling((double)_bounds.Height);
-            using System.Drawing.Bitmap src = new(pw, ph, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(src))
+            return;
+        }
+        _backdropBusy = true;
+
+        bool frosted = _settings.FrostedGlass;
+        bool sampleColour = _settings.WallpaperColor;
+        int pw = (int)Math.Ceiling((double)_bounds.Width);
+        int ph = (int)Math.Ceiling((double)_bounds.Height);
+        int grabLeft = (int)_bounds.Left;
+        int grabTop = (int)_bounds.Top;
+        double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
+
+        // Capture + blur off the UI thread (full-screen blur at 10 Hz would otherwise
+        // saturate it and stutter the settings dialog); only the finished brush hops back.
+        Task.Run(() =>
+        {
+            string? colour = null;
+            WriteableBitmap? glass = null;
+            try
             {
-                g.CopyFromScreen((int)_bounds.Left, (int)_bounds.Top, 0, 0, new System.Drawing.Size(pw, ph));
-            }
-
-            string average = AverageColor(src);
-            frame.Color = _settings.WallpaperColor ? average : _settings.Color;
-
-            if (_settings.FrostedGlass)
-            {
-                // The grab includes the band we draw on top of the desktop: replace those
-                // pixels with the average colour so the glass never samples its own border.
-                PaintBandWithAverage(src, average);
-                BlurInPlace(src, 4);
-                BlurInPlace(src, 4);
-
-                double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
-                int tw = Math.Max(1, (int)Math.Round(pw / scale));
-                int th = Math.Max(1, (int)Math.Round(ph / scale));
-                using System.Drawing.Bitmap dip = new(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(dip))
+                using System.Drawing.Bitmap src = new(pw, ph, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(src))
                 {
-                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(src, new System.Drawing.Rectangle(0, 0, tw, th));
+                    g.CopyFromScreen(grabLeft, grabTop, 0, 0, new System.Drawing.Size(pw, ph));
                 }
 
-                var wb = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
-                wb.WritePixels(new Int32Rect(0, 0, tw, th), GetPixels(dip), tw * 4, 0);
-                var brush = new ImageBrush(wb) { Stretch = Stretch.None };
-                brush.Freeze();
-                frame.FrostedBackdrop = brush;
+                string average = AverageColor(src);
+                if (sampleColour)
+                {
+                    colour = average;
+                }
+
+                if (frosted)
+                {
+                    // The grab includes the band we draw on top of the desktop: replace those
+                    // pixels with the average colour so the glass never samples its own border.
+                    PaintBandWithAverage(src, average);
+                    BlurInPlace(src, 4);
+                    BlurInPlace(src, 4);
+
+                    int tw = Math.Max(1, (int)Math.Round(pw / scale));
+                    int th = Math.Max(1, (int)Math.Round(ph / scale));
+                    using System.Drawing.Bitmap dip = new(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(dip))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g.DrawImage(src, new System.Drawing.Rectangle(0, 0, tw, th));
+                    }
+
+                    glass = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
+                    glass.WritePixels(new Int32Rect(0, 0, tw, th), GetPixels(dip), tw * 4, 0);
+                    glass.Freeze();
+                }
             }
-            else
+            catch (Exception)
             {
-                frame.FrostedBackdrop = null;
+                // keep the previous fill on capture failures
             }
-        }
-        catch (Exception)
-        {
-            // keep the previous fill on capture failures
-        }
+
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _backdropBusy = false;
+                if (colour is not null)
+                {
+                    frame.Color = colour;
+                }
+                if (glass is not null)
+                {
+                    var brush = new ImageBrush(glass) { Stretch = Stretch.None };
+                    brush.Freeze();
+                    frame.FrostedBackdrop = brush;
+                }
+            }));
+        });
     }
 
     /// <summary>Strided (8px) average colour of a grab, as #RRGGBB.</summary>

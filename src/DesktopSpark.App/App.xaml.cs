@@ -13,6 +13,9 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, args) =>
+            System.IO.File.AppendAllText(@"C:\Users\u\AppData\Local\Temp\opencode\spark_crash.log",
+                args.Exception + "\n----\n");
 
         FrameSettings settings = FrameSettings.Load();
         OverlayManager.ShowAll(settings);
@@ -37,6 +40,19 @@ public partial class App : System.Windows.Application
     }
 
     private void ShowSettings()
+    {
+        try
+        {
+            ShowSettingsCore();
+        }
+        catch (Exception ex)
+        {
+            System.IO.File.AppendAllText(@"C:\Users\u\AppData\Local\Temp\opencode\spark_crash.log",
+                "ShowSettings: " + ex + "\n----\n");
+        }
+    }
+
+    private void ShowSettingsCore()
     {
         if (_settingsWindow is null)
         {
