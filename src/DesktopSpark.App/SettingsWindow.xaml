@@ -183,7 +183,7 @@
                      Foreground="{DynamicResource M3.OnSurface}"
                      Text="毛玻璃透明效果" />
         </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <StackPanel x:Name="WallColorRow" Orientation="Horizontal" Margin="0,8,0,0">
           <ToggleButton x:Name="WallpaperColorBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />

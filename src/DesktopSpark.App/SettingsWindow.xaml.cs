@@ -41,8 +41,13 @@ public partial class SettingsWindow : Window
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
         UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
         UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
-        // Wallpaper colour only makes sense on top of the glass: frosted off kills it too.
-        FrostedGlassBox.Unchecked += (_, _) => WallpaperColorBox.IsChecked = false;
+        // Wallpaper colour only makes sense on top of the glass: frosted off hides the option.
+        FrostedGlassBox.Checked += (_, _) => WallColorRow.Visibility = Visibility.Visible;
+        FrostedGlassBox.Unchecked += (_, _) =>
+        {
+            WallpaperColorBox.IsChecked = false;
+            WallColorRow.Visibility = Visibility.Collapsed;
+        };
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
         Loaded += (_, _) => PlayEntrance();
     }
@@ -79,6 +84,7 @@ public partial class SettingsWindow : Window
         UniformThicknessValueBox.Text = s.Thickness.ToString(CultureInfo.InvariantCulture);
         UpdateThicknessMode();
         FrostedGlassBox.IsChecked = s.FrostedGlass;
+        WallColorRow.Visibility = s.FrostedGlass ? Visibility.Visible : Visibility.Collapsed;
         WallpaperColorBox.IsChecked = s.WallpaperColor && s.FrostedGlass;
     }
 

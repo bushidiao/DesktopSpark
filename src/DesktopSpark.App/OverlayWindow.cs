@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -66,6 +67,12 @@ public sealed class OverlayWindow : Window
     /// <summary>Guards the background grab: ticks are dropped while one is in flight.</summary>
     private bool _backdropBusy;
 
+    /// <summary>Wallpaper write time the current fill was built from; rebuilds happen on change.</summary>
+    private DateTime _wallpaperStamp;
+
+    /// <summary>Set by ApplySettings so the next tick rebuilds even without a wallpaper change.</summary>
+    private bool _backdropDirty = true;
+
     public MonitorDescriptor Monitor { get; }
 
     private void InitializeOverlay()
@@ -110,15 +117,18 @@ public sealed class OverlayWindow : Window
         if (Content is SparkFrame frame)
         {
             ApplyGeometry(frame);
+            _backdropDirty = true;
             UpdateBackdrop(frame);
         }
     }
 
     /// <summary>
-    /// Frosted-glass backdrop: grab the desktop behind this monitor, box-blur it twice,
-    /// rescale to DIP space and hand the result to <see cref="SparkFrame"/> as an image fill.
-    /// The strided average colour of the same grab feeds <see cref="SparkFrame.Color"/> when
-    /// wallpaper-colour mode is on. Re-run on a timer so the band follows the desktop.
+    /// Wallpaper-derived band fill: the wallpaper FILE (not the live screen, so no windows
+    /// bleed into it) is downscaled to DIP size with a cover fit, box-blurred twice for the
+    /// frosted glass, and its strided average colour feeds <see cref="SparkFrame.Color"/> in
+    /// wallpaper-colour mode. Sampling is not continuous: the timer only rebuilds when the
+    /// wallpaper file's write time changes or ApplySettings marks the fill dirty. Rebuilds run
+    /// on a pool thread; the finished brush hops back via the dispatcher.
     /// </summary>
     private void UpdateBackdrop(SparkFrame frame)
     {
@@ -133,61 +143,53 @@ public sealed class OverlayWindow : Window
         {
             return;
         }
+
+        string? wallpaperPath = WallpaperPath();
+        DateTime stamp = wallpaperPath is not null && File.Exists(wallpaperPath)
+            ? File.GetLastWriteTimeUtc(wallpaperPath)
+            : DateTime.MinValue;
+        if (!_backdropDirty && stamp == _wallpaperStamp)
+        {
+            return; // wallpaper unchanged since the current fill was built
+        }
+
+        _backdropDirty = false;
         _backdropBusy = true;
 
         bool frosted = _settings.FrostedGlass;
         bool sampleColour = _settings.WallpaperColor;
-        int pw = (int)Math.Ceiling((double)_bounds.Width);
-        int ph = (int)Math.Ceiling((double)_bounds.Height);
-        int grabLeft = (int)_bounds.Left;
-        int grabTop = (int)_bounds.Top;
         double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
+        int tw = Math.Max(1, (int)Math.Round((double)_bounds.Width / scale));
+        int th = Math.Max(1, (int)Math.Round((double)_bounds.Height / scale));
 
-        // Capture + blur off the UI thread (full-screen blur at 10 Hz would otherwise
-        // saturate it and stutter the settings dialog); only the finished brush hops back.
         Task.Run(() =>
         {
             string? colour = null;
             WriteableBitmap? glass = null;
             try
             {
-                using System.Drawing.Bitmap src = new(pw, ph, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(src))
+                _wallpaperStamp = stamp;
+                using System.Drawing.Bitmap? dip = BuildWallpaperDip(wallpaperPath, tw, th);
+                if (dip is not null)
                 {
-                    g.CopyFromScreen(grabLeft, grabTop, 0, 0, new System.Drawing.Size(pw, ph));
-                }
-
-                string average = AverageColor(src);
-                if (sampleColour)
-                {
-                    colour = average;
-                }
-
-                if (frosted)
-                {
-                    // The grab includes the band we draw on top of the desktop: replace those
-                    // pixels with the average colour so the glass never samples its own border.
-                    PaintBandWithAverage(src, average);
-                    BlurInPlace(src, 4);
-                    BlurInPlace(src, 4);
-
-                    int tw = Math.Max(1, (int)Math.Round(pw / scale));
-                    int th = Math.Max(1, (int)Math.Round(ph / scale));
-                    using System.Drawing.Bitmap dip = new(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                    using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(dip))
+                    if (sampleColour)
                     {
-                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                        g.DrawImage(src, new System.Drawing.Rectangle(0, 0, tw, th));
+                        colour = AverageColor(dip);
                     }
 
-                    glass = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
-                    glass.WritePixels(new Int32Rect(0, 0, tw, th), GetPixels(dip), tw * 4, 0);
-                    glass.Freeze();
+                    if (frosted)
+                    {
+                        BlurInPlace(dip, 4);
+                        BlurInPlace(dip, 4);
+                        glass = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
+                        glass.WritePixels(new Int32Rect(0, 0, tw, th), GetPixels(dip), tw * 4, 0);
+                        glass.Freeze();
+                    }
                 }
             }
             catch (Exception)
             {
-                // keep the previous fill on capture failures
+                // keep the previous fill on failures
             }
 
             Dispatcher.BeginInvoke(new Action(() =>
@@ -205,6 +207,48 @@ public sealed class OverlayWindow : Window
                 }
             }));
         });
+    }
+
+    /// <summary>
+    /// The current wallpaper file: <c>WallpaperPath</c> where set, else the theme-transcoded
+    /// copy Explorer keeps (what the desktop actually shows), else the legacy registry value.
+    /// </summary>
+    private static string? WallpaperPath()
+    {
+        using Microsoft.Win32.RegistryKey? key =
+            Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
+        string? path = key?.GetValue("WallpaperPath") as string;
+        if (path is not null)
+        {
+            return path;
+        }
+
+        string transcoded = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            @"Microsoft\Windows\CurrentVersion\Explorer\TranscodedWallpaper.jpg");
+        return File.Exists(transcoded) ? transcoded : key?.GetValue("Wallpaper") as string;
+    }
+
+    /// <summary>Wallpaper downscaled to DIP monitor size with a cover (fill) fit.</summary>
+    private static System.Drawing.Bitmap? BuildWallpaperDip(string? path, int tw, int th)
+    {
+        if (path is null || !File.Exists(path))
+        {
+            return null;
+        }
+
+        using System.Drawing.Bitmap src = new(path);
+        var dip = new System.Drawing.Bitmap(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        double s = Math.Max(tw / (double)src.Width, th / (double)src.Height);
+        double dw = src.Width * s;
+        double dh = src.Height * s;
+        using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(dip))
+        {
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            g.DrawImage(src, new System.Drawing.Rectangle(
+                (int)((tw - dw) / 2), (int)((th - dh) / 2), (int)dw, (int)dh));
+        }
+        return dip;
     }
 
     /// <summary>Strided (8px) average colour of a grab, as #RRGGBB.</summary>
@@ -237,47 +281,6 @@ public sealed class OverlayWindow : Window
         }
 
         return $"#{sr / n:X2}{sg / n:X2}{sb / n:X2}";
-    }
-
-    /// <summary>
-    /// Overwrites the border band's own pixels (all four edges, physical-pixel thickness from
-    /// <see cref="FrameSettings"/>) with one colour, so a later blur of the grab cannot pick
-    /// up the band the overlay draws on top of the desktop.
-    /// </summary>
-    private void PaintBandWithAverage(System.Drawing.Bitmap bmp, string color)
-    {
-        int w = bmp.Width;
-        int h = bmp.Height;
-        int top = _settings.TopThickness;
-        int right = _settings.RightThickness;
-        int bottom = _settings.BottomThickness;
-        int left = _settings.LeftThickness;
-
-        int r = Convert.ToInt32(color.Substring(1, 2), 16);
-        int g = Convert.ToInt32(color.Substring(3, 2), 16);
-        int b = Convert.ToInt32(color.Substring(5, 2), 16);
-        int bgra = unchecked((int)(0xFF000000u | (uint)(r << 16) | (uint)(g << 8) | (uint)b));
-
-        System.Drawing.Imaging.BitmapData data = bmp.LockBits(
-            new System.Drawing.Rectangle(0, 0, w, h),
-            System.Drawing.Imaging.ImageLockMode.ReadWrite,
-            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        int[] px = new int[w * h];
-        Marshal.Copy(data.Scan0, px, 0, px.Length);
-        for (int y = 0; y < h; y++)
-        {
-            int row = y * w;
-            bool edgeRow = y < top || y >= h - bottom;
-            for (int x = 0; x < w; x++)
-            {
-                if (edgeRow || x < left || x >= w - right)
-                {
-                    px[row + x] = bgra;
-                }
-            }
-        }
-        Marshal.Copy(px, 0, data.Scan0, px.Length);
-        bmp.UnlockBits(data);
     }
 
     private static int[] GetPixels(System.Drawing.Bitmap bmp)
