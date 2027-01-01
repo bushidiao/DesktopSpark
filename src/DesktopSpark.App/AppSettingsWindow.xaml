@@ -108,6 +108,29 @@
           <Button x:Name="CheckUpdateButton" Grid.Column="2" Style="{StaticResource M3EPillFlat}"
                   Content="检查更新" Click="CheckUpdateButton_Click" />
         </Grid>
+
+        <!-- Config backup: byte-exact export of config.json to a user-chosen file; import
+             validates the JSON (new-schema "default" or legacy flat knobs), backs the
+             current config up to config.json.bak, copies the file in place and hot-reloads
+             it (overlays refresh, the border settings dialog reloads via AppSettingsWindow.ConfigImported). -->
+        <Grid Margin="0,16,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="BackupLabel" VerticalAlignment="Center" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置备份" />
+          <Button x:Name="ExportButton" Grid.Column="1" Margin="8,0,0,0"
+                   Style="{StaticResource M3EPillFlat}" Content="导出" Click="ExportButton_Click" />
+          <Button x:Name="ImportButton" Grid.Column="2" Margin="8,0,0,0"
+                   Style="{StaticResource M3EPillFlat}" Content="导入" Click="ImportButton_Click" />
+          <TextBlock x:Name="BackupStatusText" Grid.Column="3" Margin="8,0,0,0"
+                     VerticalAlignment="Center" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}"
+                     TextTrimming="CharacterEllipsis" />
+        </Grid>
       </StackPanel>
 
       <!-- Single trailing action: close (language applies immediately, no apply needed) -->

@@ -40,6 +40,17 @@ public static class OverlayManager
         }
     }
 
+    /// <summary>
+    /// Swaps in a freshly loaded settings instance (config import from the app-settings
+    /// dialog) and pushes it into every open overlay; future overlays pick it up via
+    /// <see cref="Build"/>.
+    /// </summary>
+    public static void ApplySettings(FrameSettings settings)
+    {
+        _settings = settings;
+        Refresh();
+    }
+
     public static void ShowAll(FrameSettings settings)
     {
         _settings = settings;

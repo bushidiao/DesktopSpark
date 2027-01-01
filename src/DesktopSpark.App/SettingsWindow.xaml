@@ -112,11 +112,16 @@
       </Grid>
 
       <StackPanel Grid.Row="1" Margin="0,0,0,16">
-        <!-- Profile selector row (below the title bar, above the uniform-thickness switch):
+        <!-- Monitor info directly below the title bar: the display identity is the first
+             thing the user sees, ahead of the profile selector row. -->
+        <TextBlock x:Name="MonitorText" FontSize="12" Margin="0,0,0,12"
+                   Foreground="{DynamicResource M3.OnSurfaceVariant}" />
+
+        <!-- Profile selector row (below the monitor info, above the uniform-thickness switch):
              the fields below edit the selected profile — default, desktop (only offered when
              a desktop profile exists) or a per-app profile; the round remove button deletes
              the selected non-default profile (disabled while the default is selected). -->
-        <Grid Margin="0,0,0,8">
+        <Grid Margin="0,4,0,8">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -126,8 +131,16 @@
                      FontSize="14" FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}" />
           <ComboBox x:Name="ProfileCombo" Grid.Column="1" Width="180" Margin="12,0,8,0"
-                    VerticalAlignment="Center"
-                    Style="{StaticResource MaterialDesignOutlinedComboBox}" />
+                    VerticalAlignment="Center" FontSize="16" FontWeight="Medium"
+                    Style="{StaticResource MaterialDesignOutlinedComboBox}">
+            <!-- Dropdown items render inside a Popup (no font inheritance from the field),
+                 so the item container style mirrors the enlarged field font. -->
+            <ComboBox.ItemContainerStyle>
+              <Style TargetType="ComboBoxItem">
+                <Setter Property="FontSize" Value="16" />
+              </Style>
+            </ComboBox.ItemContainerStyle>
+          </ComboBox>
           <Button x:Name="ProfileRemoveButton" Grid.Column="2" Style="{StaticResource M3EIconRound}"
                   Padding="0" Click="ProfileRemoveButton_Click" ToolTip="删除方案">
             <!-- Custom 2dp-stroke close path, same construction as the title-bar buttons -->
@@ -140,14 +153,11 @@
         <!-- Add-profile row: pick a running window-owning app and clone the default profile
              into its slot, then select it so the fields below edit the new profile. -->
         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-          <ComboBox x:Name="ProfileAddCombo" Width="180" VerticalAlignment="Center"
+          <ComboBox x:Name="ProfileAddCombo" Width="180" VerticalAlignment="Center" FontSize="16"
                     Style="{StaticResource MaterialDesignOutlinedComboBox}" />
           <Button x:Name="ProfileAddButton" Style="{StaticResource M3EPillFlat}" Margin="8,0,0,0"
                   Content="添加方案" Click="ProfileAddButton_Click" />
         </StackPanel>
-
-        <TextBlock x:Name="MonitorText" FontSize="12" Margin="0,0,0,4"
-                   Foreground="{DynamicResource M3.OnSurfaceVariant}" />
 
         <!-- Uniform thickness switch: ALWAYS above the thickness fields (per-side grid and
              the single field); checking it collapses the 2x2 grid into the single field -->
@@ -155,7 +165,7 @@
           <ToggleButton x:Name="UniformThicknessBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock x:Name="UniformThicknessText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+          <TextBlock x:Name="UniformThicknessText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="16"
                      FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
                      Text="统一边框厚度" />
         </StackPanel>
@@ -224,7 +234,7 @@
           <ToggleButton x:Name="WallpaperColorBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock x:Name="WallpaperColorText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+          <TextBlock x:Name="WallpaperColorText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="16"
                      FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}"
                      Text="壁纸取色" />
@@ -250,7 +260,7 @@
           <ToggleButton x:Name="ClickThroughBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock x:Name="ClickThroughText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+          <TextBlock x:Name="ClickThroughText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="16"
                      FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}"
                      Text="点击穿透" />

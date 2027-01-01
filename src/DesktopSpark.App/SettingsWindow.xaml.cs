@@ -154,6 +154,18 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
+    /// Hot-reload after a config import from the app-settings dialog: re-reads
+    /// config.json from disk, swaps it into the live settings (every overlay refreshes)
+    /// and reloads the exe picker, the profile combo and the fields (default selected).
+    /// </summary>
+    public void ReloadFromConfig()
+    {
+        FrameSettings loaded = FrameSettings.Load();
+        OverlayManager.ApplySettings(loaded);
+        LoadFromSettings();
+    }
+
+    /// <summary>
     /// Rebuilds the profile selector items — default, desktop (only when a desktop profile
     /// exists), then the app profiles sorted by exe — and re-selects
     /// <see cref="_selectedProfileKey"/> when it still exists. Selection changes are

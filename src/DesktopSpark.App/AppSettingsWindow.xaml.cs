@@ -1,3 +1,5 @@
+using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Media.Animation;
 
@@ -10,6 +12,12 @@ namespace DesktopSpark.App;
 /// </summary>
 public partial class AppSettingsWindow : Window
 {
+    /// <summary>
+    /// Invoked after a successful config import so the border settings dialog can reload
+    /// its fields from the new config; wired by <see cref="App.ShowSettingsCore"/>.
+    /// </summary>
+    public static Action? ConfigImported;
+
     public AppSettingsWindow()
     {
         InitializeComponent();
@@ -53,6 +61,9 @@ public partial class AppSettingsWindow : Window
         ConfigLabel.Text = Lang.T("配置文件", "Config file");
         UpdateLabel.Text = Lang.T("更新", "Update");
         CheckUpdateButton.Content = Lang.T("检查更新", "Check for updates");
+        BackupLabel.Text = Lang.T("配置备份", "Config backup");
+        ExportButton.Content = Lang.T("导出", "Export");
+        ImportButton.Content = Lang.T("导入", "Import");
         CloseContentButton.Content = Lang.T("关闭", "Close");
     }
 
@@ -95,6 +106,144 @@ public partial class AppSettingsWindow : Window
         {
             CheckUpdateButton.IsEnabled = true;
         }
+    }
+
+    /// <summary>
+    /// Config export: byte-exact copy of the live config.json to a user-chosen file
+    /// (timestamped default name, My Documents as the starting folder); the result is
+    /// reported in <see cref="BackupStatusText"/>.
+    /// </summary>
+    private void ExportButton_Click(object sender, RoutedEventArgs e)
+    {
+        string tracePath = @"C:\Users\u\AppData\Local\Temp\opencode\spark_export_trace.log";
+        void Trace(string msg) => File.AppendAllText(tracePath, DateTime.Now.ToString("HH:mm:ss.fff") + " " + msg + "\n");
+        Trace("export click entered");
+        string configPath = FrameSettings.ConfigPath;
+        Trace("configPath=" + configPath + " exists=" + File.Exists(configPath));
+        if (!File.Exists(configPath))
+        {
+            BackupStatusText.Text = Lang.T("配置文件尚不存在", "Config file does not exist yet");
+            Trace("early return: config missing");
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "JSON (*.json)|*.json",
+            FileName = $"DesktopSpark-config-{DateTime.Now:yyyyMMdd-HHmmss}.json",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        Trace("showing dialog");
+        bool? ok = null;
+        try { ok = dialog.ShowDialog(this); }
+        catch (Exception ex) { Trace("showDialog threw: " + ex); }
+        Trace("showDialog returned: " + ok);
+        if (ok != true)
+        {
+            return;
+        }
+
+        try
+        {
+            using (FileStream source = File.Open(configPath, FileMode.Open, FileAccess.Read))
+            using (FileStream target = File.Create(dialog.FileName))
+            {
+                source.CopyTo(target);
+            }
+
+            BackupStatusText.Text = string.Format(
+                Lang.T("已导出到 {0}", "Exported to {0}"), dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            BackupStatusText.Text = string.Format(
+                Lang.T("导出失败: {0}", "Export failed: {0}"), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Config import: validates the picked file as a DesktopSpark config (root object with
+    /// the new-schema "default" profile or legacy flat knobs), backs the current
+    /// config.json up to config.json.bak (overwritten), copies the file in place, then
+    /// hot-reloads the live settings (every overlay refreshes, the language follows the
+    /// imported file) and notifies the border settings dialog through
+    /// <see cref="ConfigImported"/>.
+    /// </summary>
+    private void ImportButton_Click(object sender, RoutedEventArgs e)
+    {
+        string tracePath = @"C:\Users\u\AppData\Local\Temp\opencode\spark_export_trace.log";
+        void Trace(string msg) => File.AppendAllText(tracePath, DateTime.Now.ToString("HH:mm:ss.fff") + " import click entered\n");
+        Trace("import click entered");
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "JSON (*.json)|*.json",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        bool? ok = null;
+        try { ok = dialog.ShowDialog(this); }
+        catch (Exception ex) { Trace("import showDialog threw: " + ex); }
+        Trace("import showDialog returned: " + ok);
+        if (ok != true)
+        {
+            return;
+        }
+
+        string configPath = FrameSettings.ConfigPath;
+        bool sameFile = string.Equals(
+            Path.GetFullPath(dialog.FileName), Path.GetFullPath(configPath),
+            StringComparison.OrdinalIgnoreCase);
+
+        try
+        {
+            string json = File.ReadAllText(dialog.FileName);
+            using JsonDocument doc = JsonDocument.Parse(json);
+            JsonElement root = doc.RootElement;
+            bool knownSchema = root.ValueKind == JsonValueKind.Object &&
+                (HasRootProperty(root, "default") ||
+                 HasRootProperty(root, "thickness") ||
+                 HasRootProperty(root, "cornerRadius"));
+            if (!knownSchema)
+            {
+                BackupStatusText.Text = Lang.T("导入失败: JSON 无效", "Import failed: invalid JSON");
+                return;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
+            if (File.Exists(configPath))
+            {
+                File.Copy(configPath, configPath + ".bak", overwrite: true);
+            }
+
+            if (!sameFile)
+            {
+                File.Copy(dialog.FileName, configPath, overwrite: true);
+            }
+
+            FrameSettings loaded = FrameSettings.Load();
+            OverlayManager.ApplySettings(loaded);
+            Lang.Set(loaded.Language);
+            ConfigImported?.Invoke();
+            BackupStatusText.Text = Lang.T("已导入,配置已生效", "Imported, config applied");
+        }
+        catch (Exception ex)
+        {
+            BackupStatusText.Text = string.Format(
+                Lang.T("导入失败: {0}", "Import failed: {0}"), ex.Message);
+        }
+    }
+
+    /// <summary>Case-insensitive root property lookup (legacy configs mix camelCase and PascalCase keys).</summary>
+    private static bool HasRootProperty(JsonElement root, string name)
+    {
+        foreach (JsonProperty property in root.EnumerateObject())
+        {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Title-bar drag: any press on the heading row moves the window.</summary>

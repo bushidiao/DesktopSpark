@@ -110,6 +110,9 @@ public partial class App : System.Windows.Application
 
     private void ShowSettingsCore()
     {
+        // A config import from the app-settings dialog hot-reloads this dialog when it is open.
+        AppSettingsWindow.ConfigImported = () => _settingsWindow?.ReloadFromConfig();
+
         if (_settingsWindow is null)
         {
             _settingsWindow = new SettingsWindow();
