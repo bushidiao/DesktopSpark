@@ -32,22 +32,22 @@ public partial class SettingsWindow : Window
     private void ApplyButton_Click(object sender, RoutedEventArgs e)
     {
         FrameSettings s = Settings;
-        if (int.TryParse(ThicknessTopBox.Text, out int top) && top >= 1)
+        if (int.TryParse(ThicknessTopBox.Text, out int top) && top >= 0)
         {
             s.ThicknessTop = top;
         }
 
-        if (int.TryParse(ThicknessBottomBox.Text, out int bottom) && bottom >= 1)
+        if (int.TryParse(ThicknessBottomBox.Text, out int bottom) && bottom >= 0)
         {
             s.ThicknessBottom = bottom;
         }
 
-        if (int.TryParse(ThicknessLeftBox.Text, out int left) && left >= 1)
+        if (int.TryParse(ThicknessLeftBox.Text, out int left) && left >= 0)
         {
             s.ThicknessLeft = left;
         }
 
-        if (int.TryParse(ThicknessRightBox.Text, out int right) && right >= 1)
+        if (int.TryParse(ThicknessRightBox.Text, out int right) && right >= 0)
         {
             s.ThicknessRight = right;
         }

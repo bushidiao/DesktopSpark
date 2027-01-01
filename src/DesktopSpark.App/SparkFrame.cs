@@ -7,8 +7,10 @@ namespace DesktopSpark.App;
 /// Draws the border band: a rounded outer rectangle with a rounded inner rectangle punched out
 /// (even-odd fill), so both outer and inner corners are rounded. Each side has its own
 /// thickness (DIP); the inner hole is inset per side and its corner radius shrinks by the
-/// largest side inset so the band stays rounded everywhere. The corner slivers outside the
-/// outer rounded outline are filled with the same brush (outside fill follows the border).
+/// largest side inset so the band stays rounded everywhere: inner rounding = configured
+/// radius (moves inward with the insets), outer rounding = radius + max side thickness.
+/// The corner slivers outside the outer rounded outline are filled with the same brush
+/// (outside fill follows the border).
 /// </summary>
 public sealed class SparkFrame : FrameworkElement
 {
@@ -91,19 +93,21 @@ public sealed class SparkFrame : FrameworkElement
             return;
         }
 
-        double top = Math.Max(1.0, TopThickness);
-        double right = Math.Max(1.0, RightThickness);
-        double bottom = Math.Max(1.0, BottomThickness);
-        double left = Math.Max(1.0, LeftThickness);
+        double top = Math.Max(0.0, TopThickness);
+        double right = Math.Max(0.0, RightThickness);
+        double bottom = Math.Max(0.0, BottomThickness);
+        double left = Math.Max(0.0, LeftThickness);
         double radius = Math.Max(0.0, CornerRadius);
-        // Shrinking the inner corner radius by the largest side inset keeps every
-        // corner's inner outline rounded without the band pinching to zero.
-        double innerRadius = Math.Max(0.0, radius - Math.Max(top, Math.Max(right, Math.Max(bottom, left))));
+        // Inner hole keeps the configured rounding and moves inward with the insets;
+        // the outer rounding grows by the thickest side so both outlines stay rounded
+        // (concentric offset curve for uniform insets) at any thickness, including 0.
+        double maxSide = Math.Max(top, Math.Max(right, Math.Max(bottom, left)));
+        double outerRadius = radius + maxSide;
         var inner = new Rect(left, top, Math.Max(0.0, w - left - right), Math.Max(0.0, h - top - bottom));
 
         var geometry = new GeometryGroup { FillRule = FillRule.EvenOdd };
-        geometry.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), radius, radius));
-        geometry.Children.Add(new RectangleGeometry(inner, innerRadius, innerRadius));
+        geometry.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), outerRadius, outerRadius));
+        geometry.Children.Add(new RectangleGeometry(inner, radius, radius));
 
         drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
 

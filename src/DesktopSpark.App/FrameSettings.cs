@@ -26,7 +26,7 @@ public sealed class FrameSettings
     public int BottomThickness => ThicknessBottom ?? Thickness;
     public int LeftThickness => ThicknessLeft ?? Thickness;
 
-    /// <summary>Corner radius in physical pixels (inner corners use radius - max side thickness).</summary>
+    /// <summary>Inner-hole corner rounding in physical pixels (outer rounding auto-grows by the max side thickness).</summary>
     public int CornerRadius { get; set; } = 24;
 
     /// <summary>Border colour, #RRGGBB or #AARRGGBB.</summary>
