@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DesktopSpark.App"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         Title="DesktopSpark 设置"
         Width="432"
         SizeToContent="Height"
@@ -16,12 +17,27 @@
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
 
-  <!-- M3 dialog: CornerExtraLarge 28dp, elevation level 3. Theme role dictionary
-       (light/dark) is merged in code-behind from the Windows app-mode setting. -->
+  <!-- M3 dialog shell: CornerExtraLarge 28dp + elevation level 3. MDIX (Material Design in
+       XAML Toolkit) supplies the components: CustomColorTheme builds the runtime color scheme
+       from the exact M3 baseline primaries (#6750A4 / #625B71) and follows the OS light/dark
+       setting (BaseTheme=Inherit reads AppsUseLightTheme); MaterialDesign3.Defaults is the M3
+       style set (it already merges the per-control MD2/MD3 dictionaries); Snackbar's dictionary
+       is merged separately because Defaults does not include it. The baseline-scheme dictionary
+       (Themes/M3Roles.*) is added in code-behind (light/dark per Windows app mode) for the
+       exact M3 baseline hex of surfaces/roles this window references directly. -->
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="56" CornerRadius="28"
                   ResizeBorderThickness="0" GlassFrameThickness="0" />
   </WindowChrome.WindowChrome>
+
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <materialDesign:CustomColorTheme BaseTheme="Inherit" PrimaryColor="#6750A4" SecondaryColor="#625B71" />
+        <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
 
   <Border x:Name="RootBorder" Margin="16" CornerRadius="28"
           Background="{DynamicResource M3.SC.High}"
@@ -39,290 +55,39 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <Grid.Resources>
-        <local:FractionWidthConverter x:Key="FracW" />
-        <local:ThumbMarginConverter x:Key="ThumbM" />
-
-        <!-- Typography: headline small emphasized (24/32, Medium) for the dialog heading -->
-        <Style x:Key="Heading" TargetType="TextBlock">
-          <Setter Property="FontSize" Value="24" />
-          <Setter Property="LineHeight" Value="32" />
-          <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
-          <Setter Property="FontWeight" Value="Medium" />
-          <Setter Property="Foreground" Value="{DynamicResource M3.OnSurface}" />
-        </Style>
-        <!-- body small (12/16) on surface variant: supporting text -->
-        <Style x:Key="Support" TargetType="TextBlock">
-          <Setter Property="FontSize" Value="12" />
-          <Setter Property="LineHeight" Value="16" />
-          <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
-          <Setter Property="Foreground" Value="{DynamicResource M3.OnSurfaceVariant}" />
-        </Style>
-        <!-- Adjacent field labels: aligned to the leading edge of the container -->
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-          <Setter Property="FontSize" Value="14" />
-          <Setter Property="Margin" Value="0,0,0,4" />
-          <Setter Property="Foreground" Value="{DynamicResource M3.OnSurface}" />
-        </Style>
-
-        <!-- Outlined text field: 56dp, CornerExtraSmall 4dp, 16dp inline padding,
-             outline 1dp -> focus 2dp primary -->
-        <Style x:Key="Field" TargetType="TextBox">
-          <Setter Property="Height" Value="56" />
-          <Setter Property="FontSize" Value="14" />
-          <Setter Property="Foreground" Value="{DynamicResource M3.OnSurface}" />
-          <Setter Property="CaretBrush" Value="{DynamicResource M3.Primary}" />
-          <Setter Property="SelectionBrush" Value="{DynamicResource M3.PrimaryContainer}" />
-          <Setter Property="VerticalContentAlignment" Value="Center" />
-          <Setter Property="Template">
-            <Setter.Value>
-              <ControlTemplate TargetType="TextBox">
-                <Border x:Name="Bd" CornerRadius="4" BorderThickness="1"
-                        BorderBrush="{DynamicResource M3.Outline}">
-                  <Grid>
-                    <Border x:Name="State" CornerRadius="4" Background="Transparent" />
-                    <ScrollViewer x:Name="PART_ContentHost" Margin="16,0"
-                                  VerticalAlignment="Center" />
-                  </Grid>
-                </Border>
-                <ControlTemplate.Triggers>
-                  <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="State" Property="Background"
-                            Value="{DynamicResource M3.StateHoverSurface}" />
-                  </Trigger>
-                  <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter TargetName="Bd" Property="BorderBrush"
-                            Value="{DynamicResource M3.Primary}" />
-                    <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
-                  </Trigger>
-                </ControlTemplate.Triggers>
-              </ControlTemplate>
-            </Setter.Value>
-          </Setter>
-        </Style>
-
-        <!-- M3 slider (standard): inactive track secondary container 16dp, active track
-             primary, handle 4x44 full-round primary. Value shown beside the label. -->
-        <Style x:Key="Slider3" TargetType="Slider">
-          <Setter Property="Height" Value="48" />
-          <Setter Property="VerticalAlignment" Value="Center" />
-          <Setter Property="Template">
-            <Setter.Value>
-              <ControlTemplate TargetType="Slider">
-                <Grid Background="Transparent" VerticalAlignment="Center">
-                  <Border Height="16" CornerRadius="8"
-                          Background="{DynamicResource M3.SecondaryContainer}" />
-                  <Border Height="16" CornerRadius="8" HorizontalAlignment="Left"
-                          Background="{DynamicResource M3.Primary}">
-                    <Border.Width>
-                      <MultiBinding Converter="{StaticResource FracW}">
-                        <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" />
-                        <Binding Path="Minimum" RelativeSource="{RelativeSource TemplatedParent}" />
-                        <Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}" />
-                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
-                      </MultiBinding>
-                    </Border.Width>
-                  </Border>
-                  <Thumb x:Name="PART_Thumb" Width="4" Height="44"
-                         HorizontalAlignment="Left" VerticalAlignment="Center" Cursor="Hand">
-                    <Thumb.Margin>
-                      <MultiBinding Converter="{StaticResource ThumbM}">
-                        <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}" />
-                        <Binding Path="Minimum" RelativeSource="{RelativeSource TemplatedParent}" />
-                        <Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}" />
-                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource TemplatedParent}" />
-                      </MultiBinding>
-                    </Thumb.Margin>
-                    <Thumb.Template>
-                      <ControlTemplate TargetType="Thumb">
-                        <Border CornerRadius="2"
-                                Background="{DynamicResource M3.Primary}" />
-                      </ControlTemplate>
-                    </Thumb.Template>
-                  </Thumb>
-                </Grid>
-              </ControlTemplate>
-            </Setter.Value>
-          </Setter>
-        </Style>
-
-        <!-- M3 switch: track 52x32 full, handle 16dp off -> 24dp on (spatial morph) -->
-        <Style x:Key="Switch" TargetType="CheckBox">
-          <Setter Property="Template">
-            <Setter.Value>
-              <ControlTemplate TargetType="CheckBox">
-                <Grid Width="52" Height="48" Background="Transparent">
-                  <Border x:Name="Track" Width="52" Height="32" CornerRadius="16"
-                          VerticalAlignment="Center"
-                          Background="{DynamicResource M3.SC.Highest}"
-                          BorderBrush="{DynamicResource M3.Outline}" BorderThickness="2">
-                    <Ellipse x:Name="Handle" Width="16" Height="16"
-                             HorizontalAlignment="Left" VerticalAlignment="Center"
-                             Margin="8,0,0,0"
-                             Fill="{DynamicResource M3.Outline}" />
-                  </Border>
-                </Grid>
-                <ControlTemplate.Triggers>
-                  <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Track" Property="Opacity" Value="0.88" />
-                  </Trigger>
-                  <!-- ON state as plain setters (initial-state correctness); the morph
-                       animation for user interaction is driven from code-behind -->
-                  <Trigger Property="IsChecked" Value="True">
-                    <Setter TargetName="Handle" Property="Width" Value="24" />
-                    <Setter TargetName="Handle" Property="Height" Value="24" />
-                    <Setter TargetName="Handle" Property="Margin" Value="24,0,0,0" />
-                    <Setter TargetName="Handle" Property="Fill" Value="{DynamicResource M3.OnPrimary}" />
-                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource M3.Primary}" />
-                    <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource M3.Primary}" />
-                  </Trigger>
-                </ControlTemplate.Triggers>
-              </ControlTemplate>
-            </Setter.Value>
-          </Setter>
-        </Style>
-
-        <!-- Filled button (high emphasis, the one primary action): 40dp, full-round,
-             label large emphasized (Bold); pressed shape-morph to CornerSmall 8dp. -->
-        <Style x:Key="FilledButton" TargetType="Button">
-          <Setter Property="Height" Value="40" />
-          <Setter Property="Padding" Value="16,0" />
-          <Setter Property="FontSize" Value="14" />
-          <Setter Property="FontWeight" Value="Bold" />
-          <Setter Property="Foreground" Value="{DynamicResource M3.OnPrimary}" />
-          <Setter Property="Cursor" Value="Hand" />
-          <Setter Property="Template">
-            <Setter.Value>
-              <ControlTemplate TargetType="Button">
-                <Border x:Name="Bd" CornerRadius="999"
-                        Background="{DynamicResource M3.Primary}">
-                  <Grid>
-                    <Border x:Name="State" CornerRadius="999" Background="Transparent" />
-                    <Border Padding="{TemplateBinding Padding}">
-                      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                  </Grid>
-                </Border>
-                <ControlTemplate.Triggers>
-                  <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="State" Property="Background"
-                            Value="{DynamicResource M3.StateHoverOnPrimary}" />
-                  </Trigger>
-                  <Trigger Property="IsPressed" Value="True">
-                    <Setter TargetName="State" Property="Background"
-                            Value="{DynamicResource M3.StatePressedOnPrimary}" />
-                    <Setter TargetName="Bd" Property="CornerRadius" Value="8" />
-                    <Setter TargetName="State" Property="CornerRadius" Value="8" />
-                  </Trigger>
-                </ControlTemplate.Triggers>
-              </ControlTemplate>
-            </Setter.Value>
-          </Setter>
-        </Style>
-
-        <!-- Text button (low emphasis): invisible container, primary label,
-             state layer only on interaction -->
-        <Style x:Key="TextButton" TargetType="Button">
-          <Setter Property="Height" Value="40" />
-          <Setter Property="Padding" Value="16,0" />
-          <Setter Property="FontSize" Value="14" />
-          <Setter Property="FontWeight" Value="Medium" />
-          <Setter Property="Foreground" Value="{DynamicResource M3.Primary}" />
-          <Setter Property="Cursor" Value="Hand" />
-          <Setter Property="Template">
-            <Setter.Value>
-              <ControlTemplate TargetType="Button">
-                <Border x:Name="Bd" CornerRadius="999" Background="Transparent">
-                  <Grid>
-                    <Border x:Name="State" CornerRadius="999" Background="Transparent" />
-                    <Border Padding="{TemplateBinding Padding}">
-                      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                  </Grid>
-                </Border>
-                <ControlTemplate.Triggers>
-                  <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="State" Property="Background"
-                            Value="{DynamicResource M3.StateHoverSurface}" />
-                  </Trigger>
-                  <Trigger Property="IsPressed" Value="True">
-                    <Setter TargetName="State" Property="Background"
-                            Value="{DynamicResource M3.StatePressedSurface}" />
-                    <Setter TargetName="Bd" Property="CornerRadius" Value="8" />
-                    <Setter TargetName="State" Property="CornerRadius" Value="8" />
-                  </Trigger>
-                </ControlTemplate.Triggers>
-              </ControlTemplate>
-            </Setter.Value>
-          </Setter>
-        </Style>
-
-        <!-- Standard icon button (close), 40dp, 24dp icon -->
-        <Style x:Key="IconButton" TargetType="Button">
-          <Setter Property="Width" Value="40" />
-          <Setter Property="Height" Value="40" />
-          <Setter Property="Cursor" Value="Hand" />
-          <Setter Property="Template">
-            <Setter.Value>
-              <ControlTemplate TargetType="Button">
-                <Border x:Name="Bd" CornerRadius="999" Background="Transparent">
-                  <Grid>
-                    <Border x:Name="State" CornerRadius="999" Background="Transparent" />
-                    <Path x:Name="Icon" Width="20" Height="20" Stretch="Uniform"
-                          HorizontalAlignment="Center" VerticalAlignment="Center"
-                          Stroke="{DynamicResource M3.OnSurfaceVariant}" StrokeThickness="1.6"
-                          Data="M 4,4 L 16,16 M 16,4 L 4,16" />
-                  </Grid>
-                </Border>
-                <ControlTemplate.Triggers>
-                  <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="State" Property="Background"
-                            Value="{DynamicResource M3.StateHoverSurface}" />
-                  </Trigger>
-                  <Trigger Property="IsPressed" Value="True">
-                    <Setter TargetName="State" Property="Background"
-                            Value="{DynamicResource M3.StatePressedSurface}" />
-                  </Trigger>
-                </ControlTemplate.Triggers>
-              </ControlTemplate>
-            </Setter.Value>
-          </Setter>
-        </Style>
-      </Grid.Resources>
-
-      <!-- Heading: dialog heading = headline (emphasized set) -->
+      <!-- Heading: M3 type scale headline small (24/32) via MDIX -->
       <Grid Grid.Row="0" Margin="0,4,0,2">
-        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center">
-          <TextBlock Style="{StaticResource Heading}" Text="DesktopSpark 设置" />
-        </StackPanel>
-        <Button x:Name="CloseButton" Style="{StaticResource IconButton}"
+        <TextBlock HorizontalAlignment="Left" VerticalAlignment="Center"
+                   Style="{StaticResource MaterialDesignHeadline5TextBlock}"
+                   Text="DesktopSpark 设置" />
+        <Button x:Name="CloseButton" Style="{StaticResource MaterialDesignFlatButton}"
                 HorizontalAlignment="Right" VerticalAlignment="Center"
                 WindowChrome.IsHitTestVisibleInChrome="True"
-                Click="CloseButton_Click" ToolTip="关闭" />
+                Click="CloseButton_Click" ToolTip="关闭">
+          <materialDesign:PackIcon Kind="Close" Width="24" Height="24" />
+        </Button>
       </Grid>
 
       <StackPanel Grid.Row="1" Margin="0,0,0,16">
-        <TextBlock x:Name="MonitorText" Style="{StaticResource Support}" />
+        <TextBlock x:Name="MonitorText" FontSize="12" Margin="0,0,0,4"
+                   Foreground="{DynamicResource M3.OnSurfaceVariant}" />
 
-        <!-- Thickness fields, 2x2; 16dp gaps between fields -->
-        <Grid Margin="0,16,0,0">
+        <!-- Thickness fields: M3 outlined text fields (56dp/4dp/16dp inline) with
+             floating hints as the M3 labels; 2x2 with 16dp gaps -->
+        <Grid Margin="0,12,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="16" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <StackPanel Grid.Column="0">
-            <TextBlock Style="{StaticResource FieldLabel}" Text="上边框厚度 px" />
-            <TextBox x:Name="ThicknessTopBox" Style="{StaticResource Field}" />
-          </StackPanel>
-          <StackPanel Grid.Column="2">
-            <TextBlock Style="{StaticResource FieldLabel}" Text="右边框厚度 px" />
-            <TextBox x:Name="ThicknessRightBox" Style="{StaticResource Field}" />
-          </StackPanel>
+          <TextBox x:Name="ThicknessTopBox" Grid.Column="0"
+                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   materialDesign:HintAssist.Hint="上边框厚度 px" />
+          <TextBox x:Name="ThicknessRightBox" Grid.Column="2"
+                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   materialDesign:HintAssist.Hint="右边框厚度 px" />
         </Grid>
         <Grid Margin="0,16,0,0">
           <Grid.ColumnDefinitions>
@@ -330,82 +95,80 @@
             <ColumnDefinition Width="16" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <StackPanel Grid.Column="0">
-            <TextBlock Style="{StaticResource FieldLabel}" Text="下边框厚度 px" />
-            <TextBox x:Name="ThicknessBottomBox" Style="{StaticResource Field}" />
-          </StackPanel>
-          <StackPanel Grid.Column="2">
-            <TextBlock Style="{StaticResource FieldLabel}" Text="左边框厚度 px" />
-            <TextBox x:Name="ThicknessLeftBox" Style="{StaticResource Field}" />
-          </StackPanel>
+          <TextBox x:Name="ThicknessBottomBox" Grid.Column="0"
+                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   materialDesign:HintAssist.Hint="下边框厚度 px" />
+          <TextBox x:Name="ThicknessLeftBox" Grid.Column="2"
+                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   materialDesign:HintAssist.Hint="左边框厚度 px" />
         </Grid>
 
-        <!-- Corner radius -->
-        <StackPanel Margin="0,16,0,0">
-          <TextBlock Style="{StaticResource FieldLabel}" Text="圆角半径 px" />
-          <TextBox x:Name="RadiusBox" Style="{StaticResource Field}" />
-        </StackPanel>
+        <TextBox x:Name="RadiusBox" Margin="0,16,0,0"
+                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 materialDesign:HintAssist.Hint="圆角半径 px" />
 
-        <!-- Color field with trailing 24dp swatch icon (live preview) -->
-        <StackPanel Margin="0,16,0,0">
-          <TextBlock Style="{StaticResource FieldLabel}" Text="边框颜色" />
-          <Grid>
-            <TextBox x:Name="ColorBox" Style="{StaticResource Field}" />
-            <Ellipse x:Name="Swatch" Width="24" Height="24" HorizontalAlignment="Right"
-                     Margin="0,0,16,0" IsHitTestVisible="False"
-                     Stroke="{DynamicResource M3.OutlineVariant}" StrokeThickness="1"
-                     Fill="{DynamicResource M3.Primary}" />
-          </Grid>
-        </StackPanel>
+        <!-- Color field with trailing 24dp swatch (live preview) -->
+        <Grid Margin="0,16,0,0">
+          <TextBox x:Name="ColorBox"
+                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   materialDesign:HintAssist.Hint="边框颜色"
+                   Padding="0,0,48,0" />
+          <Ellipse x:Name="Swatch" Width="24" Height="24" HorizontalAlignment="Right"
+                   Margin="0,0,16,0" IsHitTestVisible="False"
+                   Stroke="{DynamicResource M3.OutlineVariant}" StrokeThickness="1"
+                   Fill="{DynamicResource M3.Primary}" />
+        </Grid>
 
-        <TextBlock Margin="0,10,0,0" Style="{StaticResource Support}"
-                   Text="厚度可设 0；外圆角 = 圆角半径 + 该角相邻两边最大厚度；填充色跟随边框。"
-                   TextWrapping="Wrap" />
+        <TextBlock Margin="0,10,0,0" FontSize="12"
+                   Foreground="{DynamicResource M3.OnSurfaceVariant}"
+                   TextWrapping="Wrap"
+                   Text="厚度可设 0；外圆角 = 圆角半径 + 该角相邻两边最大厚度；填充色跟随边框。" />
       </StackPanel>
 
-      <!-- Opacity: label row with live value, slider below -->
+      <!-- Opacity: label row with live value, M3 slider below -->
       <Grid Grid.Row="2" Margin="0,0,0,4">
-        <TextBlock Style="{StaticResource FieldLabel}" Margin="0" Text="边框不透明度" />
-        <TextBlock x:Name="OpacityValueText" Style="{StaticResource Support}"
-                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+        <TextBlock FontSize="14" FontWeight="Medium" Text="边框不透明度"
+                   Foreground="{DynamicResource M3.OnSurface}" />
+        <TextBlock x:Name="OpacityValueText" FontSize="12" HorizontalAlignment="Right"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource M3.OnSurfaceVariant}" />
       </Grid>
-      <Slider x:Name="OpacitySlider" Grid.Row="3" Style="{StaticResource Slider3}"
+      <Slider x:Name="OpacitySlider" Grid.Row="3"
               Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="False" />
 
-      <!-- Standalone setting -> switch (not checkbox) -->
+      <!-- M3 switch (52x32 track, 16->24dp handle) via MDIX ToggleButton style -->
       <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,8,0,0">
-        <CheckBox x:Name="ClickThroughBox" Style="{StaticResource Switch}"
-                  VerticalAlignment="Center" />
+        <ToggleButton x:Name="ClickThroughBox"
+                      Style="{StaticResource MaterialDesignSwitchToggleButton}"
+                      VerticalAlignment="Center" />
         <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
                    FontWeight="Medium"
                    Foreground="{DynamicResource M3.OnSurface}"
                    Text="点击穿透（鼠标穿过边框）" />
       </StackPanel>
 
-      <!-- Dialog actions: trailing-aligned; lower emphasis (text) left of the filled -->
+      <!-- Dialog actions: M3 filled (raised) + text (flat), trailing-aligned,
+           lower emphasis left of the primary -->
       <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right"
                   Margin="0,20,0,0">
-        <Button x:Name="TextCloseButton" Style="{StaticResource TextButton}"
+        <Button x:Name="TextCloseButton" Style="{StaticResource MaterialDesignFlatButton}"
                 Content="关闭" Margin="0,0,8,0" Click="CloseButton_Click" />
-        <Button x:Name="ApplyButton" Style="{StaticResource FilledButton}"
+        <Button x:Name="ApplyButton" Style="{StaticResource MaterialDesignRaisedButton}"
                 Content="应用" IsDefault="True" Click="ApplyButton_Click" />
       </StackPanel>
 
-      <!-- Snackbar: inverse surface, CornerExtraSmall 4dp, 48dp, elevation level 3 -->
-      <Border x:Name="Snackbar" Grid.Row="0" Grid.RowSpan="8"
-              VerticalAlignment="Bottom" Height="48" CornerRadius="4"
-              Margin="0,0,0,8" Padding="16,0" Opacity="0"
-              IsHitTestVisible="False"
-              Background="{DynamicResource M3.InverseSurface}">
-        <Border.Effect>
-          <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270"
-                            Color="#000000" Opacity="0.3" />
-        </Border.Effect>
+      <!-- M3 snackbar: inverse surface + inverse on-surface (baseline tokens). Rendered here
+           (not MDIX Snackbar): MDIX's SnackbarMessage content never paints inside this window
+           (circular measure + template alignment); ours rises with the spatial spring. -->
+      <Border x:Name="Snackbar" Grid.Row="0" Grid.RowSpan="6"
+              VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+              Margin="0,0,0,8" Padding="16,14" CornerRadius="4"
+              Background="{DynamicResource M3.InverseSurface}" Opacity="0">
         <Border.RenderTransform>
           <TranslateTransform x:Name="SnackbarShift" Y="56" />
         </Border.RenderTransform>
-        <TextBlock x:Name="SnackbarText" VerticalAlignment="Center" FontSize="14"
-                   Foreground="{DynamicResource M3.InverseOnSurface}" />
+        <TextBlock x:Name="SnackbarText" Foreground="{DynamicResource M3.InverseOnSurface}"
+                   FontSize="14" FontWeight="Medium" />
       </Border>
     </Grid>
   </Border>
