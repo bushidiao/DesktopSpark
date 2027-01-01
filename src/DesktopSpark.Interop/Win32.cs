@@ -52,54 +52,6 @@ public static class Win32
 
     public const int MONITOR_DEFAULTTONEAREST = 2;
 
-    /// <summary>DWM blur-behind flags: enable plus a custom blur region.</summary>
-    public const int DWM_BB_ENABLE = 1;
-    public const int DWM_BB_BLURREGION = 2;
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct DWM_BLURBEHIND
-    {
-        [MarshalAs(UnmanagedType.Bool)] public bool fEnable;
-        public int dwFlags;
-        public IntPtr hrRegion;
-        [MarshalAs(UnmanagedType.Bool)] public bool hRgnTransition;
-    }
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmEnableBlurBehindWindow(IntPtr hwnd, ref DWM_BLURBEHIND bb);
-
-    [DllImport("gdi32.dll")]
-    public static extern IntPtr CreateRectRgn(int x1, int y1, int x2, int y2);
-
-    [DllImport("gdi32.dll")]
-    public static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int width, int height);
-
-    [DllImport("gdi32.dll")]
-    public static extern int CombineRgn(IntPtr hrgn, IntPtr hrgn1, IntPtr hrgn2, int mode);
-
-    [DllImport("gdi32.dll")]
-    public static extern bool DeleteObject(IntPtr obj);
-
-    public const int RGN_DIFF = 1;
-
-    /// <summary>
-    /// Composition-time blur behind <paramref name="region"/> (physical pixels): the DWM
-    /// blurs whatever is under the window every frame, no CPU grab and no lag.
-    /// </summary>
-    public static void ApplyBlurBehind(IntPtr hwnd, bool enable, IntPtr region)
-    {
-        var bb = new DWM_BLURBEHIND
-        {
-            fEnable = enable,
-            dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION,
-            hrRegion = enable ? region : IntPtr.Zero,
-            hRgnTransition = false,
-        };
-        DwmEnableBlurBehindWindow(hwnd, ref bb);
-    }
-
-
-
     [StructLayout(LayoutKind.Sequential)]
     public struct MONITORINFOEX
     {
