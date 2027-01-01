@@ -50,7 +50,7 @@ public sealed class OverlayWindow : Window
                 UpdateBackdrop(frame);
             }
             // Live refresh: the band's glass/tint follows desktop changes without Apply.
-            // >=10 Hz; UpdateBackdrop drops ticks while a grab is in flight.
+            // 100 Hz (10ms); UpdateBackdrop drops ticks while a grab is in flight.
             _backdropTimer.Tick += (_, _) =>
             {
                 if (IsVisible && Content is SparkFrame frame)
@@ -62,7 +62,7 @@ public sealed class OverlayWindow : Window
         };
     }
 
-    private readonly DispatcherTimer _backdropTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private readonly DispatcherTimer _backdropTimer = new() { Interval = TimeSpan.FromMilliseconds(10) };
 
     /// <summary>Guards the background grab: ticks are dropped while one is in flight.</summary>
     private bool _backdropBusy;
@@ -127,9 +127,10 @@ public sealed class OverlayWindow : Window
     /// the frosted glass (cover-fit downscale + double box blur) and the sampled average
     /// colour, and rebuilds happen only when its write time changes or ApplySettings marks
     /// the fill dirty. With wallpaper colour OFF the frosted glass samples the LIVE screen
-    /// continuously (the 100ms timer re-grabs it), masking the band's own pixels first so
-    /// the border cannot feed itself back. Rebuilds run on a pool thread; the finished
-    /// brush hops back via the dispatcher.
+    /// continuously (the 10ms timer re-grabs it); the band region and corner slivers are
+    /// refilled from clean pixels first so the border cannot feed its own stale frame
+    /// back into the blur. Rebuilds run on a pool thread; the finished brush hops back
+    /// via the dispatcher.
     /// </summary>
     private void UpdateBackdrop(SparkFrame frame)
     {
@@ -351,6 +352,19 @@ public sealed class OverlayWindow : Window
         int[] px = new int[w * h];
         Marshal.Copy(data.Scan0, px, 0, px.Length);
 
+        // Slivers first: the corner regions outside the outer rounded outline show the
+        // overlay's own previous frame in the grab, and the band extension sources
+        // (first clean row / column of each side) run through those same corner arcs.
+        // Refilling each sliver row from a clean pixel past the arc (clamped to the
+        // band rows/columns) before the band pass leaves no stale self-pixels for the
+        // blur, so colour changes land in one step instead of decaying tick by tick.
+        double cap = Math.Min(w, h) / 2.0 - 1.0;
+        double roTL = Math.Min(_settings.CornerRadius + Math.Max(top, left), cap);
+        double roTR = Math.Min(_settings.CornerRadius + Math.Max(top, right), cap);
+        double roBR = Math.Min(_settings.CornerRadius + Math.Max(bottom, right), cap);
+        double roBL = Math.Min(_settings.CornerRadius + Math.Max(bottom, left), cap);
+        FillCornerSlivers(px, w, h, top, bottom, left, right, roTL, roTR, roBR, roBL);
+
         int topSrc = top;
         int bottomSrc = h - bottom - 1;
         int leftSrc = left;
@@ -378,19 +392,6 @@ public sealed class OverlayWindow : Window
                 px[row + x] = px[row + rightSrc];
             }
         }
-
-        // Slivers last: the corner regions outside the outer rounded outline also show
-        // the overlay's own previous frame in the grab. After the band rows/columns are
-        // edge-extended (clean), each sliver row refills from a clean pixel past the
-        // corner arc (clamped to the extended band rows/columns), so nothing feeds the
-        // blur stale glass and colour changes land in one step instead of decaying
-        // tick by tick.
-        double cap = Math.Min(w, h) / 2.0 - 1.0;
-        double roTL = Math.Min(_settings.CornerRadius + Math.Max(top, left), cap);
-        double roTR = Math.Min(_settings.CornerRadius + Math.Max(top, right), cap);
-        double roBR = Math.Min(_settings.CornerRadius + Math.Max(bottom, right), cap);
-        double roBL = Math.Min(_settings.CornerRadius + Math.Max(bottom, left), cap);
-        FillCornerSlivers(px, w, h, top, bottom, left, right, roTL, roTR, roBR, roBL);
 
         Marshal.Copy(px, 0, data.Scan0, px.Length);
         bmp.UnlockBits(data);
