@@ -105,12 +105,64 @@ public sealed class FrameSettings
         AllowTrailingCommas = true,
     };
 
-    public static string ConfigPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DesktopSpark", ConfigFileName);
+    private static readonly string ActivePathStorePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DesktopSpark", "config-path.txt");
 
-    /// <summary>Loads the AppData config; falls back to a copy next to the executable; writes defaults if neither exists.</summary>
+    private static string? _activeConfigPath;
+
+    /// <summary>The conventional AppData config location used when no custom path was chosen.</summary>
+    public static string DefaultConfigPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DesktopSpark", ConfigFileName);
+
+    /// <summary>
+    /// The config file the app currently reads from and writes back to. Defaults to
+    /// <see cref="DefaultConfigPath"/>; <see cref="SetConfigPath"/> points it at a user-chosen
+    /// location (persisted across restarts via <see cref="ActivePathStorePath"/>).
+    /// </summary>
+    public static string ConfigPath => _activeConfigPath ?? DefaultConfigPath;
+
+    /// <summary>Makes <paramref name="path"/> the active config file and persists the choice.</summary>
+    public static void SetConfigPath(string path)
+    {
+        _activeConfigPath = path;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ActivePathStorePath)!);
+            File.WriteAllText(ActivePathStorePath, path);
+        }
+        catch (IOException)
+        {
+            // persistence is best-effort; the in-memory active path still applies this session
+        }
+    }
+
+    private static string? LoadPersistedActivePath()
+    {
+        try
+        {
+            if (File.Exists(ActivePathStorePath))
+            {
+                string stored = File.ReadAllText(ActivePathStorePath).Trim();
+                if (stored.Length > 0)
+                {
+                    return stored;
+                }
+            }
+        }
+        catch (IOException)
+        {
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Loads the active config (honouring a persisted custom path); falls back to a copy next
+    /// to the executable; writes defaults to the active path if neither exists.
+    /// </summary>
     public static FrameSettings Load()
     {
+        _activeConfigPath = LoadPersistedActivePath();
         foreach (string path in new[] { ConfigPath, Path.Combine(AppContext.BaseDirectory, ConfigFileName) })
         {
             try

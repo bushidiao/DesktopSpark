@@ -64,7 +64,8 @@ public partial class AppSettingsWindow : Window
         BackupLabel.Text = Lang.T("配置备份", "Config backup");
         ImportPathLabel.Text = Lang.T("配置路径", "Config path");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ImportPathBox,
-            Lang.T("配置文件完整路径(留空用浏览)", "Full path to config file (empty = browse)"));
+            Lang.T("配置文件完整路径(留空用浏览;选定即为活动配置,修改会写回该文件)",
+                "Full path to config file (empty = browse; chosen file becomes the active config and is written back on changes)"));
         ExportButton.Content = Lang.T("导出", "Export");
         ImportButton.Content = Lang.T("导入", "Import");
         CloseContentButton.Content = Lang.T("关闭", "Close");
@@ -163,16 +164,18 @@ public partial class AppSettingsWindow : Window
     }
 
     /// <summary>
-    /// Config import: validates the picked file as a DesktopSpark config (root object with
-    /// the new-schema "default" profile or legacy flat knobs), backs the current
-    /// config.json up to config.json.bak (overwritten), copies the file in place, then
-    /// hot-reloads the live settings (every overlay refreshes, the language follows the
-    /// imported file) and notifies the border settings dialog through
-    /// <see cref="ConfigImported"/>.
+    /// Config import from a freely chosen location: validates the file as a DesktopSpark config
+    /// (root object with the new-schema "default" profile or legacy flat knobs) — creating an
+    /// empty default config at the location first when no file exists there — then makes that
+    /// file the <b>active</b> config (<see cref="FrameSettings.SetConfigPath"/>): it is read now
+    /// and written back to on every future change, and the choice persists across restarts. The
+    /// previously active config is backed up to &lt;path&gt;.bak before switching. Live settings
+    /// are hot-reloaded (every overlay refreshes, the language follows the imported file) and the
+    /// border settings dialog is notified through <see cref="ConfigImported"/>.
     /// </summary>
     private void ImportButton_Click(object sender, RoutedEventArgs e)
     {
-        string configPath = FrameSettings.ConfigPath;
+        string previousActive = FrameSettings.ConfigPath;
         string sourcePath;
 
         // Free location: a typed/pasted full path wins; only fall back to the browse dialog
@@ -180,13 +183,24 @@ public partial class AppSettingsWindow : Window
         string typed = ImportPathBox.Text.Trim().Trim('"');
         if (typed.Length > 0)
         {
-            if (!File.Exists(typed))
-            {
-                BackupStatusText.Text = string.Format(
-                    Lang.T("导入失败: 找不到文件 {0}", "Import failed: file not found {0}"), typed);
-                return;
-            }
             sourcePath = typed;
+
+            // No config file at the chosen location: create an empty (default) config there
+            // so the location becomes usable immediately.
+            if (!File.Exists(sourcePath))
+            {
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(sourcePath)!);
+                    new FrameSettings().Save(sourcePath);
+                }
+                catch (Exception ex)
+                {
+                    BackupStatusText.Text = string.Format(
+                        Lang.T("创建空配置失败: {0}", "Failed to create empty config: {0}"), ex.Message);
+                    return;
+                }
+            }
         }
         else
         {
@@ -216,7 +230,7 @@ public partial class AppSettingsWindow : Window
         }
 
         bool sameFile = string.Equals(
-            Path.GetFullPath(sourcePath), Path.GetFullPath(configPath),
+            Path.GetFullPath(sourcePath), Path.GetFullPath(previousActive),
             StringComparison.OrdinalIgnoreCase);
 
         try
@@ -234,22 +248,22 @@ public partial class AppSettingsWindow : Window
                 return;
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-            if (File.Exists(configPath))
+            // Back up whatever was the active config before switching to the chosen file.
+            if (!sameFile && File.Exists(previousActive))
             {
-                File.Copy(configPath, configPath + ".bak", overwrite: true);
+                Directory.CreateDirectory(Path.GetDirectoryName(previousActive)!);
+                File.Copy(previousActive, previousActive + ".bak", overwrite: true);
             }
 
-            if (!sameFile)
-            {
-                File.Copy(sourcePath, configPath, overwrite: true);
-            }
-
+            // The chosen file becomes the active config: read from it now, and write back to it
+            // on every future change (Apply / language switch); the choice persists across restarts.
+            FrameSettings.SetConfigPath(sourcePath);
             FrameSettings loaded = FrameSettings.Load();
             OverlayManager.ApplySettings(loaded);
             Lang.Set(loaded.Language);
+            ConfigPathText.Text = FrameSettings.ConfigPath;
             ConfigImported?.Invoke();
-            BackupStatusText.Text = Lang.T("已导入,配置已生效", "Imported, config applied");
+            BackupStatusText.Text = Lang.T("已导入并设为活动配置", "Imported and set as active config");
         }
         catch (Exception ex)
         {
