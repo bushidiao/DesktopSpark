@@ -7,7 +7,7 @@
     <AssemblyName>DesktopSpark.App</AssemblyName>
     <RootNamespace>DesktopSpark.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DesktopSpark.Interop\DesktopSpark.Interop.csproj" />
