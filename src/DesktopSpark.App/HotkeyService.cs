@@ -21,7 +21,12 @@ public sealed class HotkeyService : IDisposable
     [DllImport("user32.dll")]
     private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
-    private readonly HwndSource _source = new(new HwndSourceParameters("DesktopSparkHotkeys"));
+    private readonly HwndSource _source = new(new HwndSourceParameters("DesktopSparkHotkeys")
+    {
+        WindowStyle = 0, // borderless, sizeless: a pure message-window hotkey sink
+        Width = 0,
+        Height = 0,
+    });
 
     public event Action? ToggleRequested;
 

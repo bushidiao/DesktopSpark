@@ -128,7 +128,7 @@ public static class Win32
 
     public static uint GetMonitorDpi(IntPtr hmon)
     {
-        if (GetDpiForMonitor(hmon, 2 /* MDT_EFFECTIVE_DPI */, out uint dpiX, out uint dpiY) != 0)
+        if (GetDpiForMonitor(hmon, 0 /* MDT_EFFECTIVE_DPI */, out uint dpiX, out uint dpiY) != 0)
         {
             return 96;
         }
