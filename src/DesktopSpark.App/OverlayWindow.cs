@@ -379,8 +379,83 @@ public sealed class OverlayWindow : Window
             }
         }
 
+        // Slivers last: the corner regions outside the outer rounded outline also show
+        // the overlay's own previous frame in the grab. After the band rows/columns are
+        // edge-extended (clean), each sliver row refills from a clean pixel past the
+        // corner arc (clamped to the extended band rows/columns), so nothing feeds the
+        // blur stale glass and colour changes land in one step instead of decaying
+        // tick by tick.
+        double cap = Math.Min(w, h) / 2.0 - 1.0;
+        double roTL = Math.Min(_settings.CornerRadius + Math.Max(top, left), cap);
+        double roTR = Math.Min(_settings.CornerRadius + Math.Max(top, right), cap);
+        double roBR = Math.Min(_settings.CornerRadius + Math.Max(bottom, right), cap);
+        double roBL = Math.Min(_settings.CornerRadius + Math.Max(bottom, left), cap);
+        FillCornerSlivers(px, w, h, top, bottom, left, right, roTL, roTR, roBR, roBL);
+
         Marshal.Copy(px, 0, data.Scan0, px.Length);
         bmp.UnlockBits(data);
+    }
+
+    /// <summary>
+    /// Refills the four corner slivers (outside the outer rounded outline, radii
+    /// roTL/roTR/roBR/roBL in pixels) from clean pixels: rows inside the band use the
+    /// extended band rows (top / h-bottom-1), columns use the arc-crossing pixel
+    /// clamped to the extended band columns (left / w-right-1).
+    /// </summary>
+    private static void FillCornerSlivers(int[] px, int w, int h,
+        int top, int bottom, int left, int right,
+        double roTL, double roTR, double roBR, double roBL)
+    {
+        void FillRow(int y, int cross, bool fromLeft, int srcRow)
+        {
+            int row = y * w;
+            cross = Math.Clamp(cross, 0, w - 1);
+            int srcX = fromLeft ? Math.Max(cross, left) : Math.Min(cross, w - 1 - right);
+            int fill = px[srcRow * w + srcX];
+            if (fromLeft)
+            {
+                for (int x = 0; x < cross && x < w; x++)
+                {
+                    px[row + x] = fill;
+                }
+            }
+            else
+            {
+                for (int x = cross; x < w; x++)
+                {
+                    px[row + x] = fill;
+                }
+            }
+        }
+
+        for (int y = 0; y < (int)Math.Ceiling(Math.Max(roTL, roTR)); y++)
+        {
+            int srcRow = Math.Min(y, top);
+            if (y < roTL)
+            {
+                double dy = roTL - y;
+                FillRow(y, (int)Math.Ceiling(roTL - Math.Sqrt(Math.Max(0.0, roTL * roTL - dy * dy))), true, srcRow);
+            }
+            if (y < roTR)
+            {
+                double dy = roTR - y;
+                FillRow(y, (int)Math.Floor(w - roTR + Math.Sqrt(Math.Max(0.0, roTR * roTR - dy * dy))), false, srcRow);
+            }
+        }
+        for (int y = (int)Math.Floor(h - Math.Max(roBL, roBR)); y < h; y++)
+        {
+            int srcRow = Math.Max(y, h - bottom - 1);
+            if (y >= h - roBL)
+            {
+                double dy = y - (h - roBL);
+                FillRow(y, (int)Math.Ceiling(roBL - Math.Sqrt(Math.Max(0.0, roBL * roBL - dy * dy))), true, srcRow);
+            }
+            if (y >= h - roBR)
+            {
+                double dy = y - (h - roBR);
+                FillRow(y, (int)Math.Floor(w - roBR + Math.Sqrt(Math.Max(0.0, roBR * roBR - dy * dy))), false, srcRow);
+            }
+        }
     }
 
     private static int[] GetPixels(System.Drawing.Bitmap bmp)
