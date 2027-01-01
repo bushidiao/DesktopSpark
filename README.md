@@ -4,9 +4,9 @@ Windows 屏幕外围装饰框叠层（P0 原型，见 [PLAN.md](PLAN.md)）。
 
 - 每显示器一个透明置顶叠层窗口（`WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_TOPMOST`，点击穿透），沿四边绘制黑色圆角窄边框。
 - PerMonitorV2 DPI 感知，响应 `WM_DPICHANGED` / `WM_DISPLAYCHANGE`。
-- 配置：`%AppData%\DesktopSpark\config.json`（厚度/圆角为物理像素；边框与内部填充的颜色/不透明度）；首次运行写入默认值，样例见 `config.sample.json`。
+- 配置：`%AppData%\DesktopSpark\config.json`（厚度/圆角为物理像素；边框与外部填充的颜色/不透明度）；首次运行写入默认值，样例见 `config.sample.json`。
 - 热键 `Ctrl+Alt+V` 显隐边框、`Ctrl+Alt+F` 打开设置 GUI；托盘图标退出。
-- 设置 GUI：厚度/圆角/颜色/不透明度/内部填充/点击穿透，改后点「应用」即时生效。
+- 设置 GUI：厚度/圆角/颜色/不透明度/外部填充/点击穿透，改后点「应用」即时生效。
 
 ## 构建与运行
 

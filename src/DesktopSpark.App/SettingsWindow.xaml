@@ -52,7 +52,7 @@
     <Slider x:Name="OpacitySlider" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="1"
             TickFrequency="0.05" IsSnapToTickEnabled="False" />
 
-    <TextBlock Grid.Row="4" Text="内部填充颜色" />
+    <TextBlock Grid.Row="4" Text="外部填充颜色" />
     <TextBox x:Name="FillBox" Grid.Row="4" Grid.Column="1" />
 
     <TextBlock Grid.Row="5" Text="填充不透明度" />

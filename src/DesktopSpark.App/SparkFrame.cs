@@ -91,9 +91,12 @@ public sealed class SparkFrame : FrameworkElement
 
         drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
 
-        // Fill the screen area inside the band (same rounded inner outline).
-        var fill = new RectangleGeometry(inner, innerRadius, innerRadius);
-        drawingContext.DrawGeometry(ResolveFillBrush(), null, fill);
+        // Fill the screen area OUTSIDE the outer rounded outline (the corner slivers
+        // where the wallpaper would otherwise peek through), so nothing shows behind.
+        var outside = new GeometryGroup { FillRule = FillRule.EvenOdd };
+        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), 0, 0));
+        outside.Children.Add(new RectangleGeometry(new Rect(0, 0, w, h), radius, radius));
+        drawingContext.DrawGeometry(ResolveFillBrush(), null, outside);
     }
 
     private System.Windows.Media.Brush? _brush;

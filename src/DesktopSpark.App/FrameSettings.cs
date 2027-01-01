@@ -21,7 +21,7 @@ public sealed class FrameSettings
     /// <summary>Border opacity, 0..1.</summary>
     [JsonPropertyName("opacity")] public double Opacity { get; set; } = 1.0;
 
-    /// <summary>Fill colour of the screen area inside the border band, #RRGGBB or #AARRGGBB.</summary>
+    /// <summary>Fill colour of the screen area outside the border band (corner slivers), #RRGGBB or #AARRGGBB.</summary>
     public string Fill { get; set; } = "#000000";
 
     /// <summary>Fill opacity, 0..1 (0 = transparent, wallpaper shows through).</summary>
