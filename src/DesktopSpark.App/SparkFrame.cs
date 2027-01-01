@@ -47,6 +47,14 @@ public sealed class SparkFrame : FrameworkElement
         nameof(FrostedBackdrop), typeof(System.Windows.Media.Brush), typeof(SparkFrame),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>
+    /// True when DWM blur-behind paints the band: the WPF side then draws nothing, so the
+    /// compositor's blur of the desktop shows through the transparent band and slivers.
+    /// </summary>
+    public static readonly DependencyProperty ApiBlurProperty = DependencyProperty.Register(
+        nameof(ApiBlur), typeof(bool), typeof(SparkFrame),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public double TopThickness
     {
         get => (double)GetValue(TopThicknessProperty);
@@ -95,12 +103,25 @@ public sealed class SparkFrame : FrameworkElement
         set => SetValue(FrostedBackdropProperty, value);
     }
 
+    public bool ApiBlur
+    {
+        get => (bool)GetValue(ApiBlurProperty);
+        set => SetValue(ApiBlurProperty, value);
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         double w = ActualWidth;
         double h = ActualHeight;
         if (w <= 0 || h <= 0)
         {
+            return;
+        }
+
+        if (ApiBlur)
+        {
+            // Frosted glass = DWM blur-behind over the band + corner slivers: draw nothing
+            // so the compositor's blur of the desktop shows through the transparent band.
             return;
         }
 
