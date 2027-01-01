@@ -89,6 +89,25 @@
                      Foreground="{DynamicResource M3.OnSurfaceVariant}"
                      TextTrimming="CharacterEllipsis" MaxWidth="240" />
         </StackPanel>
+
+        <!-- Update check against the rolling nightly release: status line + check button;
+             install = download the asset zip, replace the install dir from a detached
+             updater script (running exe is locked), relaunch (UpdateService). -->
+        <Grid Margin="0,16,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="UpdateLabel" VerticalAlignment="Center" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="更新" />
+          <TextBlock x:Name="UpdateStatusText" Grid.Column="1" Margin="8,0,8,0"
+                     VerticalAlignment="Center" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}"
+                     TextTrimming="CharacterEllipsis" />
+          <Button x:Name="CheckUpdateButton" Grid.Column="2" Style="{StaticResource M3EPillFlat}"
+                  Content="检查更新" Click="CheckUpdateButton_Click" />
+        </Grid>
       </StackPanel>
 
       <!-- Single trailing action: close (language applies immediately, no apply needed) -->

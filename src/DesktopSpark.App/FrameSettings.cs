@@ -39,7 +39,7 @@ public sealed class FrameSettings
     public bool ClickThrough { get; set; } = true;
 
     /// <summary>Uniform thickness mode: one value drives every side (per-side overrides cleared).</summary>
-    public bool UniformThickness { get; set; }
+    public bool UniformThickness { get; set; } = true;
 
     /// <summary>Border colour follows the sampled average colour of the desktop backdrop.</summary>
     public bool WallpaperColor { get; set; }
@@ -47,8 +47,8 @@ public sealed class FrameSettings
     /// <summary>Draw a frame on every monitor.</summary>
     public bool AllMonitors { get; set; } = true;
 
-    /// <summary>UI language: "zh" (default) or "en", switched in the app-settings dialog.</summary>
-    public string Language { get; set; } = "zh";
+    /// <summary>UI language: "en" (default) or "zh", switched in the app-settings dialog.</summary>
+    public string Language { get; set; } = "en";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

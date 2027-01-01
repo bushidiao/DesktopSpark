@@ -25,6 +25,12 @@ public partial class App : System.Windows.Application
         Lang.Set(settings.Language);
         OverlayManager.ShowAll(settings);
 
+        // Start-with-Windows: HKCU Run value pointing at this exe, re-registered on every
+        // start so the path stays correct after moves/updates.
+        Microsoft.Win32.Registry.CurrentUser
+            .CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")
+            ?.SetValue("DesktopSpark", $"\"{Environment.ProcessPath}\"");
+
         _hotkeys = new HotkeyService();
         _hotkeys.ToggleRequested += OverlayManager.ToggleVisibility;
         _hotkeys.SettingsRequested += ShowSettings;

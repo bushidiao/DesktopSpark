@@ -9,6 +9,7 @@
   "opacity": 1.0,
   "clickThrough": true,
   "allMonitors": true,
-  "uniformThickness": false,
-  "wallpaperColor": false
+  "uniformThickness": true,
+  "wallpaperColor": false,
+  "language": "en"
 }

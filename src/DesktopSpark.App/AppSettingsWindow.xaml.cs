@@ -51,7 +51,50 @@ public partial class AppSettingsWindow : Window
         LangLabel.Text = Lang.T("语言", "Language");
         VersionLabel.Text = Lang.T("版本", "Version");
         ConfigLabel.Text = Lang.T("配置文件", "Config file");
+        UpdateLabel.Text = Lang.T("更新", "Update");
+        CheckUpdateButton.Content = Lang.T("检查更新", "Check for updates");
         CloseContentButton.Content = Lang.T("关闭", "Close");
+    }
+
+    /// <summary>
+    /// Nightly update check: compare the rolling `nightly` release publish time with the
+    /// on-disk exe write time; when newer, download + extract the matching asset zip and
+    /// hand off to the detached replace-and-relaunch script (the running exe is locked).
+    /// </summary>
+    private async void CheckUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        CheckUpdateButton.IsEnabled = false;
+        UpdateStatusText.Text = Lang.T("检查中…", "Checking…");
+        try
+        {
+            UpdateService.ReleaseInfo? info = await UpdateService.CheckAsync();
+            if (info is null)
+            {
+                UpdateStatusText.Text = Lang.T("未找到 nightly release", "No nightly release found");
+            }
+            else if (info.IsNewer)
+            {
+                UpdateStatusText.Text = string.Format(
+                    Lang.T("下载 {0}…", "Downloading {0}…"), info.AssetName);
+                await UpdateService.InstallAsync(info);
+                UpdateStatusText.Text = Lang.T("安装中,即将重启…", "Installing, restarting…");
+            }
+            else
+            {
+                UpdateStatusText.Text = string.Format(
+                    Lang.T("已是最新(nightly {0:yyyy-MM-dd})", "Up to date (nightly {0:yyyy-MM-dd})"),
+                    info.PublishedUtc.ToLocalTime());
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = string.Format(
+                Lang.T("检查失败: {0}", "Check failed: {0}"), ex.Message);
+        }
+        finally
+        {
+            CheckUpdateButton.IsEnabled = true;
+        }
     }
 
     /// <summary>Title-bar drag: any press on the heading row moves the window.</summary>

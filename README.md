@@ -1,46 +1,75 @@
 ﻿# DesktopSpark
 
-Windows 屏幕外围装饰框叠层。每个显示器四边绘制一圈可配置的圆角边框,置于一切窗口与任务栏之上;透明整窗点击穿透,不挡内容、不抢焦点。完整规划见 [PLAN.md](PLAN.md)。
+A transparent topmost decoration frame around your Windows desktop. Each monitor gets a
+configurable rounded narrow border drawn over every window and the taskbar; the whole
+window is click-through, so it never blocks content or steals focus. Full plan in
+[PLAN.md](PLAN.md).
 
-## 功能
+## Features
 
-- **透明置顶叠层**:每显示器一个无框窗口(`WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_TOPMOST`),整窗点击穿透,沿四边绘制圆角窄边框,盖住任务栏角落。
-- **边框样式**:每边厚度独立可调(物理像素,可设 0)、内孔圆角半径、边框颜色(`#RRGGBB`/`#AARRGGBB`)与不透明度;角部外部填充无单独设置,跟随边框颜色。
-- **圆角规则**:内孔圆角 = 配置圆角半径;外圆角自动 = 圆角半径 + 该角相邻两边最大厚度(厚边框保圆角,半径随厚度向内移动)。
-- **壁纸取色**:边框颜色跟随壁纸均色(cover-fit 缩放到屏幕尺寸 + 8px 步长采样平均),壁纸变化自动重采样,无需 Apply。
-- **DPI 自适应**:PerMonitorV2 感知,响应 `WM_DPICHANGED`(即时缩放)与 `WM_DISPLAYCHANGE`(重建叠层)。
-- **设置 GUI**(M3 Expressive,Material Design in XAML):四边厚度/统一厚度开关、圆角半径、颜色(实时色板)、不透明度、点击穿透、壁纸取色开关,「应用」即时生效;主题色(主色/次色/容器色)由壁纸取色动态派生,跟随桌面;GitHub 仓库图标按钮。
-- **热键**:`Ctrl+Alt+V` 显隐边框、`Ctrl+Alt+F` 打开设置;托盘图标退出。
+- **Transparent topmost overlay**: one borderless window per monitor
+  (`WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_TOPMOST`), fully click-through, drawing a
+  rounded narrow frame along the four screen edges and covering the taskbar corners.
+- **Border style**: per-side thickness (physical pixels, 0 allowed), inner-hole corner
+  radius, border colour (`#RRGGBB`/`#AARRGGBB`) and opacity; the outer corner fill
+  follows the border colour.
+- **Rounding rule**: inner hole = configured corner radius; outer radius auto-grows to
+  radius + max adjacent side thickness (thick borders keep the round corners).
+- **Wallpaper sampling**: border colour follows the sampled average colour of the desktop
+  wallpaper (cover-fit scale + 8px-step average); resampled on wallpaper change without
+  pressing Apply.
+- **DPI aware**: PerMonitorV2, reacts to `WM_DPICHANGED` (instant rescale) and
+  `WM_DISPLAYCHANGE` (overlay rebuild).
+- **Settings GUI** (M3 Expressive, Material Design in XAML): per-side thickness /
+  uniform-thickness switch (default on), corner radius, colour (live swatch), opacity,
+  click-through, wallpaper-sampling switch; Apply takes effect immediately. The theme
+  (primary/secondary/container roles) is derived from the sampled wallpaper colour and
+  follows the desktop; GitHub repo icon button.
+- **App settings dialog** (gear button): UI language switch (English default, 中文
+  supported, persisted to config), version, config path, and **update check** against the
+  rolling nightly release — downloads the matching asset zip and replaces the install
+  dir from a detached script, then relaunches.
+- **Hotkeys**: `Ctrl+Alt+V` toggle the frame, `Ctrl+Alt+F` open settings; tray icon to
+  exit.
+- **Start with Windows**: an HKCU `Run` value pointing at the exe is registered on every
+  start.
 
-## 配置
+## Configuration
 
-`%AppData%\DesktopSpark\config.json`(首次运行写入默认值;样例见 `config.sample.json`):
+`%AppData%\DesktopSpark\config.json` (defaults written on first run; sample in
+`config.sample.json`):
 
-| 键 | 含义 |
+| Key | Meaning |
 |---|---|
-| `thickness` | 边框厚度(物理像素,四边默认值) |
-| `thicknessTop/Right/Bottom/Left` | 按边覆盖厚度 |
-| `cornerRadius` | 内孔圆角半径(物理像素) |
-| `color` | 边框颜色 `#RRGGBB` / `#AARRGGBB` |
-| `opacity` | 边框不透明度 0..1 |
-| `clickThrough` | 点击穿透 |
-| `allMonitors` | 每显示器绘制边框 |
-| `uniformThickness` | 统一厚度模式(单值驱动四边) |
-| `wallpaperColor` | 边框颜色跟随壁纸均色 |
+| `thickness` | border thickness (physical pixels, default for sides without override) |
+| `thicknessTop/Right/Bottom/Left` | per-side thickness overrides |
+| `cornerRadius` | inner-hole corner radius (physical pixels) |
+| `color` | border colour `#RRGGBB` / `#AARRGGBB` |
+| `opacity` | border opacity 0..1 |
+| `clickThrough` | click-through |
+| `allMonitors` | draw the frame on every monitor |
+| `uniformThickness` | uniform thickness mode (one value drives all sides, default on) |
+| `wallpaperColor` | border colour follows the sampled wallpaper average |
+| `language` | UI language, `en` (default) or `zh` |
 
-## 构建与运行
+## Build & run
 
 ```
 dotnet build src/DesktopSpark.App
 dotnet run --project src/DesktopSpark.App
 ```
 
-输出:`src/DesktopSpark.App/bin/Release/net10.0-windows/DesktopSpark.App.exe`(需 .NET 10 Desktop Runtime;`DesktopSpark.Interop` 为内部项目引用)。
+Output: `src/DesktopSpark.App/bin/Release/net10.0-windows/DesktopSpark.App.exe` (needs
+the .NET 10 Desktop Runtime; `DesktopSpark.Interop` is an internal project reference).
 
 ## Nightly
 
-`.github/workflows/nightly.yml` 每晚 00:00(UTC+8)自动编译 win-x64,滚动更新 GitHub Release `nightly`(prerelease),双产物:self-contained(~70 MB zip,免运行时)+ framework-dependent(~0.1 MB,需 .NET 10 Desktop Runtime);也可 Actions 页手动 Run workflow。
+`.github/workflows/nightly.yml` builds win-x64 every night at 00:00 (UTC+8) and rolls the
+GitHub Release `nightly` (prerelease) with two artifacts: self-contained (~70 MB zip, no
+runtime required) and framework-dependent (~0.1 MB, needs the .NET 10 Desktop Runtime);
+also runnable manually from the Actions tab. The app-settings update check compares this
+release's publish time with the local exe write time.
 
-## 版本
+## Version
 
-当前 **v0.1.0**(初版发布)。
+Current **v0.1.0** (initial release).
