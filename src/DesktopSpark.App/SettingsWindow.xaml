@@ -70,6 +70,15 @@
           </Trigger>
         </Style.Triggers>
       </Style>
+
+      <!-- Outlined text fields with enlarged hint labels: the floating label renders at the
+           full field font size (FloatingScale 1 instead of the MDIX shrink factor) so the
+           per-field hints read like M3 labels rather than captions. -->
+      <Style x:Key="M3EOutlinedTextBox" TargetType="TextBox"
+             BasedOn="{StaticResource MaterialDesignOutlinedTextBox}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="materialDesign:HintAssist.FloatingScale" Value="1" />
+      </Style>
     </ResourceDictionary>
   </Window.Resources>
 
@@ -128,11 +137,11 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBox x:Name="ThicknessTopBox" Grid.Column="0"
-                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   Style="{StaticResource M3EOutlinedTextBox}"
                    materialDesign:HintAssist.Hint="上边框厚度 px"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
           <TextBox x:Name="ThicknessRightBox" Grid.Column="2"
-                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   Style="{StaticResource M3EOutlinedTextBox}"
                    materialDesign:HintAssist.Hint="右边框厚度 px"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
         </Grid>
@@ -143,29 +152,29 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBox x:Name="ThicknessBottomBox" Grid.Column="0"
-                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   Style="{StaticResource M3EOutlinedTextBox}"
                    materialDesign:HintAssist.Hint="下边框厚度 px"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
           <TextBox x:Name="ThicknessLeftBox" Grid.Column="2"
-                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   Style="{StaticResource M3EOutlinedTextBox}"
                    materialDesign:HintAssist.Hint="左边框厚度 px"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
         </Grid>
 
         <TextBox x:Name="UniformThicknessValueBox" Margin="0,12,0,0" Visibility="Collapsed"
-                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 Style="{StaticResource M3EOutlinedTextBox}"
                  materialDesign:HintAssist.Hint="边框厚度 px"
                  materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
         <TextBox x:Name="RadiusBox" Margin="0,16,0,0"
-                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 Style="{StaticResource M3EOutlinedTextBox}"
                  materialDesign:HintAssist.Hint="圆角半径 px"
                  materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
         <!-- Color field with trailing 24dp swatch (live preview) -->
         <Grid Margin="0,16,0,0">
           <TextBox x:Name="ColorBox"
-                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                   Style="{StaticResource M3EOutlinedTextBox}"
                    materialDesign:HintAssist.Hint="边框颜色"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}"
                    Padding="16,16,48,16" />
@@ -175,10 +184,6 @@
                    Fill="{DynamicResource M3.Primary}" />
         </Grid>
 
-        <TextBlock Margin="0,10,0,0" FontSize="12"
-                   Foreground="{DynamicResource M3.OnSurfaceVariant}"
-                   TextWrapping="Wrap"
-                   Text="厚度可设 0；外圆角 = 圆角半径 + 该角相邻两边最大厚度；填充色跟随边框。" />
       </StackPanel>
 
       <!-- Opacity: label row with live value, M3 slider below -->
