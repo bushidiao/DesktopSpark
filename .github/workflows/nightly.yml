@@ -1,0 +1,55 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '0 16 * * *' # 00:00 Beijing time (UTC+8), every night
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish (self-contained win-x64)
+        run: dotnet publish src/DesktopSpark.App/DesktopSpark.App.csproj -c Release -r win-x64 --self-contained true -o publish
+
+      - name: Zip artifact
+        shell: pwsh
+        run: |
+          $date = Get-Date -Format 'yyyyMMdd'
+          Compress-Archive -Path publish\* -DestinationPath "DesktopSpark-nightly-$date.zip"
+          "ASSET=DesktopSpark-nightly-$date.zip" >> $env:GITHUB_ENV
+          "NIGHTLY_DATE=$date" >> $env:GITHUB_ENV
+
+      - name: Delete previous nightly release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete nightly --cleanup-tag --yes
+
+      - name: Create nightly release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          Nightly build from main @ ${{ github.sha }} ($env:NIGHTLY_DATE).
+
+          Asset: $env:ASSET - self-contained win-x64, no .NET runtime required.
+          Config: %AppData%\DesktopSpark\config.json (see config.sample.json).
+          "@
+          gh release create nightly $env:ASSET --prerelease --title "Nightly $env:NIGHTLY_DATE" --notes $notes
