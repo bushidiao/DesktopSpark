@@ -86,12 +86,24 @@ public partial class SettingsWindow : Window
             ? TowardColor(c, System.Windows.Media.Colors.Black, 0.85)
             : TowardColor(c, System.Windows.Media.Colors.White, 0.88);
 
+        // Material You: the surface ladder carries a low-chroma tint of the sampled
+        // primary hue (same hue, low saturation, dark-theme lightness ladder); on-surface
+        // roles stay baseline so text contrast is preserved.
+        var (seedH, _, _) = ToHsl(c);
+        System.Windows.Media.Color SurfaceTone(double lightness, double saturation)
+            => FromHsl(seedH, saturation, lightness);
+
         _themeOverrides ??= new ResourceDictionary();
         _themeOverrides.Clear();
         _themeOverrides["M3.Primary"] = new SolidColorBrush(c);
         _themeOverrides["M3.OnPrimary"] = new SolidColorBrush(onPrimary);
         _themeOverrides["M3.PrimaryContainer"] = new SolidColorBrush(container);
         _themeOverrides["M3.OnPrimaryContainer"] = new SolidColorBrush(onContainer);
+        _themeOverrides["M3.Surface"] = new SolidColorBrush(SurfaceTone(light ? 0.98 : 0.11, light ? 0.14 : 0.10));
+        _themeOverrides["M3.SC.Low"] = new SolidColorBrush(SurfaceTone(light ? 0.96 : 0.13, light ? 0.14 : 0.10));
+        _themeOverrides["M3.SC.Container"] = new SolidColorBrush(SurfaceTone(light ? 0.94 : 0.15, light ? 0.15 : 0.11));
+        _themeOverrides["M3.SC.High"] = new SolidColorBrush(SurfaceTone(light ? 0.92 : 0.18, light ? 0.15 : 0.12));
+        _themeOverrides["M3.SC.Highest"] = new SolidColorBrush(SurfaceTone(light ? 0.90 : 0.22, light ? 0.16 : 0.12));
         Resources.MergedDictionaries.Add(_themeOverrides);
     }
 
