@@ -77,6 +77,7 @@ public partial class SettingsWindow : Window
         UniformThicknessValueBox.Text = s.Thickness.ToString(CultureInfo.InvariantCulture);
         UpdateThicknessMode();
         FrostedGlassBox.IsChecked = s.FrostedGlass;
+        WallpaperColorBox.IsChecked = s.WallpaperColor;
     }
 
     /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>
@@ -144,6 +145,7 @@ public partial class SettingsWindow : Window
         }
 
         s.FrostedGlass = FrostedGlassBox.IsChecked == true;
+        s.WallpaperColor = WallpaperColorBox.IsChecked == true;
         s.CornerRadius = int.TryParse(RadiusBox.Text, out int r) ? Math.Max(0, r) : s.CornerRadius;
         if (!string.IsNullOrWhiteSpace(ColorBox.Text))
         {

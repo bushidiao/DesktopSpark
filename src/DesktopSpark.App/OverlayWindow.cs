@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using DesktopSpark.Interop;
 
 namespace DesktopSpark.App;
@@ -46,8 +47,19 @@ public sealed class OverlayWindow : Window
             {
                 UpdateBackdrop(frame);
             }
+            // Live refresh: the band's glass/tint follows desktop changes without Apply.
+            _backdropTimer.Tick += (_, _) =>
+            {
+                if (IsVisible && Content is SparkFrame frame)
+                {
+                    UpdateBackdrop(frame);
+                }
+            };
+            _backdropTimer.Start();
         };
     }
+
+    private readonly DispatcherTimer _backdropTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     public MonitorDescriptor Monitor { get; }
 
@@ -98,22 +110,18 @@ public sealed class OverlayWindow : Window
     }
 
     /// <summary>
-    /// Frosted-glass backdrop: grab the desktop behind this monitor (hidden so the band does not
-    /// bleed into its own glass), box-blur it twice, rescale to DIP space and hand the result to
-    /// <see cref="SparkFrame"/> as an image fill. Null when frosted glass is off.
+    /// Frosted-glass backdrop: grab the desktop behind this monitor, box-blur it twice,
+    /// rescale to DIP space and hand the result to <see cref="SparkFrame"/> as an image fill.
+    /// The strided average colour of the same grab feeds <see cref="SparkFrame.Color"/> when
+    /// wallpaper-colour mode is on. Re-run on a timer so the band follows the desktop.
     /// </summary>
     private void UpdateBackdrop(SparkFrame frame)
     {
-        if (!_settings.FrostedGlass)
+        if (!_settings.FrostedGlass && !_settings.WallpaperColor)
         {
             frame.FrostedBackdrop = null;
+            frame.Color = _settings.Color;
             return;
-        }
-
-        bool wasVisible = IsVisible;
-        if (wasVisible)
-        {
-            Hide();
         }
 
         try
@@ -126,37 +134,115 @@ public sealed class OverlayWindow : Window
                 g.CopyFromScreen((int)_bounds.Left, (int)_bounds.Top, 0, 0, new System.Drawing.Size(pw, ph));
             }
 
-            BlurInPlace(src, 4);
-            BlurInPlace(src, 4);
+            string average = AverageColor(src);
+            frame.Color = _settings.WallpaperColor ? average : _settings.Color;
 
-            double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
-            int tw = Math.Max(1, (int)Math.Round(pw / scale));
-            int th = Math.Max(1, (int)Math.Round(ph / scale));
-            using System.Drawing.Bitmap dip = new(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(dip))
+            if (_settings.FrostedGlass)
             {
-                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                g.DrawImage(src, new System.Drawing.Rectangle(0, 0, tw, th));
-            }
+                // The grab includes the band we draw on top of the desktop: replace those
+                // pixels with the average colour so the glass never samples its own border.
+                PaintBandWithAverage(src, average);
+                BlurInPlace(src, 4);
+                BlurInPlace(src, 4);
 
-            var wb = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
-            int[] pixels = GetPixels(dip);
-            wb.WritePixels(new Int32Rect(0, 0, tw, th), pixels, tw * 4, 0);
-            var brush = new ImageBrush(wb) { Stretch = Stretch.None };
-            brush.Freeze();
-            frame.FrostedBackdrop = brush;
+                double scale = Win32.GetMonitorDpi(_monitor) / 96.0;
+                int tw = Math.Max(1, (int)Math.Round(pw / scale));
+                int th = Math.Max(1, (int)Math.Round(ph / scale));
+                using System.Drawing.Bitmap dip = new(tw, th, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(dip))
+                {
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(src, new System.Drawing.Rectangle(0, 0, tw, th));
+                }
+
+                var wb = new WriteableBitmap(tw, th, 96, 96, PixelFormats.Bgra32, null);
+                wb.WritePixels(new Int32Rect(0, 0, tw, th), GetPixels(dip), tw * 4, 0);
+                var brush = new ImageBrush(wb) { Stretch = Stretch.None };
+                brush.Freeze();
+                frame.FrostedBackdrop = brush;
+            }
+            else
+            {
+                frame.FrostedBackdrop = null;
+            }
         }
         catch (Exception)
         {
-            frame.FrostedBackdrop = null;
+            // keep the previous fill on capture failures
         }
-        finally
+    }
+
+    /// <summary>Strided (8px) average colour of a grab, as #RRGGBB.</summary>
+    private static string AverageColor(System.Drawing.Bitmap bmp)
+    {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        System.Drawing.Imaging.BitmapData data = bmp.LockBits(
+            new System.Drawing.Rectangle(0, 0, w, h),
+            System.Drawing.Imaging.ImageLockMode.ReadOnly,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        long sr = 0, sg = 0, sb = 0;
+        int n = 0;
+        for (int y = 0; y < h; y += 8)
         {
-            if (wasVisible)
+            IntPtr row = data.Scan0 + y * data.Stride;
+            for (int x = 0; x < w; x += 8)
             {
-                Show();
+                int pixel = Marshal.ReadInt32(row, x * 4);
+                sb += pixel & 0xFF;
+                sg += (pixel >> 8) & 0xFF;
+                sr += (pixel >> 16) & 0xFF;
+                n++;
             }
         }
+        bmp.UnlockBits(data);
+        if (n == 0)
+        {
+            return "#000000";
+        }
+
+        return $"#{sr / n:X2}{sg / n:X2}{sb / n:X2}";
+    }
+
+    /// <summary>
+    /// Overwrites the border band's own pixels (all four edges, physical-pixel thickness from
+    /// <see cref="FrameSettings"/>) with one colour, so a later blur of the grab cannot pick
+    /// up the band the overlay draws on top of the desktop.
+    /// </summary>
+    private void PaintBandWithAverage(System.Drawing.Bitmap bmp, string color)
+    {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        int top = _settings.TopThickness;
+        int right = _settings.RightThickness;
+        int bottom = _settings.BottomThickness;
+        int left = _settings.LeftThickness;
+
+        int r = Convert.ToInt32(color.Substring(1, 2), 16);
+        int g = Convert.ToInt32(color.Substring(3, 2), 16);
+        int b = Convert.ToInt32(color.Substring(5, 2), 16);
+        int bgra = unchecked((int)(0xFF000000u | (uint)(r << 16) | (uint)(g << 8) | (uint)b));
+
+        System.Drawing.Imaging.BitmapData data = bmp.LockBits(
+            new System.Drawing.Rectangle(0, 0, w, h),
+            System.Drawing.Imaging.ImageLockMode.ReadWrite,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        int[] px = new int[w * h];
+        Marshal.Copy(data.Scan0, px, 0, px.Length);
+        for (int y = 0; y < h; y++)
+        {
+            int row = y * w;
+            bool edgeRow = y < top || y >= h - bottom;
+            for (int x = 0; x < w; x++)
+            {
+                if (edgeRow || x < left || x >= w - right)
+                {
+                    px[row + x] = bgra;
+                }
+            }
+        }
+        Marshal.Copy(px, 0, data.Scan0, px.Length);
+        bmp.UnlockBits(data);
     }
 
     private static int[] GetPixels(System.Drawing.Bitmap bmp)

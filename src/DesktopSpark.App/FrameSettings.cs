@@ -44,6 +44,9 @@ public sealed class FrameSettings
     /// <summary>Frosted-glass band: blurred desktop backdrop, tinted by the border colour.</summary>
     public bool FrostedGlass { get; set; }
 
+    /// <summary>Border colour follows the sampled average colour of the desktop backdrop.</summary>
+    public bool WallpaperColor { get; set; }
+
     /// <summary>Draw a frame on every monitor.</summary>
     public bool AllMonitors { get; set; } = true;
 

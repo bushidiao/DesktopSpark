@@ -181,6 +181,15 @@
                      Foreground="{DynamicResource M3.OnSurface}"
                      Text="毛玻璃透明效果" />
         </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <ToggleButton x:Name="WallpaperColorBox"
+                        Style="{StaticResource MaterialDesignSwitchToggleButton}"
+                        VerticalAlignment="Center" />
+          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+                     FontWeight="Medium"
+                     Foreground="{DynamicResource M3.OnSurface}"
+                     Text="壁纸取色（边框色跟随壁纸均色）" />
+        </StackPanel>
       </StackPanel>
 
       <!-- Dialog actions: M3 filled (raised) + text (flat), trailing-aligned,
