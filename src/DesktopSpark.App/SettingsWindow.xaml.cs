@@ -200,14 +200,13 @@ public partial class SettingsWindow : Window
     private void RebuildProfileCombo()
     {
         FrameSettings s = Settings;
+        // The desktop slot is always offered: when no desktop profile exists yet, selecting it
+        // creates one (cloned from the default) so the fields below edit it immediately.
         List<ProfileOption> options = new()
         {
             new ProfileOption("default", Lang.T("默认", "Default"), s.DefaultProfile),
+            new ProfileOption("desktop", Lang.T("桌面", "Desktop"), s.DesktopProfile ?? s.DefaultProfile),
         };
-        if (s.DesktopProfile is not null)
-        {
-            options.Add(new ProfileOption("desktop", Lang.T("桌面", "Desktop"), s.DesktopProfile));
-        }
         foreach (KeyValuePair<string, Profile> rule in s.AppProfiles.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
         {
             options.Add(new ProfileOption(rule.Key, rule.Key, rule.Value));
@@ -236,7 +235,21 @@ public partial class SettingsWindow : Window
         if (ProfileCombo.SelectedItem is ProfileOption option)
         {
             _selectedProfileKey = option.Key;
-            LoadProfileIntoFields(option.Profile);
+
+            // Selecting the desktop slot before a desktop profile exists creates one from the
+            // default profile, so the fields edit a real profile rather than a phantom default.
+            Profile target = option.Profile;
+            if (string.Equals(option.Key, FocusTracker.DesktopKey, StringComparison.OrdinalIgnoreCase))
+            {
+                FrameSettings s = Settings;
+                if (s.DesktopProfile is null)
+                {
+                    s.DesktopProfile = CloneProfile(s.DefaultProfile);
+                }
+                target = s.DesktopProfile;
+            }
+
+            LoadProfileIntoFields(target);
         }
 
         ProfileRemoveButton.IsEnabled = !string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);

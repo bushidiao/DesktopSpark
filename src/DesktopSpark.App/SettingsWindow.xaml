@@ -47,12 +47,12 @@
         <ResourceDictionary Source="/Themes/M3Buttons.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
-      <!-- Filled text fields (native M3 filled box, matching the filled combos below) with
-           enlarged hint labels: the floating label renders at the full field font size
-           (FloatingScale 1 instead of the MDIX shrink factor) so the per-field hints read
-           like M3 labels rather than captions. -->
+      <!-- Outlined text fields with enlarged hint labels: the floating label renders at the
+           full field font size (FloatingScale 1 instead of the MDIX shrink factor) so the
+           per-field hints read like M3 labels rather than captions. (Combos stay filled M3;
+           the outlined box style is kept for the numeric/hex fields.) -->
       <Style x:Key="M3ETextBox" TargetType="TextBox"
-             BasedOn="{StaticResource MaterialDesignTextBox}">
+             BasedOn="{StaticResource MaterialDesignOutlinedTextBox}">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="materialDesign:HintAssist.FloatingScale" Value="1" />
       </Style>
