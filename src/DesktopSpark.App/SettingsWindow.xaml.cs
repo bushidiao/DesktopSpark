@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -31,13 +31,15 @@ public partial class SettingsWindow : Window
         // so dictionaries merged before it would be discarded.
         Resources.MergedDictionaries.Add(new ResourceDictionary
         {
-            Source = new Uri(IsLightTheme() ? "/Themes/M3Roles.Light.xaml" : "/Themes/M3Roles.Dark.xaml", UriKind.RelativeOrAbsolute),
+            Source = new Uri(M3Theme.IsLightTheme() ? "/Themes/M3Roles.Light.xaml" : "/Themes/M3Roles.Dark.xaml", UriKind.RelativeOrAbsolute),
         });
         LoadFromSettings();
         MonitorText.Text = string.Join(" | ", OverlayManager.OpenWindows.Select(w => w.Monitor.ToString()));
         UpdateSwatch();
         UpdateOpacityText();
         UpdateColorFieldVisibility();
+        ApplyLanguage();
+        Lang.Changed += ApplyLanguage;
         ApplySampledTheme();
         ColorBox.TextChanged += (_, _) => UpdateSwatch();
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
@@ -49,109 +51,32 @@ public partial class SettingsWindow : Window
         Loaded += (_, _) => PlayEntrance();
     }
 
-    /// <summary>Window-level overrides of the M3 roles, replaced on every resample.</summary>
-    private ResourceDictionary? _themeOverrides;
+    /// <summary>Resampled when the window opens and again on Apply (the wallpaper may have changed).</summary>
+    private void ApplySampledTheme() => M3Theme.Apply(this);
 
     /// <summary>
-    /// Dynamic theme: the sampled wallpaper average is the key color of a Material You
-    /// scheme (<see cref="MaterialYouScheme"/>): HCT tonal palettes (primary/secondary/
-    /// tertiary/neutral) feed every M3 role, surfaces come from the neutral ladder
-    /// (dark N4..N15 / light N98..N90) instead of the raw accent. MDIX controls get the
-    /// same key color through CustomColorTheme (MDIX derives its palettes via HCT).
-    /// Resampled when the window opens and again on Apply. CustomColorTheme is not
-    /// reachable by x:Name (elements inside MergedDictionaries get no window field), so it is
-    /// located by walking the merged dictionaries; its setters rebuild the tonal palettes.
+    /// Re-apply every user-facing string for the current <see cref="Lang"/>; called on open
+    /// and on language switch (the combo in the app-settings dialog).
     /// </summary>
-    private void ApplySampledTheme()
+    private void ApplyLanguage()
     {
-        string? seed = OverlayWindow.SampleWallpaperAverageColor();
-        if (seed is null || System.Windows.Media.ColorConverter.ConvertFromString(seed) is not System.Windows.Media.Color c)
-        {
-            return; // keep the baseline scheme when no wallpaper resolves
-        }
-
-        bool light = IsLightTheme();
-        MaterialYouScheme scheme = MaterialYouScheme.Create(Argb(c), !light);
-
-        MaterialDesignThemes.Wpf.CustomColorTheme? colorTheme = FindColorTheme();
-        if (colorTheme is not null)
-        {
-            colorTheme.BaseTheme = light
-                ? MaterialDesignThemes.Wpf.BaseTheme.Light
-                : MaterialDesignThemes.Wpf.BaseTheme.Dark;
-            colorTheme.PrimaryColor = c;
-            colorTheme.SecondaryColor = FromArgb(scheme.SecondaryKey);
-        }
-
-        _themeOverrides ??= new ResourceDictionary();
-        _themeOverrides.Clear();
-        _themeOverrides["M3.Primary"] = Brush(scheme.Primary);
-        _themeOverrides["M3.OnPrimary"] = Brush(scheme.OnPrimary);
-        _themeOverrides["M3.PrimaryContainer"] = Brush(scheme.PrimaryContainer);
-        _themeOverrides["M3.OnPrimaryContainer"] = Brush(scheme.OnPrimaryContainer);
-        _themeOverrides["M3.Surface"] = Brush(scheme.Surface);
-        _themeOverrides["M3.SurfaceDim"] = Brush(scheme.SurfaceDim);
-        _themeOverrides["M3.SurfaceBright"] = Brush(scheme.SurfaceBright);
-        _themeOverrides["M3.SC.Lowest"] = Brush(scheme.ScLowest);
-        _themeOverrides["M3.SC.Low"] = Brush(scheme.ScLow);
-        _themeOverrides["M3.SC.Container"] = Brush(scheme.ScContainer);
-        _themeOverrides["M3.SC.High"] = Brush(scheme.ScHigh);
-        _themeOverrides["M3.SC.Highest"] = Brush(scheme.ScHighest);
-        _themeOverrides["M3.SurfaceVariant"] = Brush(scheme.ScHighest); // 2025 remap
-        _themeOverrides["M3.OnSurface"] = Brush(scheme.OnSurface);
-        _themeOverrides["M3.OnSurfaceVariant"] = Brush(scheme.OnSurfaceVariant);
-        _themeOverrides["M3.Outline"] = Brush(scheme.Outline);
-        _themeOverrides["M3.OutlineVariant"] = Brush(scheme.OutlineVariant);
-        _themeOverrides["M3.InverseSurface"] = Brush(scheme.InverseSurface);
-        _themeOverrides["M3.InverseOnSurface"] = Brush(scheme.InverseOnSurface);
-        Resources.MergedDictionaries.Add(_themeOverrides);
-    }
-
-    private static int Argb(System.Windows.Media.Color c) =>
-        (255 << 24) | (c.R << 16) | (c.G << 8) | c.B;
-
-    private static System.Windows.Media.SolidColorBrush Brush(int argb) => new(
-        System.Windows.Media.Color.FromRgb(
-            (byte)((argb >> 16) & 255), (byte)((argb >> 8) & 255), (byte)(argb & 255)));
-
-    private static System.Windows.Media.Color FromArgb(int argb) =>
-        System.Windows.Media.Color.FromRgb(
-            (byte)((argb >> 16) & 255), (byte)((argb >> 8) & 255), (byte)(argb & 255));
-
-    private MaterialDesignThemes.Wpf.CustomColorTheme? FindColorTheme()
-    {
-        // BAML flattening puts the CustomColorTheme directly in Window.Resources.MergedDictionaries
-        // (the XAML's outer ResourceDictionary IS Window.Resources); also scan one level deeper.
-        foreach (ResourceDictionary top in Resources.MergedDictionaries)
-        {
-            if (top is MaterialDesignThemes.Wpf.CustomColorTheme cct)
-            {
-                return cct;
-            }
-            foreach (ResourceDictionary inner in top.MergedDictionaries)
-            {
-                if (inner is MaterialDesignThemes.Wpf.CustomColorTheme cct2)
-                {
-                    return cct2;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static bool IsLightTheme()
-    {
-        try
-        {
-            using Microsoft.Win32.RegistryKey? key =
-                Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-            object? value = key?.GetValue("AppsUseLightTheme");
-            return value is null || value is int i && i != 0;
-        }
-        catch
-        {
-            return true;
-        }
+        UniformThicknessText.Text = Lang.T("统一边框厚度", "Uniform border thickness");
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessTopBox, Lang.T("上边框厚度 px", "Top thickness px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessRightBox, Lang.T("右边框厚度 px", "Right thickness px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessBottomBox, Lang.T("下边框厚度 px", "Bottom thickness px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessLeftBox, Lang.T("左边框厚度 px", "Left thickness px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(UniformThicknessValueBox, Lang.T("边框厚度 px", "Border thickness px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(RadiusBox, Lang.T("圆角半径 px", "Corner radius px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(ColorBox, Lang.T("边框颜色", "Border color"));
+        WallpaperColorText.Text = Lang.T("壁纸取色", "Wallpaper color");
+        OpacityText.Text = Lang.T("边框不透明度", "Border opacity");
+        ClickThroughText.Text = Lang.T("点击穿透", "Click-through");
+        AppSettingsButton.ToolTip = Lang.T("软件设置", "App settings");
+        MinimizeButton.ToolTip = Lang.T("最小化", "Minimize");
+        CloseButton.ToolTip = Lang.T("关闭", "Close");
+        GithubButton.ToolTip = Lang.T("GitHub 仓库", "GitHub repo");
+        TextCloseButton.Content = Lang.T("关闭", "Close");
+        ApplyButton.Content = Lang.T("应用", "Apply");
     }
 
     private FrameSettings Settings => OverlayManager.Settings;
@@ -185,6 +110,9 @@ public partial class SettingsWindow : Window
 
     private void MinimizeButton_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState.Minimized;
+
+    private void AppSettingsButton_Click(object sender, RoutedEventArgs e) =>
+        ((App)System.Windows.Application.Current).ShowAppSettings();
 
     /// <summary>
     /// While wallpaper sampling is on the hex color field is redundant (the border color

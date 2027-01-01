@@ -113,13 +113,24 @@
                    Text="DesktopSpark" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                     VerticalAlignment="Top" Margin="0,3,0,0">
+          <Button x:Name="AppSettingsButton" Style="{StaticResource M3EPillFlat}"
+                  Margin="0,0,8,0" Padding="0" Click="AppSettingsButton_Click" ToolTip="软件设置">
+            <materialDesign:PackIcon Kind="Cog" Width="24" Height="24" />
+          </Button>
           <Button x:Name="MinimizeButton" Style="{StaticResource M3EPillFlat}"
                   Margin="0,0,8,0" Padding="0" Click="MinimizeButton_Click" ToolTip="最小化">
-            <materialDesign:PackIcon Kind="WindowMinimize" Width="24" Height="24" />
+            <!-- Custom 2dp-stroke paths instead of PackIcon: mdi window-minimize/minus and
+                 mdi-close carry different inherent stroke weights (the old bar was ~2x the
+                 close stroke); equal StrokeThickness keeps the title-bar glyph weights equal -->
+            <Path Width="24" Height="24" Stretch="None" StrokeThickness="2"
+                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                  Data="M 4,12 L 20,12" />
           </Button>
           <Button x:Name="CloseButton" Style="{StaticResource M3EPillFlat}"
                   Padding="0" Click="CloseButton_Click" ToolTip="关闭">
-            <materialDesign:PackIcon Kind="Close" Width="24" Height="24" />
+            <Path Width="24" Height="24" Stretch="None" StrokeThickness="2"
+                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                  Data="M 6,6 L 18,18 M 18,6 L 6,18" />
           </Button>
         </StackPanel>
       </Grid>
@@ -134,7 +145,7 @@
           <ToggleButton x:Name="UniformThicknessBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+          <TextBlock x:Name="UniformThicknessText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
                      FontWeight="Medium" Foreground="{DynamicResource M3.OnSurface}"
                      Text="统一边框厚度" />
         </StackPanel>
@@ -202,7 +213,7 @@
           <ToggleButton x:Name="WallpaperColorBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+          <TextBlock x:Name="WallpaperColorText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
                      FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}"
                      Text="壁纸取色" />
@@ -212,7 +223,7 @@
 
       <!-- Opacity: label row with live value, M3 slider below -->
       <Grid Grid.Row="2" Margin="0,0,0,4">
-        <TextBlock FontSize="14" FontWeight="Medium" Text="边框不透明度"
+        <TextBlock x:Name="OpacityText" FontSize="14" FontWeight="Medium" Text="边框不透明度"
                    Foreground="{DynamicResource M3.OnSurface}" />
         <TextBlock x:Name="OpacityValueText" FontSize="12" HorizontalAlignment="Right"
                    VerticalAlignment="Center"
@@ -228,7 +239,7 @@
           <ToggleButton x:Name="ClickThroughBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
-          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
+          <TextBlock x:Name="ClickThroughText" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14"
                      FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}"
                      Text="点击穿透" />

@@ -1,0 +1,138 @@
+<Window x:Class="DesktopSpark.App.AppSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DesktopSpark.App"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="DesktopSpark"
+        Width="400"
+        SizeToContent="Height"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        ShowActivated="true"
+        Topmost="True"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Foreground="{DynamicResource M3.OnSurface}"
+        FontFamily="Segoe UI, Microsoft YaHei UI"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+
+  <!-- App-settings dialog (language, version, config path): same M3 dialog shell as the
+       border settings (28dp surface + elevation 3 + capsule actions), sampled wallpaper
+       theme via M3Theme, strings via Lang (switched by the combo below). -->
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="56" CornerRadius="28"
+                  ResizeBorderThickness="0" GlassFrameThickness="0" />
+  </WindowChrome.WindowChrome>
+
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <materialDesign:CustomColorTheme BaseTheme="Inherit" PrimaryColor="#6750A4" SecondaryColor="#625B71" />
+        <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Same MD3 Expressive capsule styles as the border settings dialog -->
+      <Style x:Key="M3EPillFilled" TargetType="Button"
+             BasedOn="{StaticResource MaterialDesignRaisedButton}">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="20" />
+        <Style.Triggers>
+          <Trigger Property="IsPressed" Value="True">
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8" />
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+      <Style x:Key="M3EPillFlat" TargetType="Button"
+             BasedOn="{StaticResource MaterialDesignFlatButton}">
+        <Setter Property="Height" Value="40" />
+        <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="20" />
+        <Style.Triggers>
+          <Trigger Property="IsPressed" Value="True">
+            <Setter Property="materialDesign:ButtonAssist.CornerRadius" Value="8" />
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Border x:Name="RootBorder" Margin="16" CornerRadius="28"
+          Background="{DynamicResource M3.SC.High}"
+          RenderTransformOrigin="0.5,0.5">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270"
+                        Color="#000000" Opacity="0.28" />
+    </Border.Effect>
+
+    <Grid Margin="24,12,24,24">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- Heading = title bar: whole row drags the window (same mechanism as the settings
+           dialog); trailing minimize + close icon buttons (Padding=0 keeps the ink gaps
+           even top/right) -->
+      <Grid Grid.Row="0" Margin="0,4,0,2" Background="Transparent"
+            WindowChrome.IsHitTestVisibleInChrome="True"
+            MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+        <TextBlock x:Name="TitleText" HorizontalAlignment="Left" VerticalAlignment="Center"
+                   Style="{StaticResource MaterialDesignHeadline5TextBlock}"
+                   Text="软件设置" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                    VerticalAlignment="Top" Margin="0,3,0,0">
+          <Button x:Name="MinimizeButton" Style="{StaticResource M3EPillFlat}"
+                  Margin="0,0,8,0" Padding="0" Click="MinimizeButton_Click" ToolTip="最小化">
+            <!-- Same equal-weight 2dp stroke paths as the border settings dialog -->
+            <Path Width="24" Height="24" Stretch="None" StrokeThickness="2"
+                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                  Data="M 4,12 L 20,12" />
+          </Button>
+          <Button x:Name="CloseButton" Style="{StaticResource M3EPillFlat}"
+                  Padding="0" Click="CloseButton_Click" ToolTip="关闭">
+            <Path Width="24" Height="24" Stretch="None" StrokeThickness="2"
+                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                  Data="M 6,6 L 18,18 M 18,6 L 6,18" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- Language: M3 combo; the items are self-naming (中文 / English) so the switcher
+           stays readable in both languages. Switching persists to config and raises
+           Lang.Changed, which every window and the tray menu listen to. -->
+      <StackPanel Grid.Row="1" Margin="0,16,0,0">
+        <TextBlock x:Name="LangLabel" FontSize="14" FontWeight="Medium"
+                   Foreground="{DynamicResource M3.OnSurface}" Text="语言" />
+        <ComboBox x:Name="LanguageCombo" Width="160" HorizontalAlignment="Left"
+                  Margin="0,8,0,0"
+                  Style="{StaticResource MaterialDesignComboBox}">
+          <ComboBoxItem>中文</ComboBoxItem>
+          <ComboBoxItem>English</ComboBoxItem>
+        </ComboBox>
+
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+          <TextBlock x:Name="VersionLabel" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="版本" />
+          <TextBlock x:Name="VersionText" Margin="8,0,0,0" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <TextBlock x:Name="ConfigLabel" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置文件" />
+          <TextBlock x:Name="ConfigPathText" Margin="8,0,0,0" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}"
+                     TextTrimming="CharacterEllipsis" MaxWidth="240" />
+        </StackPanel>
+      </StackPanel>
+
+      <!-- Single trailing action: close (language applies immediately, no apply needed) -->
+      <Grid Grid.Row="2" Margin="0,20,0,0">
+        <Button x:Name="CloseContentButton" Style="{StaticResource M3EPillFilled}"
+                HorizontalAlignment="Right" Content="关闭"
+                IsDefault="True" Click="CloseButton_Click" />
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

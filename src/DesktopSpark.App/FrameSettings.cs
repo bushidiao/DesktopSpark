@@ -47,6 +47,9 @@ public sealed class FrameSettings
     /// <summary>Draw a frame on every monitor.</summary>
     public bool AllMonitors { get; set; } = true;
 
+    /// <summary>UI language: "zh" (default) or "en", switched in the app-settings dialog.</summary>
+    public string Language { get; set; } = "zh";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,

@@ -7,8 +7,12 @@ namespace DesktopSpark.App;
 public partial class App : System.Windows.Application
 {
     private WinForms.NotifyIcon? _trayIcon;
+    private WinForms.ToolStripMenuItem? _trayToggleItem;
+    private WinForms.ToolStripMenuItem? _traySettingsItem;
+    private WinForms.ToolStripMenuItem? _trayExitItem;
     private HotkeyService? _hotkeys;
     private SettingsWindow? _settingsWindow;
+    private AppSettingsWindow? _appSettingsWindow;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -18,6 +22,7 @@ public partial class App : System.Windows.Application
                 args.Exception + "\n----\n");
 
         FrameSettings settings = FrameSettings.Load();
+        Lang.Set(settings.Language);
         OverlayManager.ShowAll(settings);
 
         _hotkeys = new HotkeyService();
@@ -25,10 +30,16 @@ public partial class App : System.Windows.Application
         _hotkeys.SettingsRequested += ShowSettings;
 
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("DesktopSpark (Ctrl+Alt+V toggle frame)", null, null);
-        menu.Items.Add("Settings (Ctrl+Alt+F)", null, (_, _) => ShowSettings());
+        _trayToggleItem = new WinForms.ToolStripMenuItem(TrayToggleText());
+        _traySettingsItem = new WinForms.ToolStripMenuItem(TraySettingsText());
+        _trayExitItem = new WinForms.ToolStripMenuItem(TrayExitText());
+        _traySettingsItem.Click += (_, _) => ShowSettings();
+        _trayExitItem.Click += (_, _) => Shutdown();
+        menu.Items.Add(_trayToggleItem);
+        menu.Items.Add(_traySettingsItem);
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => Shutdown());
+        menu.Items.Add(_trayExitItem);
+        Lang.Changed += UpdateTrayTexts;
 
         _trayIcon = new WinForms.NotifyIcon
         {
@@ -37,6 +48,22 @@ public partial class App : System.Windows.Application
             Visible = true,
             ContextMenuStrip = menu,
         };
+    }
+
+    private static string TrayToggleText() =>
+        Lang.T("DesktopSpark（Ctrl+Alt+V 切换边框）", "DesktopSpark (Ctrl+Alt+V toggle frame)");
+
+    private static string TraySettingsText() =>
+        Lang.T("设置（Ctrl+Alt+F）", "Settings (Ctrl+Alt+F)");
+
+    private static string TrayExitText() =>
+        Lang.T("退出", "Exit");
+
+    private void UpdateTrayTexts()
+    {
+        _trayToggleItem.Text = TrayToggleText();
+        _traySettingsItem.Text = TraySettingsText();
+        _trayExitItem.Text = TrayExitText();
     }
 
     private void ShowSettings()
@@ -50,6 +77,22 @@ public partial class App : System.Windows.Application
             System.IO.File.AppendAllText(@"C:\Users\u\AppData\Local\Temp\opencode\spark_crash.log",
                 "ShowSettings: " + ex + "\n----\n");
         }
+    }
+
+    internal void ShowAppSettings()
+    {
+        if (_appSettingsWindow is null)
+        {
+            _appSettingsWindow = new AppSettingsWindow();
+            _appSettingsWindow.Closed += (_, _) => _appSettingsWindow = null;
+        }
+
+        if (!_appSettingsWindow.IsVisible)
+        {
+            _appSettingsWindow.Show();
+        }
+
+        _appSettingsWindow.Activate();
     }
 
     private void ShowSettingsCore()
