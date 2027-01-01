@@ -6,6 +6,8 @@ A transparent topmost decoration frame around your Windows desktop. Each monitor
 configurable rounded narrow border drawn over every window and the taskbar; the whole
 window is click-through, so it never blocks content or steals focus.
 
+![DesktopSpark border frame](docs/screenshot.png)
+
 ## Features
 
 - **Transparent topmost overlay**: one borderless window per monitor
@@ -53,21 +55,3 @@ dotnet run --project src/DesktopSpark.App
 
 Output: `src/DesktopSpark.App/bin/Release/net10.0-windows/DesktopSpark.App.exe` (needs
 the .NET 10 Desktop Runtime; `DesktopSpark.Interop` is an internal project reference).
-
-## Nightly
-
-`.github/workflows/nightly.yml` builds win-x64 every night at 00:00 (UTC+8) and rolls the
-GitHub Release `nightly` (prerelease) with three artifacts; also runnable manually from
-the Actions tab:
-
-- **Portable**: self-contained zip (~70 MB, no runtime required) and framework-dependent
-  zip (~0.1 MB, needs the .NET 10 Desktop Runtime) — unzip and run.
-- **Installer**: Inno Setup exe (per-user, self-contained payload, no runtime, Start-menu
-  shortcut, built by `installer/DesktopSpark.iss` on the runner).
-
-The app-settings update check compares this release's publish time with the local exe
-write time and replaces the install dir from the matching portable zip.
-
-## Version
-
-Current **v0.2.0**.

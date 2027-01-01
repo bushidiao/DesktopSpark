@@ -4,6 +4,8 @@
 
 环绕 Windows 桌面的透明置顶装饰边框。每个显示器都会画一圈可配置的圆角窄边框,盖在所有窗口和任务栏之上;整个窗口点击穿透,不挡内容、不抢焦点。
 
+![DesktopSpark 边框截图](docs/screenshot.png)
+
 ## 功能
 
 - **透明置顶叠层**:每显示器一个无边框窗口(`WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_TOPMOST`),完全点击穿透,沿四边绘制圆角窄边框并覆盖任务栏角落。
@@ -35,16 +37,3 @@ dotnet run --project src/DesktopSpark.App
 ```
 
 输出:`src/DesktopSpark.App/bin/Release/net10.0-windows/DesktopSpark.App.exe`(需 .NET 10 Desktop Runtime;`DesktopSpark.Interop` 为内部项目引用)。
-
-## Nightly
-
-`.github/workflows/nightly.yml` 每天 00:00(UTC+8)构建 win-x64 并滚动更新 GitHub Release `nightly`(预发布),含三个资产;也可在 Actions 手动触发:
-
-- **便携版**:自包含 zip(~70MB,免运行时)与框架依赖 zip(~0.1MB,需 .NET 10 Desktop Runtime)——解压即运行。
-- **安装版**:Inno Setup exe(按用户安装、自包含负载、免运行时、开始菜单快捷方式,由 runner 上 `installer/DesktopSpark.iss` 构建)。
-
-软件设置的更新检查会对比此 release 发布时间与本地 exe 写入时间,并从匹配的便携 zip 替换安装目录。
-
-## 版本
-
-当前 **v0.2.0**。
