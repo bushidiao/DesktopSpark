@@ -26,16 +26,6 @@ window is click-through, so it never blocks content or steals focus.
   pressing Apply.
 - **DPI aware**: PerMonitorV2, reacts to `WM_DPICHANGED` (instant rescale) and
   `WM_DISPLAYCHANGE` (overlay rebuild).
-- **Settings GUI** (M3 Expressive, Material Design in XAML): profile selector (default /
-  desktop / per-app, with add + remove) — per-side thickness / uniform-thickness switch
-  (default on), corner radius, colour (live swatch), opacity, click-through and
-  wallpaper-sampling are edited per profile; Apply takes effect immediately. The theme
-  (primary/secondary/container roles) is derived from the sampled wallpaper colour and
-  follows the desktop; GitHub repo icon button.
-- **App settings dialog** (gear button): UI language switch (English default, 中文
-  supported, persisted to config), version, config path, and **update check** against the
-  rolling nightly release — downloads the matching asset zip and replaces the install
-  dir from a detached script, then relaunches.
 - **Hotkeys**: `Ctrl+Alt+V` toggle the frame, `Ctrl+Alt+F` open settings; tray icon to
   exit.
 - **Start with Windows**: an HKCU `Run` value pointing at the exe is registered on every
