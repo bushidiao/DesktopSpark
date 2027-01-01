@@ -51,8 +51,6 @@ public partial class AppSettingsWindow : Window
         LangLabel.Text = Lang.T("语言", "Language");
         VersionLabel.Text = Lang.T("版本", "Version");
         ConfigLabel.Text = Lang.T("配置文件", "Config file");
-        MinimizeButton.ToolTip = Lang.T("最小化", "Minimize");
-        CloseButton.ToolTip = Lang.T("关闭", "Close");
         CloseContentButton.Content = Lang.T("关闭", "Close");
     }
 
@@ -64,9 +62,6 @@ public partial class AppSettingsWindow : Window
             DragMove();
         }
     }
-
-    private void MinimizeButton_Click(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState.Minimized;
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 

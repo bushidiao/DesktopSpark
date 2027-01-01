@@ -114,11 +114,11 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                     VerticalAlignment="Top" Margin="0,3,0,0">
           <Button x:Name="AppSettingsButton" Style="{StaticResource M3EPillFlat}"
-                  Margin="0,0,8,0" Padding="0" Click="AppSettingsButton_Click" ToolTip="软件设置">
+                  Margin="0,0,16,0" Padding="0" Click="AppSettingsButton_Click" ToolTip="软件设置">
             <materialDesign:PackIcon Kind="Cog" Width="24" Height="24" />
           </Button>
           <Button x:Name="MinimizeButton" Style="{StaticResource M3EPillFlat}"
-                  Margin="0,0,8,0" Padding="0" Click="MinimizeButton_Click" ToolTip="最小化">
+                  Margin="0,0,16,0" Padding="0" Click="MinimizeButton_Click" ToolTip="最小化">
             <!-- Custom 2dp-stroke paths instead of PackIcon: mdi window-minimize/minus and
                  mdi-close carry different inherent stroke weights (the old bar was ~2x the
                  close stroke); equal StrokeThickness keeps the title-bar glyph weights equal -->

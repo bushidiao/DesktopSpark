@@ -73,30 +73,13 @@
       </Grid.RowDefinitions>
 
       <!-- Heading = title bar: whole row drags the window (same mechanism as the settings
-           dialog); trailing minimize + close icon buttons (Padding=0 keeps the ink gaps
-           even top/right) -->
+           dialog); no trailing icon buttons — the single close action lives bottom-right -->
       <Grid Grid.Row="0" Margin="0,4,0,2" Background="Transparent"
             WindowChrome.IsHitTestVisibleInChrome="True"
             MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
         <TextBlock x:Name="TitleText" HorizontalAlignment="Left" VerticalAlignment="Center"
                    Style="{StaticResource MaterialDesignHeadline5TextBlock}"
                    Text="软件设置" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                    VerticalAlignment="Top" Margin="0,3,0,0">
-          <Button x:Name="MinimizeButton" Style="{StaticResource M3EPillFlat}"
-                  Margin="0,0,8,0" Padding="0" Click="MinimizeButton_Click" ToolTip="最小化">
-            <!-- Same equal-weight 2dp stroke paths as the border settings dialog -->
-            <Path Width="24" Height="24" Stretch="None" StrokeThickness="2"
-                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                  Data="M 4,12 L 20,12" />
-          </Button>
-          <Button x:Name="CloseButton" Style="{StaticResource M3EPillFlat}"
-                  Padding="0" Click="CloseButton_Click" ToolTip="关闭">
-            <Path Width="24" Height="24" Stretch="None" StrokeThickness="2"
-                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                  Data="M 6,6 L 18,18 M 18,6 L 6,18" />
-          </Button>
-        </StackPanel>
       </Grid>
 
       <!-- Language: M3 combo; the items are self-naming (中文 / English) so the switcher
