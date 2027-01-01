@@ -1,0 +1,73 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace DesktopSpark.App;
+
+/// <summary>Border look-and-behaviour knobs, loaded from JSON at startup (P0: no settings UI).</summary>
+public sealed class FrameSettings
+{
+    public const string ConfigFileName = "config.json";
+
+    /// <summary>Border band thickness in physical pixels.</summary>
+    public int Thickness { get; set; } = 9;
+
+    /// <summary>Corner radius in physical pixels (inner corners use radius - thickness).</summary>
+    public int CornerRadius { get; set; } = 24;
+
+    /// <summary>Border colour, #RRGGBB or #AARRGGBB.</summary>
+    public string Color { get; set; } = "#000000";
+
+    /// <summary>Border opacity, 0..1.</summary>
+    [JsonPropertyName("opacity")] public double Opacity { get; set; } = 1.0;
+
+    /// <summary>Click-through: overlay never receives mouse input.</summary>
+    public bool ClickThrough { get; set; } = true;
+
+    /// <summary>Draw a frame on every monitor.</summary>
+    public bool AllMonitors { get; set; } = true;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    public static string ConfigPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DesktopSpark", ConfigFileName);
+
+    /// <summary>Loads the AppData config; falls back to a copy next to the executable; writes defaults if neither exists.</summary>
+    public static FrameSettings Load()
+    {
+        foreach (string path in new[] { ConfigPath, Path.Combine(AppContext.BaseDirectory, ConfigFileName) })
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    FrameSettings? loaded = JsonSerializer.Deserialize<FrameSettings>(File.ReadAllText(path), JsonOptions);
+                    if (loaded is not null)
+                    {
+                        return loaded;
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // fall through to defaults
+            }
+        }
+
+        var defaults = new FrameSettings();
+        defaults.Save(ConfigPath);
+        return defaults;
+    }
+
+    public void Save(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
+    }
+}

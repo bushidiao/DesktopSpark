@@ -1,0 +1,8 @@
+﻿{
+  "thickness": 9,
+  "cornerRadius": 24,
+  "color": "#000000",
+  "opacity": 1.0,
+  "clickThrough": true,
+  "allMonitors": true
+}

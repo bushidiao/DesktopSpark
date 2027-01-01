@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>DesktopSpark.Interop</AssemblyName>
+    <RootNamespace>DesktopSpark.Interop</RootNamespace>
+  </PropertyGroup>
+</Project>

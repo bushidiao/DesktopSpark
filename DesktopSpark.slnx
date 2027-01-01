@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DesktopSpark.App/DesktopSpark.App.csproj" />
+    <Project Path="src/DesktopSpark.Interop/DesktopSpark.Interop.csproj" />
+  </Folder>
+</Solution>
