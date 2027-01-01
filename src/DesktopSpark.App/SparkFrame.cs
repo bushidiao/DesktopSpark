@@ -9,9 +9,9 @@ namespace DesktopSpark.App;
 /// thickness (DIP); the inner hole is inset per side and its corner radius shrinks by the
 /// largest side inset so the band stays rounded everywhere: inner rounding = configured
 /// radius (moves inward with the insets), each outer corner rounds by its own adjacent
-/// side pair (radius + max(top,left) etc.). In solid mode the corner slivers outside the
-/// outer rounded outline are filled with the same brush (outside fill follows the border);
-/// in frosted-glass mode they stay transparent so the desktop shows through.
+/// side pair (radius + max(top,left) etc.). The corner slivers outside the outer rounded
+/// outline are filled with the border brush in both modes (outside fill follows the border
+/// colour, never the frosted backdrop).
 /// </summary>
 public sealed class SparkFrame : FrameworkElement
 {
@@ -132,19 +132,19 @@ public sealed class SparkFrame : FrameworkElement
         if (FrostedBackdrop is System.Windows.Media.Brush backdrop)
         {
             // Frosted glass: blurred backdrop plus a colour tint scaled by the opacity knob.
-            // The slivers outside the rounded outline stay transparent there (the real
-            // desktop shows through); only solid mode fills them with the border brush.
             var tint = ResolveTint();
             drawingContext.DrawGeometry(backdrop, null, geometry);
             drawingContext.DrawGeometry(tint, null, geometry);
-            return;
+        }
+        else
+        {
+            drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
         }
 
-        drawingContext.DrawGeometry(ResolveBrush(), null, geometry);
-
         // Fill the corner slivers outside the outer rounded outline with the SAME
-        // brush as the band: the outside fill has no separate setting, it follows
-        // the border colour/opacity.
+        // brush as the solid band in BOTH modes: the outside fill has no separate
+        // setting, it follows the border colour/opacity (never the glass backdrop,
+        // which would bleed the wallpaper colour around the border).
         drawingContext.DrawGeometry(ResolveBrush(), null, outside);
     }
 
