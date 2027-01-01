@@ -37,11 +37,14 @@ public partial class SettingsWindow : Window
         MonitorText.Text = string.Join(" | ", OverlayManager.OpenWindows.Select(w => w.Monitor.ToString()));
         UpdateSwatch();
         UpdateOpacityText();
+        UpdateColorFieldVisibility();
         ApplySampledTheme();
         ColorBox.TextChanged += (_, _) => UpdateSwatch();
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
         UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
         UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
+        WallpaperColorBox.Checked += (_, _) => UpdateColorFieldVisibility();
+        WallpaperColorBox.Unchecked += (_, _) => UpdateColorFieldVisibility();
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
         Loaded += (_, _) => PlayEntrance();
     }
@@ -171,6 +174,15 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>Uniform mode shows the single thickness field and collapses the per-side grid.</summary>
+    /// <summary>
+    /// While wallpaper sampling is on the hex color field is redundant (the border color
+    /// follows the wallpaper average), so hide the whole field row (box + swatch).
+    /// </summary>
+    private void UpdateColorFieldVisibility() =>
+        ColorFieldGrid.Visibility = WallpaperColorBox.IsChecked == true
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+
     private void UpdateThicknessMode()
     {
         bool uniform = UniformThicknessBox.IsChecked == true;
