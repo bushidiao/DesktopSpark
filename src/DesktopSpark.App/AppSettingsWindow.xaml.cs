@@ -129,8 +129,13 @@ public partial class AppSettingsWindow : Window
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
         bool? ok = null;
-        try { ok = dialog.ShowDialog(this); }
-        catch { /* dialog host unavailable */ }
+        try { ok = dialog.ShowDialog(); }
+        catch (Exception ex)
+        {
+            BackupStatusText.Text = string.Format(
+                Lang.T("导出失败: 对话框无法打开 {0}", "Export failed: dialog unavailable {0}"), ex.Message);
+            return;
+        }
         if (ok != true)
         {
             return;
@@ -170,21 +175,33 @@ public partial class AppSettingsWindow : Window
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
         bool? ok = null;
-        try { ok = dialog.ShowDialog(this); }
-        catch { /* dialog host unavailable */ }
+        try
+        {
+            // No owner window: a transparent Topmost owner renders the modal dialog
+            // unreliably (it can appear off-screen or fail to activate). A parameterless
+            // ShowDialog owns itself to the desktop and always surfaces.
+            ok = dialog.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            BackupStatusText.Text = string.Format(
+                Lang.T("导入失败: 对话框无法打开 {0}", "Import failed: dialog unavailable {0}"), ex.Message);
+            return;
+        }
         if (ok != true)
         {
             return;
         }
 
         string configPath = FrameSettings.ConfigPath;
+        string sourcePath = dialog.FileName;
         bool sameFile = string.Equals(
-            Path.GetFullPath(dialog.FileName), Path.GetFullPath(configPath),
+            Path.GetFullPath(sourcePath), Path.GetFullPath(configPath),
             StringComparison.OrdinalIgnoreCase);
 
         try
         {
-            string json = File.ReadAllText(dialog.FileName);
+            string json = File.ReadAllText(sourcePath);
             using JsonDocument doc = JsonDocument.Parse(json);
             JsonElement root = doc.RootElement;
             bool knownSchema = root.ValueKind == JsonValueKind.Object &&
@@ -205,7 +222,7 @@ public partial class AppSettingsWindow : Window
 
             if (!sameFile)
             {
-                File.Copy(dialog.FileName, configPath, overwrite: true);
+                File.Copy(sourcePath, configPath, overwrite: true);
             }
 
             FrameSettings loaded = FrameSettings.Load();

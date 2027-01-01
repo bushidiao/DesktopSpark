@@ -148,9 +148,35 @@ public partial class SettingsWindow : Window
 
         ProfileAddCombo.ItemsSource = exes.ToList();
 
-        _selectedProfileKey = "default";
+        // Open on the profile that currently drives the overlays for the focused window, so a
+        // manual edit applies to what the user is actually seeing (an imported per-app/desktop
+        // plan otherwise masks edits made to the default plan).
+        _selectedProfileKey = ResolveCurrentSlotKey(s);
         RebuildProfileCombo();
-        LoadProfileIntoFields(s.DefaultProfile);
+        LoadProfileIntoFields(GetSelectedProfile());
+    }
+
+    /// <summary>
+    /// The profile slot that <see cref="OverlayManager.FocusKey"/> resolves to right now
+    /// ("desktop", a lowercase exe name, or "default"), matching <see cref="FrameSettings.ResolveProfile"/>.
+    /// </summary>
+    private static string ResolveCurrentSlotKey(FrameSettings s)
+    {
+        string? key = OverlayManager.FocusKey;
+        if (!string.IsNullOrEmpty(key))
+        {
+            if (s.AppProfiles.ContainsKey(key))
+            {
+                return key;
+            }
+
+            if (string.Equals(key, FocusTracker.DesktopKey, StringComparison.OrdinalIgnoreCase) && s.DesktopProfile is not null)
+            {
+                return FocusTracker.DesktopKey;
+            }
+        }
+
+        return "default";
     }
 
     /// <summary>
