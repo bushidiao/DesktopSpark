@@ -64,10 +64,16 @@ the .NET 10 Desktop Runtime; `DesktopSpark.Interop` is an internal project refer
 ## Nightly
 
 `.github/workflows/nightly.yml` builds win-x64 every night at 00:00 (UTC+8) and rolls the
-GitHub Release `nightly` (prerelease) with two artifacts: self-contained (~70 MB zip, no
-runtime required) and framework-dependent (~0.1 MB, needs the .NET 10 Desktop Runtime);
-also runnable manually from the Actions tab. The app-settings update check compares this
-release's publish time with the local exe write time.
+GitHub Release `nightly` (prerelease) with three artifacts; also runnable manually from
+the Actions tab:
+
+- **Portable**: self-contained zip (~70 MB, no runtime required) and framework-dependent
+  zip (~0.1 MB, needs the .NET 10 Desktop Runtime) — unzip and run.
+- **Installer**: Inno Setup exe (per-user, self-contained payload, no runtime, Start-menu
+  shortcut, built by `installer/DesktopSpark.iss` on the runner).
+
+The app-settings update check compares this release's publish time with the local exe
+write time and replaces the install dir from the matching portable zip.
 
 ## Version
 

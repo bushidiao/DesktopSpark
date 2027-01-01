@@ -38,7 +38,18 @@ jobs:
           Compress-Archive -Path publish-fd\* -DestinationPath "DesktopSpark-nightly-$date-framework-dependent.zip"
           "ASSET_SC=DesktopSpark-nightly-$date-self-contained.zip" >> $env:GITHUB_ENV
           "ASSET_FD=DesktopSpark-nightly-$date-framework-dependent.zip" >> $env:GITHUB_ENV
+          # Installer name derives from the same date inside installer/DesktopSpark.iss
+          "ASSET_SETUP=DesktopSpark-Setup-$date.exe" >> $env:GITHUB_ENV
           "NIGHTLY_DATE=$date" >> $env:GITHUB_ENV
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer (self-contained payload)
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\DesktopSpark.iss
+          if (-not (Test-Path "installer-out\$env:ASSET_SETUP")) { throw "installer not produced" }
 
       - name: Delete previous nightly release
         continue-on-error: true
@@ -55,9 +66,10 @@ jobs:
           Nightly build from main @ ${{ github.sha }} ($env:NIGHTLY_DATE).
 
           Assets:
-          - $env:ASSET_SC - self-contained win-x64 (~70 MB zip), no runtime required
-          - $env:ASSET_FD - framework-dependent (~0.1 MB), needs .NET 10 Desktop Runtime
+          - $env:ASSET_SC - portable self-contained win-x64 (~70 MB zip), no runtime required
+          - $env:ASSET_FD - portable framework-dependent (~0.1 MB), needs .NET 10 Desktop Runtime
+          - $env:ASSET_SETUP - Inno Setup installer (per-user, self-contained payload, no runtime)
 
           Config: %AppData%\DesktopSpark\config.json (see config.sample.json).
           "@
-          gh release create nightly $env:ASSET_SC $env:ASSET_FD --prerelease --title "Nightly $env:NIGHTLY_DATE" --notes $notes
+          gh release create nightly $env:ASSET_SC $env:ASSET_FD $env:ASSET_SETUP --prerelease --title "Nightly $env:NIGHTLY_DATE" --notes $notes
