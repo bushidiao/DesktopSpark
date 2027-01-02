@@ -82,13 +82,27 @@
                    FontWeight="SemiBold" Foreground="{DynamicResource M3.OnSurface}"
                    Text="配置" />
 
-        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-          <TextBlock x:Name="ConfigLabel" FontSize="12"
+        <!-- Config file row: label left gutter, enlarged active path filling the middle
+             (both gutters 8dp, edges aligned with every other row), trash-icon delete
+             button trailing right. -->
+        <Grid Margin="0,4,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="ConfigLabel" VerticalAlignment="Center" FontSize="12"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置文件" />
-          <TextBlock x:Name="ConfigPathText" Margin="8,0,0,0" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}"
-                     TextTrimming="CharacterEllipsis" MaxWidth="240" />
-        </StackPanel>
+          <TextBlock x:Name="ConfigPathText" Grid.Column="1" Margin="8,0,8,0"
+                     VerticalAlignment="Center" FontSize="14" FontWeight="Medium"
+                     Foreground="{DynamicResource M3.OnSurface}"
+                     TextTrimming="CharacterEllipsis" />
+          <Button x:Name="DeleteConfigButton" Grid.Column="2"
+                  Style="{StaticResource M3EIconRound}" Padding="0"
+                  Click="DeleteConfigButton_Click" ToolTip="删除配置文件">
+            <materialDesign:PackIcon Kind="TrashCanOutline" Width="20" Height="20" />
+          </Button>
+        </Grid>
 
         <!-- Config path is the import control: type/paste a full path and press Enter, or hit
              Browse to pick a file (it fills the box and imports immediately). The chosen file
