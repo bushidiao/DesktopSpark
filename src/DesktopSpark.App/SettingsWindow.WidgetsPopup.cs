@@ -94,7 +94,9 @@ public partial class SettingsWindow
         // Header: title + widget name + round close button. Row 0 is a fixed 40px band so the
         // headline's vertical center and the close button's center land on the same line; the
         // small top inset keeps the band near the shell top.
-        Grid header = new() { Margin = new Thickness(0, 3, 0, 2) };
+        // Top inset 12 puts the header band at shell+24, matching the shell's 24px right inset
+        // so the close button's top and right margins are identical.
+        Grid header = new() { Margin = new Thickness(0, 12, 0, 2) };
         header.MouseLeftButtonDown += (_, e) =>
         {
             // Ignore drags started on the close button so it stays clickable.
@@ -142,7 +144,7 @@ public partial class SettingsWindow
             Padding = new Thickness(0),
             ToolTip = Lang.T("关闭", "Close"),
             Content = new PackIcon { Kind = PackIconKind.Close, Width = 20, Height = 20 },
-            VerticalAlignment = VerticalAlignment.Center, // centers on the title band
+            VerticalAlignment = VerticalAlignment.Top, // top margin equals the shell's right inset
         };
         Grid.SetColumn(closeButton, 1);
         Grid.SetRow(closeButton, 0);
@@ -157,7 +159,8 @@ public partial class SettingsWindow
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
-        StackPanel body = new();
+        // Bottom breathing room so the last combo's underline isn't clipped by the viewport.
+        StackPanel body = new() { Margin = new Thickness(0, 0, 0, 8) };
         scroll.Content = body;
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
