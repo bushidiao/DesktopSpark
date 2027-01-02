@@ -99,6 +99,10 @@ public partial class SettingsWindow : Window
         OpacityFollowBox.Unchecked += (_, _) => UpdateFollowUi();
         ClickThroughFollowBox.Checked += (_, _) => UpdateFollowUi();
         ClickThroughFollowBox.Unchecked += (_, _) => UpdateFollowUi();
+        WidgetsFollowBox.Checked += (_, _) => UpdateFollowUi();
+        WidgetsFollowBox.Unchecked += (_, _) => UpdateFollowUi();
+        WidgetAddButton.Click += WidgetAddButton_Click;
+        WidgetImportButton.Click += WidgetImportButton_Click;
         WallpaperColorBox.Checked += (_, _) => UpdateColorFieldVisibility();
         WallpaperColorBox.Unchecked += (_, _) => UpdateColorFieldVisibility();
         ProfileCombo.SelectionChanged += ProfileCombo_SelectionChanged;
@@ -141,6 +145,15 @@ public partial class SettingsWindow : Window
         AppSettingsButton.ToolTip = Lang.T("软件设置", "App settings");
         TextCloseButton.Content = Lang.T("关闭", "Close");
         ApplyButton.Content = Lang.T("保存", "Save");
+
+        // Widgets group: header strings + a full row rebuild so the edge selectors, size
+        // hints and follow-thickness labels re-render in the new language. RebuildWidgetRows
+        // suppresses LiveApply internally; it never writes the model (values come from it).
+        WidgetsText.Text = Lang.T("小组件", "Widgets");
+        WidgetsFollowBox.ToolTip = Lang.T("跟随默认方案的组件列表", "Follow the default plan's widget list");
+        WidgetAddButton.Content = Lang.T("添加小组件", "Add widget");
+        WidgetImportButton.Content = Lang.T("导入组件…", "Import widget…");
+        RebuildWidgetRows();
     }
 
     private FrameSettings Settings => OverlayManager.Settings;
@@ -313,6 +326,7 @@ public partial class SettingsWindow : Window
         WallpaperFollowBox.IsChecked = !p.FollowWallpaperColor;
         OpacityFollowBox.IsChecked = !p.FollowOpacity;
         ClickThroughFollowBox.IsChecked = !p.FollowClickThrough;
+        WidgetsFollowBox.IsChecked = !p.FollowWidgets;
         ColorBox.Text = p.Color;
         OpacitySlider.Value = p.Opacity;
         ClickThroughBox.IsChecked = p.ClickThrough;
@@ -337,6 +351,9 @@ public partial class SettingsWindow : Window
         UpdateColorFieldVisibility();
         UpdateSwatch();
         UpdateOpacityText();
+        // A config reload can keep the same slot key and follow state (UpdateFollowUi would
+        // skip the rebuild); force fresh rows so the displayed list matches the reloaded model.
+        RebuildWidgetRows();
         // Sync the overlays with the freshly loaded profile (flags are fresh after UpdateFollowUi).
         LiveApply();
     }
@@ -466,6 +483,25 @@ public partial class SettingsWindow : Window
         }
 
         ClickThroughBox.IsEnabled = !followClickThrough;
+
+        // Widgets group: checkbox checked = this plan's own list; unchecked (non-default only)
+        // shows the default plan's list read-only. The default profile hides the checkbox and
+        // always edits its own list. Rows rebuild only when the displayed source or the
+        // read-only state actually changes (LoadProfileIntoFields forces a fresh rebuild).
+        bool followWidgets = !isDefault && WidgetsFollowBox.IsChecked != true;
+        if (!isDefault)
+        {
+            p.FollowWidgets = followWidgets;
+        }
+
+        WidgetsFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+        WidgetRowsPanel.Margin = new Thickness(indent, 8, 0, 0);
+        WidgetAddButton.IsEnabled = !followWidgets;
+
+        if (_widgetRowsSourceKey != (followWidgets ? "default" : _selectedProfileKey) || _widgetRowsReadOnly != followWidgets)
+        {
+            RebuildWidgetRows();
+        }
 
         if (!isDefault)
         {
@@ -633,6 +669,7 @@ public partial class SettingsWindow : Window
         profile.FollowWallpaperColor = !isDefault && WallpaperFollowBox.IsChecked != true;
         profile.FollowOpacity = !isDefault && OpacityFollowBox.IsChecked != true;
         profile.FollowClickThrough = !isDefault && ClickThroughFollowBox.IsChecked != true;
+        profile.FollowWidgets = !isDefault && WidgetsFollowBox.IsChecked != true;
 
         if (!profile.FollowThickness)
         {

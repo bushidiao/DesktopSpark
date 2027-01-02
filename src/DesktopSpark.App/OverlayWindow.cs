@@ -25,6 +25,7 @@ public sealed class OverlayWindow : Window
     private FrameSettings Settings => OverlayManager.Settings;
     private readonly WinRect _bounds;
     private readonly IntPtr _monitor;
+    private WidgetLayer? _widgets;
 
     public OverlayWindow(FrameSettings settings, MonitorDescriptor monitor)
     {
@@ -44,6 +45,10 @@ public sealed class OverlayWindow : Window
         UseLayoutRounding = true;
 
         SourceInitialized += (_, _) => InitializeOverlay();
+        // Widget hosts follow the overlay's visibility (Ctrl+Alt+V); the initial false→true
+        // transition is harmless because hosts are only created in InitializeOverlay.
+        IsVisibleChanged += (_, _) => _widgets?.SetVisible(IsVisible);
+        Closed += (_, _) => _widgets?.Dispose();
         Loaded += (_, _) =>
         {
             if (Content is SparkFrame frame)
@@ -87,8 +92,9 @@ public sealed class OverlayWindow : Window
         var frame = new SparkFrame
         {
             HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
-            VerticalAlignment = System.Windows.VerticalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
         };
+        _widgets = new WidgetLayer(Monitor, _bounds);
         ApplyProfile(frame, animateThickness: false);
         Content = frame;
 
@@ -128,6 +134,11 @@ public sealed class OverlayWindow : Window
         {
             frame.Color = profile.Color;
         }
+
+        // Widgets always render with the live band colour (profile colour, or the last
+        // wallpaper sample while sampling is on) and follow thickness changes.
+        _widgets?.UpdateColor(frame.Color);
+        _widgets?.Sync(profile, animateThickness);
     }
 
     /// <summary>Focus changed: re-applies the whole profile for the new focus key (thickness animated).</summary>
@@ -162,6 +173,7 @@ public sealed class OverlayWindow : Window
         if (!profile.WallpaperColor)
         {
             frame.Color = profile.Color;
+            _widgets?.UpdateColor(frame.Color);
             return;
         }
 
@@ -209,6 +221,7 @@ public sealed class OverlayWindow : Window
                 if (colour is not null)
                 {
                     frame.Color = colour;
+                    _widgets?.UpdateColor(colour);
                 }
             }));
         });

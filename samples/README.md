@@ -1,0 +1,89 @@
+# DesktopSpark 小组件（Widget）示例插件
+
+本目录是两个可独立导入的 WPF 小组件插件示例。每个工程编译出一个松散 DLL，
+在软件主页 **小组件** 区块点 **"导入组件…"** 选择该 DLL 即可使用；
+宿主会把 DLL 复制到 `%APPDATA%\DesktopSpark\widgets\` 并加载，
+每个摆放实例在边框带上创建一个按 `PreferredAspect` 缩放的视图。
+
+| 示例 | 用途 | 类 |
+|---|---|---|
+| `Widgets.Clock` | 边框上显示当前时间，左键点击复制到剪贴板 | `Widgets.Clock.ClockWidget` |
+| `Widgets.BasaltSpeed` | 轮询 Basalt 引擎 `/metrics`，实时显示解码速度（token/s） | `Widgets.BasaltSpeed.BasaltSpeedWidget` |
+
+两个工程互不依赖，只共同引用契约库 `src/DesktopSpark.Widgets`（`Private=false`，
+不会把契约 DLL 拷进插件输出目录）。
+
+## 构建
+
+```powershell
+dotnet build samples\Widgets.Clock -c Release
+dotnet build samples\Widgets.BasaltSpeed -c Release
+```
+
+产物（默认路径）：
+
+- `samples\Widgets.Clock\bin\Release\net10.0-windows\Widgets.Clock.dll`
+- `samples\Widgets.BasaltSpeed\bin\Release\net10.0-windows\Widgets.BasaltSpeed.dll`
+
+## 导入与配置
+
+软件内：主页 → 小组件区块 → **导入组件…** → 选中上面的 DLL。
+放置后在设置里可调整下列参数（均为字符串存储，非法值按默认回退）：
+
+### Clock
+
+| 键 | 说明 | 默认 |
+|---|---|---|
+| `format` | .NET `DateTime` 格式串，如 `HH:mm:ss`、`HH:mm`、`yyyy-MM-dd HH:mm` | `HH:mm:ss` |
+
+非法格式串自动回退 `HH:mm:ss`。左键点击显示区域即把当前时间文本复制到剪贴板
+（剪贴板被占用时重试一次，仍失败则静默忽略）。
+
+### Basalt Speed
+
+| 键 | 说明 | 默认 |
+|---|---|---|
+| `baseUrl` | Basalt metrics 服务地址；也可填 tailnet 地址，如 `https://desktop-ptb0vd3.tail878a30.ts.net:8443` | `http://127.0.0.1:8080` |
+| `pollSeconds` | 轮询间隔（秒），夹紧到 5..60 | `5` |
+| `mode` | `current`（当前速度）或 `average`（近期均值） | `current` |
+| `averageWindow` | 均值窗口：取最后 N 个非零样本，夹紧到 1..120 | `10` |
+
+左键点击立即强制刷新一次（不等定时器）。ToolTip 显示当前 `baseUrl`。
+
+## Basalt 字段映射
+
+数据源：`GET {baseUrl}/metrics`（无需鉴权，JSON）。
+
+- `history.tok_s`：按秒采样的解码速度（token/s），`0` 表示那一秒没在生成。
+  - **当前速度** = 数组最后一个非零值；
+  - **近期均值** = 最后 `averageWindow` 个非零值的平均。
+- `models[0].status.value`：模型状态。`sleeping` 时速度为 0 属正常，显示 `idle`。
+- 其它字段（`history.slot_tok_s`、`prefill_tok_s_mean`、`gpus`、`gaps`、`totals`）不使用。
+
+显示规则：
+
+- 正常在线：主行数值（≥100 用 `0` 格式，否则 `0.0`，InvariantCulture），
+  副行 `tok/s · now` 或 `tok/s · avg`（随 `mode`）。
+- `sleeping`，或当前为 0 且没有任何非零样本 → 副行 `idle`。
+- 非 2xx / 超时（3 秒）/ 连接失败 / 非法 `baseUrl` / JSON 解析失败 → 副行 `offline`。
+- 首次加载中 → `…`。
+
+轮询间隔强制 ≥5 秒（服务方要求别每秒打接口）；请求带防重入保护，
+视图卸载时停止定时器并取消在途请求。
+
+## 插件开发契约摘要
+
+1. 工程形态：`net10.0-windows` 类库 + `UseWPF=true`，`ProjectReference` 引用
+   `src/DesktopSpark.Widgets/DesktopSpark.Widgets.csproj` 并设 `Private=false`。
+2. 实现 `DesktopSpark.Widgets.ISparkWidget`：`Id`（配置里存的稳定标识）、
+   `DisplayName`、`PreferredAspect`（沿边尺寸 ÷ 带宽）、`Settings`（声明式参数）、
+   `CreateView(WidgetContext)`。
+3. 视图用纯 C# 代码构建（不要 XAML/BAML，松散 DLL 加载 BAML 资源不稳）；
+   用 `Viewbox` 让内容随边框厚度等比缩放；颜色取 `ctx.Environment.ForegroundColor`
+   并订阅 `ctx.EnvironmentChanged` 更新。
+4. 参数经 `ctx.GetSetting(key, fallback)` 读取（空串回退 fallback），自行夹紧/校验。
+5. 导入时只拷插件 DLL 一个文件进 widgets 目录，**不要**把 `DesktopSpark.Widgets.dll`
+   一起拷进去（宿主自带契约程序集）。
+
+> The two sample projects are independent class libraries; build each with
+> `dotnet build`, then import the single output DLL via the app's widget importer.

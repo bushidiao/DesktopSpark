@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DesktopSpark.Interop\DesktopSpark.Interop.csproj" />
+    <ProjectReference Include="..\DesktopSpark.Widgets\DesktopSpark.Widgets.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="MaterialDesignThemes" Version="5.4.0" />

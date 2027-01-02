@@ -24,6 +24,7 @@ public partial class App : System.Windows.Application
 
         FrameSettings settings = FrameSettings.Load();
         Lang.Set(settings.Language);
+        WidgetRegistry.LoadAll();
         OverlayManager.ShowAll(settings);
 
         // Per-app focus tracking: seed the overlays with the current focus key, then

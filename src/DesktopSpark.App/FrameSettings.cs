@@ -5,6 +5,53 @@ using System.Text.Json.Serialization;
 namespace DesktopSpark.App;
 
 /// <summary>
+/// One widget placed on a border edge: which widget (by id), where along the edge it sits,
+/// how its size relates to the band thickness, and per-placement settings. Stored per profile.
+/// </summary>
+public sealed class WidgetPlacement
+{
+    /// <summary>Widget id (e.g. "clock") matching a registered plugin; blank = unconfigured slot.</summary>
+    [JsonPropertyName("widgetId")] public string WidgetId { get; set; } = "";
+
+    /// <summary>Edge the widget sits on: "top", "right", "bottom" or "left".</summary>
+    [JsonPropertyName("edge")] public string Edge { get; set; } = "top";
+
+    /// <summary>Position along the edge, normalized 0..1.</summary>
+    [JsonPropertyName("offset")] public double Offset { get; set; } = 0.5;
+
+    /// <summary>Whether the band-thickness-direction size follows the edge's effective thickness.</summary>
+    [JsonPropertyName("followThickness")] public bool FollowThickness { get; set; } = true;
+
+    /// <summary>When following thickness: band-thickness-direction size = effective thickness (DIP) x factor.</summary>
+    [JsonPropertyName("sizeFactor")] public double SizeFactor { get; set; } = 1.0;
+
+    /// <summary>When not following thickness: band-thickness-direction size in physical pixels.</summary>
+    [JsonPropertyName("size")] public double Size { get; set; } = 32;
+
+    /// <summary>Per-placement settings for this widget instance (values stored as strings).</summary>
+    [JsonPropertyName("settings")]
+    public Dictionary<string, string> Settings
+    {
+        get => _settings;
+        set => _settings = value ?? new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private Dictionary<string, string> _settings = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Deep copy with a fresh settings dictionary.</summary>
+    public WidgetPlacement Clone() => new()
+    {
+        WidgetId = WidgetId,
+        Edge = Edge,
+        Offset = Offset,
+        FollowThickness = FollowThickness,
+        SizeFactor = SizeFactor,
+        Size = Size,
+        Settings = new Dictionary<string, string>(_settings, StringComparer.OrdinalIgnoreCase),
+    };
+}
+
+/// <summary>
 /// One complete visual plan for the border band: thickness (uniform or per-side),
 /// corner rounding, colour (fixed or wallpaper-sampled), opacity and click-through.
 /// A plan applies as a whole whenever its focus key becomes active.
@@ -73,6 +120,8 @@ public sealed class Profile
 
     [JsonPropertyName("followClickThrough")] public bool FollowClickThrough { get; set; }
 
+    [JsonPropertyName("followWidgets")] public bool FollowWidgets { get; set; }
+
     /// <summary>Border colour, #RRGGBB or #AARRGGBB.</summary>
     [JsonPropertyName("color")] public string Color { get; set; } = "#000000";
 
@@ -84,6 +133,9 @@ public sealed class Profile
 
     /// <summary>Border colour follows the sampled average colour of the desktop backdrop.</summary>
     [JsonPropertyName("wallpaperColor")] public bool WallpaperColor { get; set; }
+
+    /// <summary>Widget placements on the border; empty list when the profile has none.</summary>
+    [JsonPropertyName("widgets")] public List<WidgetPlacement> Widgets { get; set; } = new();
 }
 
 /// <summary>
@@ -187,6 +239,11 @@ public sealed class FrameSettings
             eff.ClickThrough = def.ClickThrough;
         }
 
+        if (profile.FollowWidgets)
+        {
+            eff.Widgets = def.Widgets?.Select(w => w.Clone()).ToList() ?? new List<WidgetPlacement>();
+        }
+
         return eff;
     }
 
@@ -211,10 +268,12 @@ public sealed class FrameSettings
         FollowWallpaperColor = source.FollowWallpaperColor,
         FollowOpacity = source.FollowOpacity,
         FollowClickThrough = source.FollowClickThrough,
+        FollowWidgets = source.FollowWidgets,
         Color = source.Color,
         Opacity = source.Opacity,
         ClickThrough = source.ClickThrough,
         WallpaperColor = source.WallpaperColor,
+        Widgets = source.Widgets?.Select(w => w.Clone()).ToList() ?? new List<WidgetPlacement>(),
     };
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -294,6 +353,7 @@ public sealed class FrameSettings
                     if (loaded is not null)
                     {
                         MigrateLegacyFlatKeys(loaded, json);
+                        NormalizeWidgets(loaded);
                         return loaded;
                     }
                 }
@@ -413,6 +473,41 @@ public sealed class FrameSettings
         catch (JsonException)
         {
             // malformed legacy JSON: keep whatever the deserializer produced
+        }
+    }
+
+    /// <summary>
+    /// Guards against nulls in hand-edited or legacy JSON: missing widget lists, null settings
+    /// maps and blank edges get sane defaults so renderers never see null.
+    /// </summary>
+    private static void NormalizeWidgets(FrameSettings settings)
+    {
+        settings.AppProfiles ??= new(StringComparer.OrdinalIgnoreCase);
+        List<Profile> profiles = [settings.DefaultProfile];
+        if (settings.DesktopProfile is not null)
+        {
+            profiles.Add(settings.DesktopProfile);
+        }
+
+        profiles.AddRange(settings.AppProfiles.Values);
+        foreach (Profile profile in profiles)
+        {
+            profile.Widgets ??= new();
+            for (int i = profile.Widgets.Count - 1; i >= 0; i--)
+            {
+                WidgetPlacement? widget = profile.Widgets[i];
+                if (widget is null)
+                {
+                    profile.Widgets.RemoveAt(i);
+                    continue;
+                }
+
+                widget.Settings ??= new(StringComparer.OrdinalIgnoreCase);
+                if (string.IsNullOrWhiteSpace(widget.Edge))
+                {
+                    widget.Edge = "top";
+                }
+            }
         }
     }
 

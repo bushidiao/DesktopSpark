@@ -8,7 +8,9 @@
     "color": "#000000",
     "opacity": 1.0,
     "clickThrough": true,
-    "wallpaperColor": false
+    "wallpaperColor": false,
+    "followWidgets": false,
+    "widgets": []
   },
   "desktop": null,
   "apps": {}
