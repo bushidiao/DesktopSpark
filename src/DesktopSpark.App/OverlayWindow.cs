@@ -108,7 +108,7 @@ public sealed class OverlayWindow : Window
     /// curve), corner radius, band opacity and colour — the sampled wallpaper colour when
     /// the profile asks for it, else the profile's own colour.
     /// </summary>
-    private void ApplyProfile(SparkFrame frame, bool animateThickness)
+    private void ApplyProfile(SparkFrame frame, bool animateThickness, bool pulse = false)
     {
         Profile profile = Settings.EffectiveProfile(OverlayManager.FocusKey);
 
@@ -138,7 +138,7 @@ public sealed class OverlayWindow : Window
         // Widgets always render with the live band colour (profile colour, or the last
         // wallpaper sample while sampling is on) and follow thickness changes.
         _widgets?.UpdateColor(frame.Color);
-        _widgets?.Sync(profile, animateThickness);
+        _widgets?.Sync(profile, animateThickness, pulse);
     }
 
     /// <summary>Focus changed: re-applies the whole profile for the new focus key (thickness animated).</summary>
@@ -146,7 +146,7 @@ public sealed class OverlayWindow : Window
     {
         if (Content is SparkFrame frame)
         {
-            ApplyProfile(frame, animateThickness: true);
+            ApplyProfile(frame, animateThickness: true, pulse: true);
         }
     }
 
@@ -155,7 +155,7 @@ public sealed class OverlayWindow : Window
     {
         if (Content is SparkFrame frame)
         {
-            ApplyProfile(frame, animateThickness: true);
+            ApplyProfile(frame, animateThickness: true, pulse: true);
             _backdropDirty = true;
             UpdateSampledColor(frame);
         }

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using DesktopSpark.Interop;
 using DesktopSpark.Widgets;
 
@@ -22,6 +23,9 @@ public sealed class WidgetHostWindow : Window
 {
     private const int WM_MOUSEACTIVATE = 0x0021;
     private const int WM_DPICHANGED = 0x02E0;
+
+    // Blur radius at the ends of the show/hide transition (0 when fully settled).
+    private const double BlurRadius = 16;
     private const int MA_NOACTIVATE = 3;
 
     /// <summary>Canonical edge token: "top", "right", "bottom" or "left" (blank/unknown → "top").</summary>
@@ -118,14 +122,113 @@ public sealed class WidgetHostWindow : Window
 
         // Near-transparent (alpha 1) background keeps the whole host rect hit-testable even
         // where the plugin draws nothing; ClipToBounds stops plugin content painting outside.
+        _blur = new BlurEffect { Radius = BlurRadius };
         Content = new Border
         {
             Background = HitTestBackground,
             ClipToBounds = true,
+            Effect = _blur,
             Child = descriptor.CreateView(Context),
         };
 
+        // Start invisible + blurred; the first Loaded fades in and unblurs, matching the
+        // blur-out played before Hide.
+        Opacity = 0;
+        Loaded += (_, _) => PlayBlurIn();
         SourceInitialized += OnSourceInitialized;
+    }
+
+    private readonly BlurEffect _blur;
+
+    /// <summary>Blur + fade the widget in (first show and re-shows retarget from the current value).</summary>
+    private void PlayBlurIn()
+    {
+        BeginAnimation(OpacityProperty, null);
+        _blur.BeginAnimation(BlurEffect.RadiusProperty, null);
+        // 600 ms: radius clears linearly while opacity eases OUT fast (ghost appears early),
+        // so the early-mid frames show a blurred, mostly-visible widget sharpening into place.
+        _blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(400)));
+        BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(400))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        });
+    }
+
+    /// <summary>Blur + fade the widget out, then Hide on completion.</summary>
+    private void PlayBlurOut(Action? afterHide = null)
+    {
+        BeginAnimation(OpacityProperty, null);
+        _blur.BeginAnimation(BlurEffect.RadiusProperty, null);
+        // Mirrored 600 ms: radius rises linearly so the blur stays visible through the middle
+        // while opacity eases IN (ghost lingers blurred at high visibility, fades late);
+        // hides once the fade completes.
+        var opacityOut = new DoubleAnimation(0, TimeSpan.FromMilliseconds(400))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+        };
+        opacityOut.Completed += (_, _) =>
+        {
+            Hide();
+            afterHide?.Invoke();
+        };
+        BeginAnimation(OpacityProperty, opacityOut);
+        // Radius eases OUT so the blur is strong while opacity is still high: without this the
+        // blur only peaks at the tail when the widget is already near-invisible (instant vanish).
+        _blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(BlurRadius, TimeSpan.FromMilliseconds(400))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+    }
+
+    /// <summary>
+    /// Quick in-place blur pulse for plan switches that keep the widget on the same edge:
+    /// radius 16→0 and opacity 0.4→1 over 300 ms, no hide/re-show cycle.
+    /// </summary>
+    public void PlayBlurPulseIn()
+    {
+        BeginAnimation(OpacityProperty, null);
+        _blur.BeginAnimation(BlurEffect.RadiusProperty, null);
+        _blur.Radius = BlurRadius;
+        _blur.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(300)));
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0.4, 1, TimeSpan.FromMilliseconds(300))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        });
+    }
+
+    /// <summary>
+    /// Swaps the plugin view in place when a plan switch keeps the widget on the same edge:
+    /// no blur/fade cycle — fresh view with the new placement and environment, window stays
+    /// visible at full opacity with zero blur radius.
+    /// </summary>
+    public void SwapView(WidgetDescriptor descriptor, WidgetPlacement placement, WidgetEnvironment environment)
+    {
+        BeginAnimation(OpacityProperty, null);
+        Opacity = 1;
+        _blur.BeginAnimation(BlurEffect.RadiusProperty, null);
+        _blur.Radius = 0;
+        Placement = placement;
+        UpdateEnvironment(environment);
+        if (Content is Border border)
+        {
+            border.Child = descriptor.CreateView(Context);
+        }
+    }
+
+    /// <summary>
+    /// Blur + fade out and then dispose the window: the exit used when a plan switch drops the
+    /// widget or a settings rebuild replaces it, so disappearing widgets blur away like the
+    /// Ctrl+Alt+V hide does instead of vanishing instantly.
+    /// &lt;/summary&gt;
+    public void BlurOutAndDispose()
+    {
+        if (!IsVisible)
+        {
+            Dispose();
+            return;
+        }
+
+        PlayBlurOut(() => Dispose());
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -171,16 +274,21 @@ public sealed class WidgetHostWindow : Window
         HostHeight = _targetH;
     }
 
-    /// <summary>Shows/hides the host together with its overlay.</summary>
+    /// <summary>Shows/hides the host together with its overlay, with a blur transition.</summary>
     public void SetVisible(bool visible)
     {
         if (visible)
         {
-            Show();
+            if (!IsVisible)
+            {
+                Show();
+            }
+
+            PlayBlurIn();
         }
         else
         {
-            Hide();
+            PlayBlurOut();
         }
     }
 

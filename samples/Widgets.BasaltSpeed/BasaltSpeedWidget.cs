@@ -19,6 +19,10 @@ public sealed class BasaltSpeedWidget : ISparkWidget
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(3) };
 
+    // Last successfully decoded speed, shared across view rebuilds (plan switches swap the view
+    // in place): a fresh view prefills this instead of showing "…" until the first poll lands.
+    private static double _staticLastGood;
+
     public string Id => "basalt-speed";
 
     public string DisplayName => "Basalt Speed";
@@ -32,6 +36,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         new WidgetSetting { Key = "mode", Label = "显示模式", Kind = WidgetSettingKind.Choice, DefaultValue = "current", Choices = new[] { "current", "average" } },
         new WidgetSetting { Key = "averageWindow", Label = "均值窗口(样本数)", Kind = WidgetSettingKind.Integer, DefaultValue = "10" },
         new WidgetSetting { Key = "weight", Label = "字重", Kind = WidgetSettingKind.Choice, DefaultValue = "SemiBold", Choices = new[] { "Light", "Normal", "SemiBold", "Bold" } },
+        new WidgetSetting { Key = "sizePercent", Label = "数字字号(%)", Kind = WidgetSettingKind.Integer, DefaultValue = "100" },
         new WidgetSetting { Key = "transition", Label = "切换效果", Kind = WidgetSettingKind.Choice, DefaultValue = "direct", Choices = new[] { "direct", "blur" } },
     };
 
@@ -70,7 +75,11 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         // layout. Font sizes are proportional to the band thickness; vertical bands cap the
         // main line against the band width (the tight axis there).
         bool horizontal = context.Edge.Trim().ToLowerInvariant() is "top" or "bottom";
-        double ComputeMainFont(double bandDip) => Math.Min(44.0, bandDip * (horizontal ? 0.65 : 0.38));
+        // Token-number font size percentage: scales the thickness-proportional main line (and
+        // the derived unit font) with a 40..200 clamp, like the clock widget's sizePercent.
+        int sizePercent = ClampInt(context.GetSetting("sizePercent", "100"), 40, 200, 100);
+        double sizeScale = sizePercent / 100.0;
+        double ComputeMainFont(double bandDip) => Math.Min(44.0 * sizeScale, bandDip * (horizontal ? 0.65 : 0.38) * sizeScale);
         double ComputeUnitFont(double mainFont) => mainFont * 0.5;
 
         double bandDip = context.Environment.ThicknessDip;
@@ -91,7 +100,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         };
         var transition = new TextTransition(charFactory, ComputeMainFont(bandDip));
         transition.SetMode(transitionMode);
-        transition.SetInitial("…");
+        transition.SetInitial(_staticLastGood > 0 ? BasaltMetrics.FormatSpeed(_staticLastGood) : "…");
 
         // Unit label simplified to a plain "tok/s"; on horizontal edges it sits inline left
         // of the number, on vertical edges as the second line.
@@ -132,14 +141,36 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             ToolTip = baseUrl,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
+            // Invisible until the first fetch resolves (see Reveal below) so a fresh view never
+            // pops "–"/"…" and then jumps to the real number.
+            Opacity = 0,
             Child = panel,
         };
+
+        // Reveal-on-value: fade the view in once the first metrics response lands, or after a
+        // short fallback timeout when the endpoint is unreachable.
+        bool revealed = false;
+        DispatcherTimer? revealFallback = null;
+        void Reveal()
+        {
+            if (revealed)
+            {
+                return;
+            }
+
+            revealed = true;
+            revealFallback?.Stop();
+            root.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(150))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            });
+        }
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(pollSeconds) };
         EventHandler? tickHandler = null;
         CancellationTokenSource? cts = null;
         bool fetching = false;
-        double lastGood = 0; // last displayed speed, used to prefill when data is missing
+        double lastGood = _staticLastGood; // last displayed speed, used to prefill when data is missing
 
         void SetOffline()
         {
@@ -161,6 +192,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
                 double value = mode == "average" ? result.Average : result.Current;
                 transition.Change(BasaltMetrics.FormatSpeed(value));
                 lastGood = value;
+                _staticLastGood = value;
                 return;
             }
 
@@ -215,6 +247,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             finally
             {
                 fetching = false;
+                Reveal(); // first response (success or failure) resolved: show the value
             }
         }
 
@@ -234,6 +267,9 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             cts = new CancellationTokenSource();
             _ = FetchAsync(); // immediate first pull
             timer.Start();
+            revealFallback = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+            revealFallback.Tick += (_, _) => Reveal(); // unreachable endpoint: don't stay blank
+            revealFallback.Start();
         }
 
         void OnUnloaded(object sender, RoutedEventArgs e)
@@ -246,6 +282,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             }
 
             timer.Stop();
+            revealFallback?.Stop();
             cts?.Cancel();
             cts?.Dispose();
             cts = null;

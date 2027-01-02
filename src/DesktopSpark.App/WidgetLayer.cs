@@ -53,14 +53,16 @@ public sealed class WidgetLayer : IDisposable
     /// rebuilds), disposes surplus slots, creates missing ones. Thickness changes animate with the
     /// band when <paramref name="animate"/> is set; the very first placement of a host never does.
     /// </summary>
-    public void Sync(Profile profile, bool animate)
+    public void Sync(Profile profile, bool animate, bool pulse = false)
     {
         IReadOnlyList<WidgetPlacement> placements = profile.Widgets ?? new List<WidgetPlacement>();
 
         while (_slots.Count > placements.Count)
         {
             int last = _slots.Count - 1;
-            _slots[last]?.Dispose();
+            // Blur + fade out before disposal so a plan switch that drops widgets (e.g. no
+            // widgets in the newly focused app's plan) doesn't pop them off the band instantly.
+            _slots[last]?.BlurOutAndDispose();
             _slots.RemoveAt(last);
             _sigSlots.RemoveAt(last);
         }
@@ -91,22 +93,46 @@ public sealed class WidgetLayer : IDisposable
             WidgetHostWindow? host = _slots[i];
             string sig = PlacementSignature(placement);
 
-            if (host is not null && Matches(host.Placement, placement) && _sigSlots[i] == sig)
+            WidgetDescriptor? descriptor = WidgetRegistry.Find(placement.WidgetId);
+            if (descriptor is null)
+            {
+                _slots[i] = null;
+                _sigSlots[i] = string.Empty;
+                continue; // unregistered widget: empty slot, never crash
+            }
+
+            if (host is not null && _sigSlots[i] == sig)
             {
                 host.Placement = placement;
                 host.UpdateEnvironment(WithThickness(environment, ThicknessDip(profile, placement, scale)));
                 MoveTo(host, profile, placement, scale, animate);
+                if (pulse)
+                {
+                    host.PlayBlurPulseIn(); // plan switch: blur pulse in place, no hide/re-show
+                }
+
                 continue;
             }
 
-            host?.Dispose();
-            _slots[i] = null;
-
-            WidgetDescriptor? descriptor = WidgetRegistry.Find(placement.WidgetId);
-            if (descriptor is null)
+            if (host is not null && string.Equals(host.Placement.Edge, placement.Edge, StringComparison.OrdinalIgnoreCase))
             {
-                continue; // unregistered widget: empty slot, never crash
+                // Plan switch kept the widget on the same edge: swap the view in place so it
+                // never hides and re-shows; only settings/environment refresh, with a blur pulse.
+                host.SwapView(descriptor, placement,
+                    WithThickness(environment, ThicknessDip(profile, placement, scale)));
+                MoveTo(host, profile, placement, scale, animate);
+                if (pulse)
+                {
+                    host.PlayBlurPulseIn();
+                }
+
+                _sigSlots[i] = sig;
+                continue;
             }
+
+            // Edge changed or first placement: blur away the outgoing host, create fresh.
+            host?.BlurOutAndDispose();
+            _slots[i] = null;
 
             var created = new WidgetHostWindow(descriptor, placement,
                 WithThickness(environment, ThicknessDip(profile, placement, scale)));
