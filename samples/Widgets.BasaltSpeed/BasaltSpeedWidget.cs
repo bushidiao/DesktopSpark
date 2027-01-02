@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
@@ -22,7 +22,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(3) };
 
     // Last successfully decoded speed, shared across view rebuilds (plan switches swap the view
-    // in place): a fresh view prefills this instead of showing "鈥? until the first poll lands.
+    // in place): a fresh view prefills this instead of showing "…" until the first poll lands.
     private static double _staticLastGood;
 
     public string Id => "basalt-speed";
@@ -33,14 +33,14 @@ public sealed class BasaltSpeedWidget : ISparkWidget
 
     public IReadOnlyList<WidgetSetting> Settings { get; } = new[]
     {
-        new WidgetSetting { Key = "baseUrl", Label = "Metrics 鍦板潃", Kind = WidgetSettingKind.Text, DefaultValue = DefaultBaseUrl },
-        new WidgetSetting { Key = "pollSeconds", Label = "杞闂撮殧(绉?", Kind = WidgetSettingKind.Integer, DefaultValue = "5" },
-        new WidgetSetting { Key = "mode", Label = "鏄剧ず妯″紡", Kind = WidgetSettingKind.Choice, DefaultValue = "current", Choices = new[] { "current", "average" } },
-        new WidgetSetting { Key = "averageWindow", Label = "鍧囧€肩獥鍙?鏍锋湰鏁?", Kind = WidgetSettingKind.Integer, DefaultValue = "10" },
-        new WidgetSetting { Key = "weight", Label = "瀛楅噸", Kind = WidgetSettingKind.Choice, DefaultValue = "SemiBold", Choices = new[] { "Light", "Normal", "SemiBold", "Bold" } },
-        new WidgetSetting { Key = "sizePercent", Label = "鏁板瓧瀛楀彿(%)", Kind = WidgetSettingKind.Integer, DefaultValue = "100" },
-        new WidgetSetting { Key = "transition", Label = "鍒囨崲鏁堟灉", Kind = WidgetSettingKind.Choice, DefaultValue = "direct", Choices = new[] { "direct", "blur" } },
-        new WidgetSetting { Key = "showIcon", Label = "閫熷害鍥炬爣", Kind = WidgetSettingKind.Choice, DefaultValue = "show", Choices = new[] { "show", "hide" } },
+        new WidgetSetting { Key = "baseUrl", Label = "Metrics 地址", Kind = WidgetSettingKind.Text, DefaultValue = DefaultBaseUrl },
+        new WidgetSetting { Key = "pollSeconds", Label = "轮询间隔(秒)", Kind = WidgetSettingKind.Integer, DefaultValue = "5" },
+        new WidgetSetting { Key = "mode", Label = "显示模式", Kind = WidgetSettingKind.Choice, DefaultValue = "current", Choices = new[] { "current", "average" } },
+        new WidgetSetting { Key = "averageWindow", Label = "均值窗口(样本数)", Kind = WidgetSettingKind.Integer, DefaultValue = "10" },
+        new WidgetSetting { Key = "weight", Label = "字重", Kind = WidgetSettingKind.Choice, DefaultValue = "SemiBold", Choices = new[] { "Light", "Normal", "SemiBold", "Bold" } },
+        new WidgetSetting { Key = "sizePercent", Label = "数字字号(%)", Kind = WidgetSettingKind.Integer, DefaultValue = "100" },
+        new WidgetSetting { Key = "transition", Label = "切换效果", Kind = WidgetSettingKind.Choice, DefaultValue = "direct", Choices = new[] { "direct", "blur" } },
+        new WidgetSetting { Key = "showIcon", Label = "速度图标", Kind = WidgetSettingKind.Choice, DefaultValue = "show", Choices = new[] { "show", "hide" } },
     };
 
     public FrameworkElement CreateView(WidgetContext context)
@@ -105,7 +105,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         };
         var transition = new TextTransition(charFactory, ComputeMainFont(bandDip));
         transition.SetMode(transitionMode);
-        transition.SetInitial(_staticLastGood > 0 ? BasaltMetrics.FormatSpeed(_staticLastGood) : "鈥?);
+        transition.SetInitial(_staticLastGood > 0 ? BasaltMetrics.FormatSpeed(_staticLastGood) : "…");
 
         // Unit label simplified to a plain "tok/s"; on horizontal edges it sits inline left
         // of the number, on vertical edges as the second line.
@@ -134,7 +134,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             var gaugeCanvas = new Canvas { Width = 24, Height = 24 };
             var arc = new Path
             {
-                // 240掳 arc through the top: left-low 鈫?top 鈫?right-low.
+                // 240° arc through the top: left-low → top → right-low.
                 Data = Geometry.Parse("M 4.21 16.5 A 9 9 0 1 1 19.79 16.5"),
                 Stroke = foreground,
                 StrokeThickness = 2.4,
@@ -210,7 +210,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
             // Invisible until the first fetch resolves (see Reveal below) so a fresh view never
-            // pops "鈥?/"鈥? and then jumps to the real number.
+            // pops "–"/"…" and then jumps to the real number.
             Opacity = 0,
             Child = panel,
         };
@@ -249,7 +249,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             }
             else
             {
-                transition.Change("鈥?);
+                transition.Change("–");
             }
         }
 
