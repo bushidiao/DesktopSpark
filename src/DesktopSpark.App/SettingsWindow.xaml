@@ -137,8 +137,9 @@
                   Content="添加方案" Click="ProfileAddButton_Click" />
         </StackPanel>
 
-        <!-- Follow-default checkboxes inline on each group's header row (bare square, no text) -->
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <!-- Follow-default checkboxes inline on each group's header row (bare square, no text);
+             group headers carry the wider inter-group spacing -->
+        <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
           <CheckBox x:Name="ThicknessFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
                     Foreground="{DynamicResource M3.OnSurface}" />
           <ToggleButton x:Name="UniformThicknessBox"
@@ -189,7 +190,7 @@
 
         <!-- Corner radius group: uniform switch collapses the 2x2 per-corner grid into the
              single field, mirroring the thickness group -->
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
           <CheckBox x:Name="CornerFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
                     Foreground="{DynamicResource M3.OnSurface}" />
           <ToggleButton x:Name="UniformCornerBox"
@@ -238,7 +239,7 @@
 
         <!-- Color field with leading follow checkbox and trailing 24dp swatch (live preview);
              hidden while the wallpaper sampling switch below is on -->
-        <Grid x:Name="ColorFieldGrid" Margin="0,16,0,0">
+        <Grid x:Name="ColorFieldGrid" Margin="0,28,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -258,7 +259,7 @@
 
         <!-- Wallpaper sampling switch under the color field: toggling it hides the
              hex color field (ColorFieldGrid) and lets the border follow the wallpaper -->
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
           <CheckBox x:Name="WallpaperFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
                     Foreground="{DynamicResource M3.OnSurface}" />
           <ToggleButton x:Name="WallpaperColorBox"
@@ -273,7 +274,7 @@
       </StackPanel>
 
       <!-- Opacity: follow checkbox inline on the label row, live value right, M3 slider below -->
-      <Grid Grid.Row="2" Margin="0,16,0,4">
+      <Grid Grid.Row="2" Margin="0,28,0,4">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
@@ -293,7 +294,7 @@
 
       <!-- Click-through: follow checkbox inline on the switch row + M3 switch -->
       <StackPanel Grid.Row="4">
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
           <CheckBox x:Name="ClickThroughFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
                     Foreground="{DynamicResource M3.OnSurface}" />
           <ToggleButton x:Name="ClickThroughBox"

@@ -330,6 +330,17 @@ public partial class SettingsWindow : Window
         Profile p = GetSelectedProfile();
         Profile d = s.DefaultProfile;
 
+        // With the follow checkboxes present, indent every group's sub-rows so they align
+        // under the header column (checkbox gutter).
+        double indent = isDefault ? 0.0 : 32.0;
+        ThicknessGridTop.Margin = new Thickness(indent, 16, 0, 0);
+        ThicknessGridBottom.Margin = new Thickness(indent, 16, 0, 0);
+        UniformThicknessValueBox.Margin = new Thickness(indent, 16, 0, 0);
+        CornerRadiusGridTop.Margin = new Thickness(indent, 16, 0, 0);
+        CornerRadiusGridBottom.Margin = new Thickness(indent, 16, 0, 0);
+        UniformRadiusBox.Margin = new Thickness(indent, 16, 0, 0);
+        OpacitySlider.Margin = new Thickness(indent, 8, 0, 0);
+
         ThicknessFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
         bool followThickness = !isDefault && ThicknessFollowBox.IsChecked == true;
         if (followThickness)
