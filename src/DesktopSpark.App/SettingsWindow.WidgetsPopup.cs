@@ -86,13 +86,14 @@ public partial class SettingsWindow
             Opacity = 0.28,
         };
 
-        Grid root = new() { Margin = new Thickness(24, 16, 24, 24) };
+        Grid root = new() { Margin = new Thickness(24, 12, 24, 24) }; // main dialog's grid margin
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // header
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // scroll body
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // footer
 
-        // Header: title + widget name + round close button.
-        Grid header = new() { Margin = new Thickness(0, 0, 0, 12) };
+        // Header: title + widget name + round close button; vertical rhythm mirrors the main
+        // dialog's title row (0,4,0,2) + monitor subtitle (bottom 12).
+        Grid header = new() { Margin = new Thickness(0, 4, 0, 2) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         StackPanel headerText = new() { Orientation = Orientation.Vertical };
@@ -107,7 +108,7 @@ public partial class SettingsWindow
         {
             Text = widgetName,
             FontSize = 12,
-            Margin = new Thickness(0, 2, 0, 0),
+            Margin = new Thickness(0, 0, 0, 12), // main dialog's MonitorText bottom margin
             Foreground = TryFindResource("M3.OnSurfaceVariant") as System.Windows.Media.Brush ?? onSurface,
         });
         Grid.SetColumn(headerText, 0);
@@ -119,6 +120,8 @@ public partial class SettingsWindow
             Padding = new Thickness(0),
             ToolTip = Lang.T("关闭", "Close"),
             Content = new PackIcon { Kind = PackIconKind.Close, Width = 20, Height = 20 },
+            VerticalAlignment = VerticalAlignment.Top, // main dialog's title-bar button placement
+            Margin = new Thickness(0, 3, 0, 0),
         };
         Grid.SetColumn(closeButton, 1);
         header.Children.Add(closeButton);
