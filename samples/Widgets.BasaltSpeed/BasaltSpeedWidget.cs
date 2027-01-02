@@ -55,11 +55,13 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             _ => TextTransition.Mode.Direct,
         };
 
-        // Font sizes are proportional to the band thickness so the two-line layout fits on
-        // thin horizontal bands too (a fixed 44px main line made Viewbox shrink the sub-line
-        // into invisibility on thin edges). Width is the tight axis on vertical edges, so the
-        // sub-line is additionally capped against the band width.
-        double ComputeMainFont(double bandDip) => Math.Min(44.0, bandDip * 0.5);
+        // Layout follows the band orientation: horizontal edges (top/bottom) are short in
+        // height, so they get a single proportional line; vertical edges (left/right) are
+        // narrow in width but tall, so they get the stacked two-line layout. Font sizes are
+        // proportional to the band thickness; on vertical edges the sub-line is additionally
+        // capped against the band width (the tight axis there).
+        bool horizontal = context.Edge.Trim().ToLowerInvariant() is "top" or "bottom";
+        double ComputeMainFont(double bandDip) => Math.Min(44.0, bandDip * (horizontal ? 0.65 : 0.5));
         double ComputeSubFont(double bandDip, double mainFont) => Math.Min(mainFont * 0.45, bandDip * 0.16);
 
         double bandDip = context.Environment.ThicknessDip;
@@ -90,6 +92,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             Foreground = foreground,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
+            Visibility = horizontal ? Visibility.Collapsed : Visibility.Visible,
             Text = "…",
         };
 
