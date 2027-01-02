@@ -159,8 +159,8 @@ public sealed class FrameSettings
 {
     public const string ConfigFileName = "config.json";
 
-    /// <summary>UI language: "zh" (default) or "en", switched in the app-settings dialog.</summary>
-    [JsonPropertyName("language")] public string Language { get; set; } = "zh";
+    /// <summary>UI language: "en" (default) or "zh", switched in the app-settings dialog.</summary>
+    [JsonPropertyName("language")] public string Language { get; set; } = "en";
 
     /// <summary>Draw a frame on every monitor.</summary>
     [JsonPropertyName("allMonitors")] public bool AllMonitors { get; set; } = true;
