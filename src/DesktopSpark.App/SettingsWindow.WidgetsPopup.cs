@@ -92,8 +92,19 @@ public partial class SettingsWindow
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // footer
 
         // Header: title + widget name + round close button; vertical rhythm mirrors the main
-        // dialog's title row (0,4,0,2) + monitor subtitle (bottom 12).
-        Grid header = new() { Margin = new Thickness(0, 4, 0, 2) };
+        // dialog's title row + monitor subtitle (bottom 12). Top inset 0 so the headline ink
+        // lands at the same distance from the shell top as the main dialog's centered title.
+        Grid header = new() { Margin = new Thickness(0, 0, 0, 2) };
+        header.MouseLeftButtonDown += (_, e) =>
+        {
+            // Ignore drags started on the close button so it stays clickable.
+            if (e.OriginalSource is System.Windows.Controls.Primitives.ButtonBase)
+            {
+                return;
+            }
+
+            win.DragMove();
+        };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         StackPanel headerText = new() { Orientation = Orientation.Vertical };
