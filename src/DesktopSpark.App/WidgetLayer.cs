@@ -90,62 +90,75 @@ public sealed class WidgetLayer : IDisposable
         for (int i = 0; i < placements.Count; i++)
         {
             WidgetPlacement placement = placements[i];
-            WidgetHostWindow? host = _slots[i];
-            string sig = PlacementSignature(placement);
-
-            WidgetDescriptor? descriptor = WidgetRegistry.Find(placement.WidgetId);
-            if (descriptor is null)
+            try
             {
-                _slots[i] = null;
-                _sigSlots[i] = string.Empty;
-                continue; // unregistered widget: empty slot, never crash
+            SyncOne(profile, placements, i, scale, animate, pulse, environment);
             }
-
-            if (host is not null && _sigSlots[i] == sig)
+            catch (Exception ex)
             {
-                host.Placement = placement;
-                host.UpdateEnvironment(WithThickness(environment, BandDip(profile, placement, scale)));
-                MoveTo(host, profile, placement, scale, animate);
-                if (pulse)
-                {
-                    host.PlayBlurPulseIn(); // plan switch: blur pulse in place, no hide/re-show
-                }
-
-                continue;
+                System.Diagnostics.Debug.WriteLine($"WidgetLayer Sync slot {i} edge={placement.Edge} threw: {ex.Message}");
             }
-
-            if (host is not null && string.Equals(host.Placement.Edge, placement.Edge, StringComparison.OrdinalIgnoreCase))
-            {
-                // Plan switch kept the widget on the same edge: swap the view in place so it
-                // never hides and re-shows; only settings/environment refresh, with a blur pulse.
-                host.SwapView(descriptor, placement,
-                    WithThickness(environment, BandDip(profile, placement, scale)));
-                MoveTo(host, profile, placement, scale, animate);
-                if (pulse)
-                {
-                    host.PlayBlurPulseIn();
-                }
-
-                _sigSlots[i] = sig;
-                continue;
-            }
-
-            // Edge changed or first placement: blur away the outgoing host, create fresh.
-            host?.BlurOutAndDispose();
-            _slots[i] = null;
-
-            var created = new WidgetHostWindow(descriptor, placement,
-                WithThickness(environment, BandDip(profile, placement, scale)));
-            MoveTo(created, profile, placement, scale, animate: false); // first placement: no animation
-            if (_visible)
-            {
-                created.Show();
-            }
-
-            created.ReassertTopMost(); // land above the taskbar immediately, not only at the next timer tick
-            _slots[i] = created;
-            _sigSlots[i] = sig;
         }
+    }
+
+    private void SyncOne(Profile profile, IReadOnlyList<WidgetPlacement> placements, int i, double scale, bool animate, bool pulse, WidgetEnvironment environment)
+    {
+        WidgetPlacement placement = placements[i];
+        WidgetHostWindow? host = _slots[i];
+        string sig = PlacementSignature(placement);
+
+        WidgetDescriptor? descriptor = WidgetRegistry.Find(placement.WidgetId);
+        if (descriptor is null)
+        {
+            _slots[i] = null;
+            _sigSlots[i] = string.Empty;
+            return; // unregistered widget: empty slot, never crash
+        }
+
+        if (host is not null && _sigSlots[i] == sig)
+        {
+            host.Placement = placement;
+            host.UpdateEnvironment(WithThickness(environment, BandDip(profile, placement, scale)));
+            MoveTo(host, profile, placement, scale, animate);
+            if (pulse)
+            {
+                host.PlayBlurPulseIn(); // plan switch: blur pulse in place, no hide/re-show
+            }
+
+            return;
+        }
+
+        if (host is not null && string.Equals(host.Placement.Edge, placement.Edge, StringComparison.OrdinalIgnoreCase))
+        {
+            // Plan switch kept the widget on the same edge: swap the view in place so it
+            // never hides and re-shows; only settings/environment refresh, with a blur pulse.
+            host.SwapView(descriptor, placement,
+                WithThickness(environment, BandDip(profile, placement, scale)));
+            MoveTo(host, profile, placement, scale, animate);
+            if (pulse)
+            {
+                host.PlayBlurPulseIn();
+            }
+
+            _sigSlots[i] = sig;
+            return;
+        }
+
+        // Edge changed or first placement: blur away the outgoing host, create fresh.
+        host?.BlurOutAndDispose();
+        _slots[i] = null;
+
+        var created = new WidgetHostWindow(descriptor, placement,
+            WithThickness(environment, BandDip(profile, placement, scale)));
+        MoveTo(created, profile, placement, scale, animate: false); // first placement: no animation
+        if (_visible)
+        {
+            created.Show();
+        }
+
+        created.ReassertTopMost(); // land above the taskbar immediately, not only at the next timer tick
+        _slots[i] = created;
+        _sigSlots[i] = sig;
     }
 
     /// <summary>Stable fingerprint of everything the widget reads at build time.</summary>
