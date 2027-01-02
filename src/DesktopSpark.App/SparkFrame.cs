@@ -129,6 +129,19 @@ public sealed class SparkFrame : FrameworkElement
         SetThicknessAnimated(LeftThicknessProperty, left, animate);
     }
 
+    /// <summary>
+    /// Sets the four corner radii (DIP) with the same treatment as <see cref="SetThickness"/>:
+    /// animate:false assigns directly after clearing any running animation; animate:true runs
+    /// the identical 350 ms MD3E spatial curve so radius switches glide exactly like thickness.
+    /// </summary>
+    public void SetCornerRadius(double topLeft, double topRight, double bottomRight, double bottomLeft, bool animate)
+    {
+        SetThicknessAnimated(CornerRadiusTopLeftProperty, topLeft, animate);
+        SetThicknessAnimated(CornerRadiusTopRightProperty, topRight, animate);
+        SetThicknessAnimated(CornerRadiusBottomRightProperty, bottomRight, animate);
+        SetThicknessAnimated(CornerRadiusBottomLeftProperty, bottomLeft, animate);
+    }
+
     private void SetThicknessAnimated(DependencyProperty property, double value, bool animate)
     {
         if (!animate)

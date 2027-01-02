@@ -117,10 +117,12 @@ public sealed class OverlayWindow : Window
             profile.BottomThickness / scale,
             profile.LeftThickness / scale,
             animateThickness);
-        frame.CornerRadiusTopLeft = profile.EffectiveCornerRadiusTopLeft / scale;
-        frame.CornerRadiusTopRight = profile.EffectiveCornerRadiusTopRight / scale;
-        frame.CornerRadiusBottomRight = profile.EffectiveCornerRadiusBottomRight / scale;
-        frame.CornerRadiusBottomLeft = profile.EffectiveCornerRadiusBottomLeft / scale;
+        frame.SetCornerRadius(
+            profile.EffectiveCornerRadiusTopLeft / scale,
+            profile.EffectiveCornerRadiusTopRight / scale,
+            profile.EffectiveCornerRadiusBottomRight / scale,
+            profile.EffectiveCornerRadiusBottomLeft / scale,
+            animateThickness);
         frame.BandOpacity = profile.Opacity;
         if (!profile.WallpaperColor)
         {

@@ -71,7 +71,7 @@ public partial class AppSettingsWindow : Window
         CheckUpdateButton.Content = Lang.T("检查更新", "Check for updates");
         BackupLabel.Text = Lang.T("配置备份", "Config backup");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ImportPathBox,
-            Lang.T("配置文件完整路径(回车切换)", "Full config path (Enter to apply)"));
+            Lang.T("配置文件完整路径", "Full config path"));
         ExportButton.Content = Lang.T("导出", "Export");
         CloseContentButton.Content = Lang.T("关闭", "Close");
         SaveContentButton.Content = Lang.T("保存", "Save");
