@@ -113,9 +113,11 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             Opacity = 0.78,
             Foreground = foreground,
             Text = "tok/s",
-            VerticalAlignment = VerticalAlignment.Center,
+            // Horizontal edges: unit sits at the bottom of the number's line (aligned baselines
+            // feel tight, bottom edge reads cleaner); vertical edges: centered below the number.
+            VerticalAlignment = horizontal ? VerticalAlignment.Bottom : VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = horizontal ? new Thickness(Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0, 0, 0)
+            Margin = horizontal ? new Thickness(Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0, 0, Math.Max(1.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.12))
                                 : new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
         };
 
