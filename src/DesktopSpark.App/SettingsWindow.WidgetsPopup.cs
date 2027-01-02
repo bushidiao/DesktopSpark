@@ -163,16 +163,16 @@ public partial class SettingsWindow
             followBox.Foreground = b1;
         }
 
-        // Same convention as the main window's 随厚度 checkbox: checked = own px size,
-        // unchecked = band follows edge thickness × size factor.
-        followBox.IsChecked = !placement.FollowThickness;
+        // Intuitive convention: checked = size follows edge thickness (thickness × factor),
+        // unchecked = fixed px size.
+        followBox.IsChecked = placement.FollowThickness;
         body.Children.Add(MakeLabeledRow(Lang.T("随厚度", "Follow thickness"), followBox, onSurface));
 
-        // Checked shows the physical px size; unchecked shows the thickness factor.
-        TextBox sizeBox = CreateWidgetTextBox(!placement.FollowThickness
-            ? Lang.T("尺寸 px", "Size px")
-            : Lang.T("尺寸系数", "Size factor"));
-        sizeBox.Text = (!placement.FollowThickness ? placement.Size : placement.SizeFactor).ToString(CultureInfo.InvariantCulture);
+        // Checked shows the thickness factor; unchecked shows the physical px size.
+        TextBox sizeBox = CreateWidgetTextBox(placement.FollowThickness
+            ? Lang.T("尺寸系数", "Size factor")
+            : Lang.T("尺寸 px", "Size px"));
+        sizeBox.Text = (placement.FollowThickness ? placement.SizeFactor : placement.Size).ToString(CultureInfo.InvariantCulture);
         body.Children.Add(sizeBox);
 
         // Live apply: every control writes straight into the placement and refreshes the
@@ -194,10 +194,10 @@ public partial class SettingsWindow
 
         void UpdateSizeMeaning()
         {
-            HintAssist.SetHint(sizeBox, !placement.FollowThickness
-                ? Lang.T("尺寸 px", "Size px")
-                : Lang.T("尺寸系数", "Size factor"));
-            sizeBox.Text = (!placement.FollowThickness ? placement.Size : placement.SizeFactor).ToString(CultureInfo.InvariantCulture);
+            HintAssist.SetHint(sizeBox, placement.FollowThickness
+                ? Lang.T("尺寸系数", "Size factor")
+                : Lang.T("尺寸 px", "Size px"));
+            sizeBox.Text = (placement.FollowThickness ? placement.SizeFactor : placement.Size).ToString(CultureInfo.InvariantCulture);
         }
 
         offsetBox.TextChanged += (_, _) =>
@@ -221,7 +221,7 @@ public partial class SettingsWindow
                 return;
             }
 
-            placement.FollowThickness = false; // checked = fixed px size
+            placement.FollowThickness = true; // checked = thickness × factor
             UpdateSizeMeaning();
             LiveApply();
         };
@@ -232,7 +232,7 @@ public partial class SettingsWindow
                 return;
             }
 
-            placement.FollowThickness = true; // unchecked = thickness × factor
+            placement.FollowThickness = false; // unchecked = fixed px size
             UpdateSizeMeaning();
             LiveApply();
         };
@@ -249,13 +249,13 @@ public partial class SettingsWindow
                 return; // unparseable/empty text leaves the model untouched
             }
 
-            if (!placement.FollowThickness) // checkbox checked = px field
+            if (placement.FollowThickness) // checkbox checked = factor field
             {
-                placement.Size = Math.Clamp(sizeValue, 4, 2000);
+                placement.SizeFactor = Math.Clamp(sizeValue, 0.1, 8);
             }
             else
             {
-                placement.SizeFactor = Math.Clamp(sizeValue, 0.1, 8);
+                placement.Size = Math.Clamp(sizeValue, 4, 2000);
             }
 
             LiveApply();
@@ -388,16 +388,16 @@ public partial class SettingsWindow
                     placement.Offset = Math.Clamp(pct, 0, 100) / 100.0;
                 }
 
-                placement.FollowThickness = followBox.IsChecked != true; // checked = px
+                placement.FollowThickness = followBox.IsChecked == true; // checked = factor
                 if (double.TryParse(sizeBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double sizeValue))
                 {
-                    if (!placement.FollowThickness)
+                    if (placement.FollowThickness)
                     {
-                        placement.Size = Math.Clamp(sizeValue, 4, 2000);
+                        placement.SizeFactor = Math.Clamp(sizeValue, 0.1, 8);
                     }
                     else
                     {
-                        placement.SizeFactor = Math.Clamp(sizeValue, 0.1, 8);
+                        placement.Size = Math.Clamp(sizeValue, 4, 2000);
                     }
                 }
 
