@@ -24,7 +24,7 @@ public sealed class AudioVizWidget : ISparkWidget
         new WidgetSetting { Key = "barCount", Label = "条数 (8-64)", Kind = WidgetSettingKind.Integer, DefaultValue = "24" },
         new WidgetSetting { Key = "smoothing", Label = "平滑 (0-95%)", Kind = WidgetSettingKind.Integer, DefaultValue = "70" },
         new WidgetSetting { Key = "style", Label = "样式", Kind = WidgetSettingKind.Choice, DefaultValue = "bars", Choices = new[] { "bars", "mirror" } },
-        new WidgetSetting { Key = "gain", Label = "灵敏度 (0.5-4.0)", Kind = WidgetSettingKind.Text, DefaultValue = "1.5" },
+        new WidgetSetting { Key = "gain", Label = "灵敏度(0.5-4.0)", Kind = WidgetSettingKind.Text, DefaultValue = "1.5" },
     };
 
     public FrameworkElement CreateView(WidgetContext context)
@@ -120,9 +120,13 @@ public sealed class AudioVizWidget : ISparkWidget
                     double acc = 0;
                     for (int c = 0; c < channels; c++)
                     {
-                        acc += capture.FormatTag == 3 && sampleBytes == 4
-                            ? BitConverter.ToSingle(buffer, offset + c * 4)
-                            : BitConverter.ToInt16(buffer, offset + c * 2) / 32768.0;
+                        // 3 = plain IEEE float, 65534 = WAVE_FORMAT_EXTENSIBLE (SubFormat tells
+                        // the real layout; with 32-bit samples assume float, the shared default).
+                        bool isFloat = sampleBytes == 4 &&
+                            (capture.FormatTag == 3 || capture.FormatTag == 65534);
+                        acc += isFloat
+                            ? BitConverter.ToSingle(buffer, offset + c * sampleBytes)
+                            : BitConverter.ToInt16(buffer, offset + c * sampleBytes) / 32768.0;
                     }
 
                     double mono = acc / channels;
@@ -141,18 +145,26 @@ public sealed class AudioVizWidget : ISparkWidget
                 return;
             }
 
+            // A Rectangle in a StackPanel has zero desired size on the panel's flow axis, so
+            // the cross-axis size must be set explicitly or nothing renders.
+            double span = horizontal ? root.ActualWidth : root.ActualHeight;
+            double barCross = Math.Max(1.0, (span - gap * barCount) / barCount);
+
             for (int b = 0; b < barCount; b++)
             {
                 double size = Math.Max(2.0, smoothed[b] * available);
                 if (horizontal)
                 {
                     bars[b].Height = size;
+                    bars[b].Width = barCross;
                 }
                 else
                 {
                     bars[b].Width = size;
+                    bars[b].Height = barCross;
                 }
             }
+
         };
 
         root.Loaded += (_, _) => timer.Start();
@@ -178,4 +190,5 @@ public sealed class AudioVizWidget : ISparkWidget
     {
         return int.TryParse(text, out int value) ? Math.Clamp(value, min, max) : fallback;
     }
+
 }
