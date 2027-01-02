@@ -106,7 +106,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             Text = "tok/s",
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = horizontal ? new Thickness(0, 0, Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0)
+            Margin = horizontal ? new Thickness(Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0, 0, 0)
                                 : new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
         };
 
@@ -116,7 +116,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
                 Orientation = Orientation.Horizontal,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Children = { unit, transition.Host },
+                Children = { transition.Host, unit },
             }
             : new StackPanel
             {
