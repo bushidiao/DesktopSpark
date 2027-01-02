@@ -4,16 +4,13 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
-using System.Windows.Threading;
 
 namespace Widgets.BasaltSpeed;
 
 /// <summary>
 /// Swaps a line of text character by character with an optional transition:
-/// direct (instant), blur (changed characters blur out, then the new text blurs in),
-/// scroll (only the changed characters roll vertically). Characters that did
-/// not change stay perfectly still 鈥?the effect never touches them.
-/// The host is a fixed-height clip window so rolls never shift the layout.
+/// direct (instant) or blur (changed characters blur out, then the new text blurs in).
+/// Characters that did not change stay perfectly still 鈥?the effect never touches them.
 /// </summary>
 internal sealed class TextTransition
 {
@@ -21,10 +18,8 @@ internal sealed class TextTransition
     {
         Direct,
         Blur,
-        Scroll,
     }
 
-    private const double RollMilliseconds = 320;
     private const double BlurPhaseMilliseconds = 260; // each phase: blur-out then blur-in
     private const double BlurPeakRadius = 8;
 
@@ -32,12 +27,6 @@ internal sealed class TextTransition
     private readonly StackPanel _row; // horizontal character cells
     private readonly Func<TextBlock> _charFactory;
     private readonly BlurEffect _blur = new() { Radius = 0 };
-    // Render priority: the settle rebuild must land inside the render pass that follows the
-    // roll, otherwise the clear+re-add blinks as an empty frame between two paints.
-    private readonly DispatcherTimer _settle = new(DispatcherPriority.Render, Dispatcher.CurrentDispatcher)
-    {
-        Interval = TimeSpan.FromMilliseconds(RollMilliseconds + 40),
-    };
     private double _fontSize;
     private double _lineHeight;
     private Mode _mode = Mode.Direct;
@@ -57,11 +46,6 @@ internal sealed class TextTransition
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Child = _row,
-        };
-        _settle.Tick += (_, _) =>
-        {
-            _settle.Stop();
-            RebuildStatic(_text);
         };
     }
 
@@ -99,20 +83,10 @@ internal sealed class TextTransition
             case Mode.Blur:
                 StartBlur(oldText, newText);
                 break;
-            case Mode.Scroll:
-                StartScroll(oldText, newText);
-                break;
             default:
                 RebuildStatic(newText);
                 break;
         }
-    }
-
-    private double CharWidth(char c)
-    {
-        TextBlock probe = MakeChar(c);
-        probe.Measure(new Size(double.PositiveInfinity, _lineHeight));
-        return Math.Max(1.0, probe.DesiredSize.Width);
     }
 
     private TextBlock MakeChar(char c)
@@ -204,85 +178,5 @@ internal sealed class TextTransition
         }
 
         _blur.BeginAnimation(BlurEffect.RadiusProperty, anim);
-    }
-
-    private void StartScroll(string oldText, string newText)
-    {
-        _row.Children.Clear();
-
-        if (oldText.Length != newText.Length)
-        {
-            // Length changed: whole-line roll (old out upward, new in from below).
-            var stack = NewRollStack(oldText, newText);
-            _row.Children.Add(stack);
-            AnimateRoll(stack);
-            _settle.Stop();
-            _settle.Start();
-            return;
-        }
-
-        bool anyChanged = false;
-        for (int i = 0; i < newText.Length; i++)
-        {
-            if (oldText[i] == newText[i])
-            {
-                _row.Children.Add(MakeChar(newText[i])); // unchanged: perfectly still
-                continue;
-            }
-
-            anyChanged = true;
-            double width = Math.Max(CharWidth(oldText[i]), CharWidth(newText[i]));
-            var cell = new Border
-            {
-                Width = width,
-                Height = _lineHeight,
-                ClipToBounds = true,
-                Child = NewRollStack(oldText[i].ToString(), newText[i].ToString()),
-            };
-            _row.Children.Add(cell);
-        }
-
-        if (!anyChanged)
-        {
-            return;
-        }
-
-        foreach (var child in _row.Children)
-        {
-            if (child is Border { Child: StackPanel stack })
-            {
-                AnimateRoll(stack);
-            }
-        }
-
-        _settle.Stop();
-        _settle.Start();
-    }
-
-    private StackPanel NewRollStack(string topText, string bottomText)
-    {
-        var stack = new StackPanel { Orientation = Orientation.Vertical };
-        foreach (string part in new[] { topText, bottomText })
-        {
-            var tb = _charFactory();
-            tb.Text = part;
-            tb.FontSize = _fontSize;
-            tb.Height = _lineHeight;
-            tb.VerticalAlignment = VerticalAlignment.Center;
-            tb.HorizontalAlignment = HorizontalAlignment.Center;
-            stack.Children.Add(tb);
-        }
-
-        return stack;
-    }
-
-    private void AnimateRoll(StackPanel stack)
-    {
-        var transform = new TranslateTransform();
-        stack.RenderTransform = transform;
-        // Linear: steady constant-speed roll so the incoming character visibly travels
-        // the whole clip window (ease-out front-loads it into a pop-in).
-        var anim = new DoubleAnimation(0, -_lineHeight, TimeSpan.FromMilliseconds(RollMilliseconds));
-        transform.BeginAnimation(TranslateTransform.YProperty, anim);
     }
 }

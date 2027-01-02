@@ -58,7 +58,7 @@ public sealed class ClockWidget : ISparkWidget
             Label = "切换效果",
             Kind = WidgetSettingKind.Choice,
             DefaultValue = "direct",
-            Choices = new[] { "direct", "blur", "scroll" },
+            Choices = new[] { "direct", "blur" },
         },
     };
 
@@ -88,8 +88,7 @@ public sealed class ClockWidget : ISparkWidget
         TextTransition.Mode transitionMode = transitionSetting switch
         {
             "blur" => TextTransition.Mode.Blur,
-            "scroll" => TextTransition.Mode.Scroll,
-            _ => TextTransition.Mode.Direct,
+            _ => TextTransition.Mode.Direct, // unknown/removed values (e.g. legacy "scroll") fall back to direct
         };
 
         // Font size is proportional to the band thickness so the default (100%) always fits;

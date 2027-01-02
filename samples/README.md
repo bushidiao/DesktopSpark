@@ -38,7 +38,7 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 | `font` | 字体族名（如 `Segoe UI`、`Microsoft YaHei`、`Consolas`），空串回退默认 | `Segoe UI` |
 | `weight` | 字重：`Light` / `Normal` / `SemiBold` / `Bold`，非法值回退 `SemiBold` | `SemiBold` |
 | `sizePercent` | 字号缩放百分比，夹紧到 40..200；字号始终按边带厚度等比换算（100% = 带宽的 75%），>100 会溢出边带 | `100` |
-| `transition` | 数码切换效果：`direct`（直接切换）/ `blur`（模糊渐显）/ `scroll`（垂直滚动），非法值回退 `direct` | `direct` |
+| `transition` | 数码切换效果：`direct`（直接切换）/ `blur`（模糊渐显），非法值回退 `direct` | `direct` |
 
 非法格式串自动回退 `HH:mm:ss`。左键点击显示区域即把当前时间文本复制到剪贴板
 （剪贴板被占用时重试一次，仍失败则静默忽略）。
@@ -52,7 +52,7 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 | `mode` | `current`（当前速度）或 `average`（近期均值） | `current` |
 | `averageWindow` | 均值窗口：取最后 N 个非零样本，夹紧到 1..120 | `10` |
 | `weight` | 数字与单位字重：`Light` / `Normal` / `SemiBold` / `Bold` | `SemiBold` |
-| `transition` | 主行数值切换效果：`direct`（直接切换）/ `blur`（模糊渐显）/ `scroll`（垂直滚动），非法值回退 `direct` | `direct` |
+| `transition` | 主行数值切换效果：`direct`（直接切换）/ `blur`（模糊渐显），非法值回退 `direct` | `direct` |
 
 左键点击立即强制刷新一次（不等定时器）。ToolTip 显示当前 `baseUrl`。
 
@@ -70,20 +70,15 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 ## 切换效果实现（两个组件共用同一 `TextTransition` 模式，逐字符生效）
 
 文本按字符拆成横向单元格渲染，**只有发生变化的字符播放效果，不变的字符完全静止**
-（时钟秒级跳动时，时/分单元格不动，只有秒滚动；Basalt `300→305` 只有末位滚动）。
+（时钟秒级跳动时，时/分单元格不动，只有秒模糊；Basalt `300→305` 只有末位模糊）。
+切换效果只保留两种：`direct` 与 `blur`（旧 `scroll` 垂直滚动已移除，遗留配置值回退 `direct`）。
 
 - **direct**：直接换文本，零开销。
 - **blur**：双阶段慢切换——旧字符先模糊出（radius 0→8，260ms CubicEase-In），
   换字后新字符再模糊进（radius 8→0，260ms CubicEase-Out）；共享一个 effect 实例，
   一次动画驱动所有变化字符；generation 计数防止过期回调覆盖新状态。
   注意 .NET 10 起 `BlurEffect` 位于 `System.Windows.Media.Effects` 命名空间。
-- **scroll**：变化字符所在单元格（固定高度 = 字号 ×1.35，`ClipToBounds`）内
-  叠放新旧两个字符，单元格内 `TranslateTransform.Y` 0→-行高（320ms **线性匀速**）
-  垂直滚动换入——线性保证进入端整段可见行程（ease-out 会把新字前载成"弹出"）；
-  360ms 收敛定时器以 `DispatcherPriority.Render` 整行重建为静态字符，
-  重建落在渲染 pass 内，不产生单帧空白闪烁。
-  长度变化（如 `HH:mm` → `HH:mm:ss`）时退化为整行滚动。
-  动画中再次变化会先瞬时收敛再启动新动画。
+
 
 ## Basalt 字段映射
 

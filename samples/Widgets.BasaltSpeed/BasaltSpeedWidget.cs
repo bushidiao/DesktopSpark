@@ -32,7 +32,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         new WidgetSetting { Key = "mode", Label = "显示模式", Kind = WidgetSettingKind.Choice, DefaultValue = "current", Choices = new[] { "current", "average" } },
         new WidgetSetting { Key = "averageWindow", Label = "均值窗口(样本数)", Kind = WidgetSettingKind.Integer, DefaultValue = "10" },
         new WidgetSetting { Key = "weight", Label = "字重", Kind = WidgetSettingKind.Choice, DefaultValue = "SemiBold", Choices = new[] { "Light", "Normal", "SemiBold", "Bold" } },
-        new WidgetSetting { Key = "transition", Label = "切换效果", Kind = WidgetSettingKind.Choice, DefaultValue = "direct", Choices = new[] { "direct", "blur", "scroll" } },
+        new WidgetSetting { Key = "transition", Label = "切换效果", Kind = WidgetSettingKind.Choice, DefaultValue = "direct", Choices = new[] { "direct", "blur" } },
     };
 
     public FrameworkElement CreateView(WidgetContext context)
@@ -52,8 +52,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         TextTransition.Mode transitionMode = transitionSetting switch
         {
             "blur" => TextTransition.Mode.Blur,
-            "scroll" => TextTransition.Mode.Scroll,
-            _ => TextTransition.Mode.Direct,
+            _ => TextTransition.Mode.Direct, // unknown/removed values (e.g. legacy "scroll") fall back to direct
         };
 
         string weightSetting = context.GetSetting("weight", "SemiBold");
