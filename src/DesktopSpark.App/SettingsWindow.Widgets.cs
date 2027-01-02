@@ -96,13 +96,44 @@ public partial class SettingsWindow
         WidgetPlacement placement = source.Widgets[index];
         StackPanel block = new() { Margin = new Thickness(0, 0, 0, 12) };
 
-        // Row 1: widget selector + edge selector + round remove button.
+        // Single compact row: labeled widget selector + labeled edge selector + settings popup
+        // button + round remove button. All other fields live in the popup (labeled rows).
         Grid row1 = new() { Margin = new Thickness(0, 4, 0, 0) };
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        TextBlock widgetLabel = new()
+        {
+            Text = Lang.T("组件", "Widget"),
+            FontSize = 14,
+            FontWeight = FontWeights.Medium,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (TryFindResource("M3.OnSurface") is System.Windows.Media.Brush rowLabelBrush)
+        {
+            widgetLabel.Foreground = rowLabelBrush;
+        }
+
+        TextBlock edgeLabel = new()
+        {
+            Text = Lang.T("边", "Edge"),
+            FontSize = 14,
+            FontWeight = FontWeights.Medium,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (TryFindResource("M3.OnSurface") is System.Windows.Media.Brush edgeLabelBrush)
+        {
+            edgeLabel.Foreground = edgeLabelBrush;
+        }
 
         System.Windows.Controls.ComboBox widgetCombo = new()
         {
@@ -142,7 +173,7 @@ public partial class SettingsWindow
             RebuildWidgetRows(); // the declared settings depend on the picked widget
             LiveApply();
         };
-        Grid.SetColumn(widgetCombo, 0);
+        Grid.SetColumn(widgetCombo, 2);
 
         System.Windows.Controls.ComboBox edgeCombo = new()
         {
@@ -175,7 +206,18 @@ public partial class SettingsWindow
 
             LiveApply();
         };
-        Grid.SetColumn(edgeCombo, 2);
+        Grid.SetColumn(edgeCombo, 6);
+
+        System.Windows.Controls.Button settingsButton = new()
+        {
+            Style = (Style)FindResource("M3EIconRound"),
+            Padding = new Thickness(0),
+            IsEnabled = !readOnly,
+            ToolTip = Lang.T("小组件设置", "Widget settings"),
+            Content = new PackIcon { Kind = PackIconKind.Tune, Width = 20, Height = 20 },
+        };
+        settingsButton.Click += (_, _) => OpenWidgetSettingsPopup(source, index, readOnly);
+        Grid.SetColumn(settingsButton, 8);
 
         System.Windows.Controls.Button removeButton = new()
         {
@@ -196,241 +238,19 @@ public partial class SettingsWindow
             RebuildWidgetRows();
             LiveApply();
         };
-        Grid.SetColumn(removeButton, 4);
+        Grid.SetColumn(removeButton, 10);
 
+        Grid.SetColumn(widgetLabel, 0);
+        Grid.SetColumn(edgeLabel, 4);
+        row1.Children.Add(widgetLabel);
         row1.Children.Add(widgetCombo);
+        row1.Children.Add(edgeLabel);
         row1.Children.Add(edgeCombo);
+        row1.Children.Add(settingsButton);
         row1.Children.Add(removeButton);
         block.Children.Add(row1);
 
-        // Row 2: position % + follow-thickness checkbox + size field (factor or physical px,
-        // meaning follows the checkbox; a toggle re-fills the box under the new meaning).
-        Grid row2 = new() { Margin = new Thickness(0, 8, 0, 0) };
-        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        System.Windows.Controls.TextBox offsetBox = CreateWidgetTextBox(Lang.T("位置 %", "Position %"));
-        offsetBox.Text = (placement.Offset * 100).ToString(CultureInfo.InvariantCulture);
-        offsetBox.TextChanged += (_, _) =>
-        {
-            if (_widgetRowsRebuilding || readOnly || index >= source.Widgets.Count)
-            {
-                return;
-            }
-
-            if (double.TryParse(offsetBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double pct))
-            {
-                source.Widgets[index].Offset = Math.Clamp(pct, 0, 100) / 100.0;
-                LiveApply();
-            }
-        };
-        Grid.SetColumn(offsetBox, 0);
-
-        System.Windows.Controls.CheckBox followThicknessBox = new()
-        {
-            Content = Lang.T("随厚度", "Follow thickness"),
-            FontSize = 14,
-            VerticalAlignment = VerticalAlignment.Center,
-            IsEnabled = !readOnly,
-        };
-        if (TryFindResource("M3.OnSurface") is System.Windows.Media.Brush onSurface)
-        {
-            followThicknessBox.Foreground = onSurface;
-        }
-
-        System.Windows.Controls.TextBox sizeBox = CreateWidgetTextBox("");
-        void ApplySizeMeaning(bool follow)
-        {
-            HintAssist.SetHint(sizeBox, follow
-                ? Lang.T("尺寸系数", "Size factor")
-                : Lang.T("尺寸 px", "Size px"));
-            sizeBox.Text = (follow ? placement.SizeFactor : placement.Size).ToString(CultureInfo.InvariantCulture);
-        }
-
-        followThicknessBox.IsChecked = placement.FollowThickness;
-        ApplySizeMeaning(placement.FollowThickness);
-        followThicknessBox.Checked += (_, _) =>
-        {
-            if (_widgetRowsRebuilding || readOnly || index >= source.Widgets.Count)
-            {
-                return;
-            }
-
-            source.Widgets[index].FollowThickness = true;
-            ApplySizeMeaning(true);
-            LiveApply();
-        };
-        followThicknessBox.Unchecked += (_, _) =>
-        {
-            if (_widgetRowsRebuilding || readOnly || index >= source.Widgets.Count)
-            {
-                return;
-            }
-
-            source.Widgets[index].FollowThickness = false;
-            ApplySizeMeaning(false);
-            LiveApply();
-        };
-        Grid.SetColumn(followThicknessBox, 2);
-
-        sizeBox.TextChanged += (_, _) =>
-        {
-            if (_widgetRowsRebuilding || readOnly || index >= source.Widgets.Count)
-            {
-                return;
-            }
-
-            if (!double.TryParse(sizeBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double value))
-            {
-                return; // unparseable/empty text leaves the model untouched
-            }
-
-            WidgetPlacement target = source.Widgets[index];
-            if (target.FollowThickness)
-            {
-                target.SizeFactor = Math.Clamp(value, 0.1, 8);
-            }
-            else
-            {
-                target.Size = Math.Clamp(value, 4, 2000);
-            }
-
-            LiveApply();
-        };
-        Grid.SetColumn(sizeBox, 4);
-
-        row2.Children.Add(offsetBox);
-        row2.Children.Add(followThicknessBox);
-        row2.Children.Add(sizeBox);
-        block.Children.Add(row2);
-
-        // Rows 3+: the widget's declared settings (none when the widget is unregistered or
-        // declares nothing). Values live in placement.Settings; blank removes the key (default).
-        if (descriptor?.Settings is { Count: > 0 } settings)
-        {
-            foreach (WidgetSetting setting in settings)
-            {
-                string current = setting.DefaultValue;
-                if (placement.Settings is not null &&
-                    placement.Settings.TryGetValue(setting.Key, out string? saved) &&
-                    !string.IsNullOrWhiteSpace(saved))
-                {
-                    current = saved;
-                }
-
-                block.Children.Add(BuildSettingEditor(index, source, setting, current, readOnly));
-            }
-        }
-
         return block;
-    }
-
-    /// <summary>One editor control for a declared <see cref="WidgetSetting"/>, writing straight
-    /// back into the displayed placement's settings map.</summary>
-    private UIElement BuildSettingEditor(int index, Profile source, WidgetSetting setting, string current, bool readOnly)
-    {
-        switch (setting.Kind)
-        {
-            case WidgetSettingKind.Boolean:
-            {
-                System.Windows.Controls.CheckBox box = new()
-                {
-                    Content = setting.Label,
-                    FontSize = 14,
-                    Margin = new Thickness(0, 8, 0, 0),
-                    IsEnabled = !readOnly,
-                };
-                if (TryFindResource("M3.OnSurface") is System.Windows.Media.Brush onSurface)
-                {
-                    box.Foreground = onSurface;
-                }
-
-                box.IsChecked = string.Equals(current, "true", StringComparison.OrdinalIgnoreCase) || current == "1";
-                box.Checked += (_, _) => SetSettingValue(index, source, setting.Key, "true", readOnly);
-                box.Unchecked += (_, _) => SetSettingValue(index, source, setting.Key, "false", readOnly);
-                return box;
-            }
-
-            case WidgetSettingKind.Choice when setting.Choices.Count > 0:
-            {
-                System.Windows.Controls.ComboBox combo = new()
-                {
-                    Style = (Style)FindResource("MaterialDesignComboBox"),
-                    FontSize = 14,
-                    Margin = new Thickness(0, 8, 0, 0),
-                    IsEnabled = !readOnly,
-                    ItemsSource = setting.Choices,
-                };
-                combo.SelectedItem = setting.Choices.Contains(current)
-                    ? current
-                    : setting.Choices.Contains(setting.DefaultValue) ? setting.DefaultValue : null;
-                combo.SelectionChanged += (_, _) =>
-                {
-                    if (_widgetRowsRebuilding || readOnly || index >= source.Widgets.Count)
-                    {
-                        return;
-                    }
-
-                    if (combo.SelectedItem is string value)
-                    {
-                        SetSettingValue(index, source, setting.Key, value, readOnly);
-                    }
-                };
-                return combo;
-            }
-
-            default: // Text / Integer
-            {
-                System.Windows.Controls.TextBox box = CreateWidgetTextBox(setting.Label);
-                box.Text = current;
-                box.TextChanged += (_, _) =>
-                {
-                    if (_widgetRowsRebuilding || readOnly || index >= source.Widgets.Count)
-                    {
-                        return;
-                    }
-
-                    string text = box.Text.Trim();
-                    if (setting.Kind == WidgetSettingKind.Integer)
-                    {
-                        if (int.TryParse(text, out int value))
-                        {
-                            SetSettingValue(index, source, setting.Key, value.ToString(CultureInfo.InvariantCulture), readOnly);
-                        }
-
-                        return; // unparseable integers never reach the model
-                    }
-
-                    SetSettingValue(index, source, setting.Key, text, readOnly);
-                };
-                return box;
-            }
-        }
-    }
-
-    /// <summary>Writes one declared-setting value into the placement; blank removes the key
-    /// (the widget then falls back to its default).</summary>
-    private void SetSettingValue(int index, Profile source, string key, string value, bool readOnly)
-    {
-        if (readOnly || index >= source.Widgets.Count)
-        {
-            return;
-        }
-
-        WidgetPlacement placement = source.Widgets[index];
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            placement.Settings.Remove(key);
-        }
-        else
-        {
-            placement.Settings[key] = value;
-        }
-
-        LiveApply();
     }
 
     /// <summary>M3 outlined text field matching the dialog's other numeric fields.</summary>
