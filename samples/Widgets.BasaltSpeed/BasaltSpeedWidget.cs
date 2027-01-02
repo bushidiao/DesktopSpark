@@ -171,6 +171,14 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         StackPanel panel;
         if (horizontal)
         {
+            // Number + unit form one row that is vertically centred as a whole (the unit hugs the
+            // number's bottom inside the row), so the icon and the text share the same centre line.
+            var numberRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { transition.Host, unit },
+            };
             panel = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -182,8 +190,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
                 panel.Children.Add(icon);
             }
 
-            panel.Children.Add(transition.Host);
-            panel.Children.Add(unit);
+            panel.Children.Add(numberRow);
         }
         else
         {
