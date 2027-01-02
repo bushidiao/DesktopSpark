@@ -37,8 +37,7 @@ public partial class SettingsWindow
         }
         catch (Exception ex)
         {
-            System.IO.File.AppendAllText(@"C:\Users\u\AppData\Local\Temp\opencode\popup_debug.log",
-                DateTime.Now.ToString("HH:mm:ss") + " popup exception: " + ex + "\n" + ex.StackTrace + "\n----\n");
+            System.Diagnostics.Debug.WriteLine("Widget popup exception: " + ex);
             throw;
         }
     }

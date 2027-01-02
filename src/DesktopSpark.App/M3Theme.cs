@@ -29,7 +29,14 @@ internal static class M3Theme
         MaterialDesignThemes.Wpf.CustomColorTheme? colorTheme = FindColorTheme(window);
         if (colorTheme is not null)
         {
-            colorTheme.BaseTheme = light
+            // BaseTheme must follow the surface actually rendered (wallpaper-sampled scheme),
+            // not the OS registry theme: a dark wallpaper scheme on a light OS would otherwise
+            // leave MD-styled controls painting dark text on the dark shell.
+            int scHigh = scheme.ScHigh;
+            double surfaceLuminance = 0.2126 * ((scHigh >> 16) & 255)
+                                   + 0.7152 * ((scHigh >> 8) & 255)
+                                   + 0.0722 * (scHigh & 255);
+            colorTheme.BaseTheme = surfaceLuminance > 140
                 ? MaterialDesignThemes.Wpf.BaseTheme.Light
                 : MaterialDesignThemes.Wpf.BaseTheme.Dark;
             colorTheme.PrimaryColor = c;
