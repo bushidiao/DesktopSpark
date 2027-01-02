@@ -372,7 +372,9 @@ public sealed class WidgetLayer : IDisposable
         {
             "borderOuter" => edge switch
             {
-                "top" => thicknessDip,
+                // Horizontal edges root the bars at the band's outer edge: the host rect ends
+                // exactly on that line so the bar bottoms sit flush against it.
+                "top" => Math.Max(0.0, thicknessDip - bandDip),
                 "bottom" => monitorHDip - thicknessDip - bandDip,
                 "left" => thicknessDip,
                 _ => monitorWDip - thicknessDip - bandDip,
