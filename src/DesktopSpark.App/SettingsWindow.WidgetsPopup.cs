@@ -325,6 +325,17 @@ public partial class SettingsWindow
             Style = (Style)FindResource("M3EPillFlat"),
             Content = Lang.T("关闭", "Close"),
         };
+        Button syncButton = new()
+        {
+            Style = (Style)FindResource("M3EPillFlat"),
+            Content = Lang.T("同步同名", "Sync same-name"),
+            ToolTip = Lang.T(
+                "把本组件的摆放与全部设置项同步到所有计划(默认/桌面/各应用)中的同名组件, 各自保留所在边; 一次更改应用到全部",
+                "Copy this widget's placement and every setting to the same-named widgets in all plans (default/desktop/each app); each keeps its own edge"),
+            IsEnabled = !readOnly,
+        };
+        footerButtons.Children.Add(syncButton);
+        footerButtons.Children.Add(new Border { Width = 8 });
         footerButtons.Children.Add(cancelButton);
         footerButtons.Children.Add(new Border { Width = 8 });
         footerButtons.Children.Add(saveButton);
@@ -338,6 +349,22 @@ public partial class SettingsWindow
 
         closeButton.Click += (_, _) => win.Close();
         cancelButton.Click += (_, _) => win.Close();
+        syncButton.Click += (_, _) =>
+        {
+            SyncPlacementToSameName(source, index);
+            LiveApply();
+            RebuildWidgetRows();
+            try
+            {
+                Settings.Save(FrameSettings.ConfigPath);
+            }
+            catch (Exception)
+            {
+                // overlays already refreshed; persistence failure is non-fatal here
+            }
+
+            ShowSnackbar(Lang.T("已同步同名组件", "Synced same-name widgets"));
+        };
         saveButton.Click += (_, _) =>
         {
             // Write the whole form into the placement (still bound by reference), then apply.
@@ -382,6 +409,54 @@ public partial class SettingsWindow
         };
 
         win.Show();
+    }
+
+    /// <summary>
+    /// Copies the placement's placement fields and every declared setting to all same-named
+    /// placements across every plan (default / desktop / each app); each target keeps its own
+    /// edge. Backs the popup's 同步同名 button: one change applied everywhere.
+    /// </summary>
+    private void SyncPlacementToSameName(Profile source, int index)
+    {
+        if (index < 0 || index >= source.Widgets.Count)
+        {
+            return;
+        }
+
+        WidgetPlacement src = source.Widgets[index];
+        string id = (src.WidgetId ?? string.Empty).Trim();
+        if (id.Length == 0)
+        {
+            return;
+        }
+
+        List<Profile> plans = new() { Settings.DefaultProfile };
+        if (Settings.DesktopProfile is not null)
+        {
+            plans.Add(Settings.DesktopProfile);
+        }
+
+        foreach (Profile app in Settings.AppProfiles.Values)
+        {
+            plans.Add(app);
+        }
+
+        foreach (Profile plan in plans)
+        {
+            foreach (WidgetPlacement target in plan.Widgets ?? new List<WidgetPlacement>())
+            {
+                if (!string.Equals((target.WidgetId ?? string.Empty).Trim(), id, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                target.Offset = src.Offset;
+                target.FollowThickness = src.FollowThickness;
+                target.SizeFactor = src.SizeFactor;
+                target.Size = src.Size;
+                target.Settings = new Dictionary<string, string>(src.Settings, StringComparer.OrdinalIgnoreCase);
+            }
+        }
     }
 
     /// <summary>One labeled row: name on the left (M3 label weight), control filling the rest.</summary>
