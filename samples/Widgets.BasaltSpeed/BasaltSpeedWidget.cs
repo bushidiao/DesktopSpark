@@ -106,6 +106,12 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         var transition = new TextTransition(charFactory, ComputeMainFont(bandDip));
         transition.SetMode(transitionMode);
         transition.SetInitial(_staticLastGood > 0 ? BasaltMetrics.FormatSpeed(_staticLastGood) : "…");
+        // Optical centre: digit mass sits in the upper part of the fixed-height line box, so on
+        // horizontal edges nudge the number row down to share the unit's visual centre.
+        if (horizontal)
+        {
+            transition.Host.Margin = new Thickness(0, Math.Max(1.0, ComputeMainFont(bandDip) * 0.05), 0, 0);
+        }
 
         // Unit label simplified to a plain "tok/s"; on horizontal edges it sits inline left
         // of the number, on vertical edges as the second line.
@@ -162,8 +168,10 @@ public sealed class BasaltSpeedWidget : ISparkWidget
                 Stretch = Stretch.Uniform,
                 Child = gaugeCanvas,
                 VerticalAlignment = VerticalAlignment.Center,
+                // Optical centre: the gauge arc mass sits in the upper half of its canvas, so
+                // nudge it down on horizontal edges to share the number's visual centre line.
                 Margin = horizontal
-                    ? new Thickness(0, 0, Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0)
+                    ? new Thickness(0, Math.Max(1.0, iconDip * 0.04), Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0)
                     : new Thickness(0, 0, 0, Math.Max(2.0, bandDip * 0.05)),
             };
         }
