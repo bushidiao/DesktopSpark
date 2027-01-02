@@ -64,12 +64,28 @@ public partial class SettingsWindow : Window
         ApplyLanguage();
         Lang.Changed += ApplyLanguage;
         ApplySampledTheme();
-        ColorBox.TextChanged += (_, _) => UpdateSwatch();
-        OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
-        UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
-        UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
-        UniformCornerBox.Checked += (_, _) => UpdateCornerMode();
-        UniformCornerBox.Unchecked += (_, _) => UpdateCornerMode();
+        // Live preview: every field edit writes straight into the selected profile and redraws
+        // the overlays, so the border shows the change without pressing the save button.
+        ColorBox.TextChanged += (_, _) => { UpdateSwatch(); LiveApply(); };
+        OpacitySlider.ValueChanged += (_, _) => { UpdateOpacityText(); LiveApply(); };
+        UniformThicknessBox.Checked += (_, _) => { UpdateThicknessMode(); LiveApply(); };
+        UniformThicknessBox.Unchecked += (_, _) => { UpdateThicknessMode(); LiveApply(); };
+        UniformCornerBox.Checked += (_, _) => { UpdateCornerMode(); LiveApply(); };
+        UniformCornerBox.Unchecked += (_, _) => { UpdateCornerMode(); LiveApply(); };
+        ThicknessTopBox.TextChanged += (_, _) => LiveApply();
+        ThicknessRightBox.TextChanged += (_, _) => LiveApply();
+        ThicknessBottomBox.TextChanged += (_, _) => LiveApply();
+        ThicknessLeftBox.TextChanged += (_, _) => LiveApply();
+        UniformThicknessValueBox.TextChanged += (_, _) => LiveApply();
+        UniformRadiusBox.TextChanged += (_, _) => LiveApply();
+        CornerRadiusTopLeftBox.TextChanged += (_, _) => LiveApply();
+        CornerRadiusTopRightBox.TextChanged += (_, _) => LiveApply();
+        CornerRadiusBottomLeftBox.TextChanged += (_, _) => LiveApply();
+        CornerRadiusBottomRightBox.TextChanged += (_, _) => LiveApply();
+        ClickThroughBox.Checked += (_, _) => LiveApply();
+        ClickThroughBox.Unchecked += (_, _) => LiveApply();
+        WallpaperColorBox.Checked += (_, _) => { UpdateColorFieldVisibility(); LiveApply(); };
+        WallpaperColorBox.Unchecked += (_, _) => { UpdateColorFieldVisibility(); LiveApply(); };
         ThicknessFollowBox.Checked += (_, _) => UpdateFollowUi();
         ThicknessFollowBox.Unchecked += (_, _) => UpdateFollowUi();
         CornerFollowBox.Checked += (_, _) => UpdateFollowUi();
@@ -123,7 +139,7 @@ public partial class SettingsWindow : Window
         ClickThroughText.Text = Lang.T("点击穿透", "Click-through");
         AppSettingsButton.ToolTip = Lang.T("软件设置", "App settings");
         TextCloseButton.Content = Lang.T("关闭", "Close");
-        ApplyButton.Content = Lang.T("应用", "Apply");
+        ApplyButton.Content = Lang.T("保存", "Save");
     }
 
     private FrameSettings Settings => OverlayManager.Settings;
@@ -307,6 +323,8 @@ public partial class SettingsWindow : Window
         UpdateColorFieldVisibility();
         UpdateSwatch();
         UpdateOpacityText();
+        // Sync the overlays with the freshly loaded profile (flags are fresh after UpdateFollowUi).
+        LiveApply();
     }
 
     /// <summary>Guards the follow-checkbox events against the programmatic fills in UpdateFollowUi/LoadProfileIntoFields.</summary>
@@ -342,8 +360,25 @@ public partial class SettingsWindow : Window
         UniformRadiusBox.Margin = new Thickness(indent, 16, 0, 0);
         OpacitySlider.Margin = new Thickness(indent, 8, 0, 0);
 
-        ThicknessFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+        // Compute all six follow flags first and sync them into the model immediately, so the
+        // field write-backs below (and the LiveApply they trigger) render with fresh flags.
         bool followThickness = !isDefault && ThicknessFollowBox.IsChecked != true;
+        bool followCorner = !isDefault && CornerFollowBox.IsChecked != true;
+        bool followColor = !isDefault && ColorFollowBox.IsChecked != true;
+        bool followWallpaper = !isDefault && WallpaperFollowBox.IsChecked != true;
+        bool followOpacity = !isDefault && OpacityFollowBox.IsChecked != true;
+        bool followClickThrough = !isDefault && ClickThroughFollowBox.IsChecked != true;
+        if (!isDefault)
+        {
+            p.FollowThickness = followThickness;
+            p.FollowCornerRadius = followCorner;
+            p.FollowColor = followColor;
+            p.FollowWallpaperColor = followWallpaper;
+            p.FollowOpacity = followOpacity;
+            p.FollowClickThrough = followClickThrough;
+        }
+
+        ThicknessFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
         if (followThickness)
         {
             UniformThicknessBox.IsChecked = d.UniformThickness;
@@ -363,7 +398,6 @@ public partial class SettingsWindow : Window
         ThicknessLeftBox.IsEnabled = !followThickness;
 
         CornerFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followCorner = !isDefault && CornerFollowBox.IsChecked != true;
         if (followCorner)
         {
             UniformCornerBox.IsChecked = d.UniformCorner;
@@ -383,7 +417,6 @@ public partial class SettingsWindow : Window
         CornerRadiusBottomLeftBox.IsEnabled = !followCorner;
 
         ColorFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followColor = !isDefault && ColorFollowBox.IsChecked != true;
         if (followColor)
         {
             ColorBox.Text = d.Color;
@@ -392,7 +425,6 @@ public partial class SettingsWindow : Window
         ColorBox.IsEnabled = !followColor;
 
         WallpaperFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followWallpaper = !isDefault && WallpaperFollowBox.IsChecked != true;
         if (followWallpaper)
         {
             WallpaperColorBox.IsChecked = d.WallpaperColor;
@@ -401,7 +433,6 @@ public partial class SettingsWindow : Window
         WallpaperColorBox.IsEnabled = !followWallpaper;
 
         OpacityFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followOpacity = !isDefault && OpacityFollowBox.IsChecked != true;
         if (followOpacity)
         {
             OpacitySlider.Value = d.Opacity;
@@ -410,7 +441,6 @@ public partial class SettingsWindow : Window
         OpacitySlider.IsEnabled = !followOpacity;
 
         ClickThroughFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followClickThrough = !isDefault && ClickThroughFollowBox.IsChecked != true;
         if (followClickThrough)
         {
             ClickThroughBox.IsChecked = d.ClickThrough;
@@ -420,15 +450,7 @@ public partial class SettingsWindow : Window
 
         if (!isDefault)
         {
-            // Live-sync the model flags with the checkbox states so the overlay renders the
-            // checkbox's meaning immediately (checked = own values, unchecked = follow default);
-            // Apply just persists them.
-            p.FollowThickness = followThickness;
-            p.FollowCornerRadius = followCorner;
-            p.FollowColor = followColor;
-            p.FollowWallpaperColor = followWallpaper;
-            p.FollowOpacity = followOpacity;
-            p.FollowClickThrough = followClickThrough;
+            // Redraw once after the checkbox-driven field/toggle write-backs above.
             OverlayManager.Refresh();
         }
     }
@@ -559,16 +581,32 @@ public partial class SettingsWindow : Window
         OpacityValueText.Text = $"{(int)Math.Round(OpacitySlider.Value * 100)}%";
     }
 
-    /// <summary>
-    /// Writes the editor fields back into the currently selected profile slot (default /
-    /// desktop / AppProfiles[exe]), persists the settings and refreshes every overlay.
-    /// </summary>
+    /// <summary>Save button: persist the live-edited profile and confirm via snackbar.</summary>
     private void ApplyButton_Click(object sender, RoutedEventArgs e)
     {
-        FrameSettings s = Settings;
-        Profile profile = GetSelectedProfile();
-        bool isDefault = string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
+        LiveApply();
+        Settings.Save(FrameSettings.ConfigPath);
+        ApplySampledTheme(); // the wallpaper may have changed since the window opened
+        ShowSnackbar(Lang.T("已保存", "Saved"));
+    }
 
+    /// <summary>
+    /// Live-preview pass: writes the editor fields into the selected profile and redraws every
+    /// overlay on each field event, so the border shows edits without pressing save.
+    /// </summary>
+    private void LiveApply()
+    {
+        bool isDefault = string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
+        WriteFieldsToProfile(GetSelectedProfile(), isDefault);
+        OverlayManager.Refresh();
+    }
+
+    /// <summary>
+    /// Writes the editor fields back into the currently selected profile slot (default /
+    /// desktop / AppProfiles[exe]).
+    /// </summary>
+    private void WriteFieldsToProfile(Profile profile, bool isDefault)
+    {
         // Follow-default flags (non-default profiles only), checkbox checked = own values:
         // an unchecked group is rendered from the default plan, so its fields below are
         // skipped on write.
@@ -656,19 +694,19 @@ public partial class SettingsWindow : Window
         {
             profile.ClickThrough = ClickThroughBox.IsChecked == true;
         }
-
-        s.Save(FrameSettings.ConfigPath);
-
-        OverlayManager.Refresh();
-        ApplySampledTheme(); // the wallpaper may have changed since the window opened
-        ShowSnackbar(Lang.T("已应用", "Applied"));
     }
 
     /// <summary>Parses an optional non-negative integer field; null when empty or invalid (the corner then follows <c>cornerRadius</c>).</summary>
     private static int? ParseOptional(System.Windows.Controls.TextBox box) =>
         int.TryParse(box.Text, out int v) && v >= 0 ? v : null;
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+    private void CloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        // Live edits already drive the overlays; persist silently so closing never loses them.
+        LiveApply();
+        Settings.Save(FrameSettings.ConfigPath);
+        Close();
+    }
 
     // Hero moment (the one on this screen): dialog enters with an expressive spatial
     // spring (default spatial 500ms, overshoot) while the surface fades in (effects).
