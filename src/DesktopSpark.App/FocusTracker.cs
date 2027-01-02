@@ -25,7 +25,6 @@ public sealed class FocusTracker : IDisposable
     private const string ApplicationFrameClass = "ApplicationFrameWindow";
     private const string CoreWindowClass = "Windows.UI.Core.CoreWindow";
     private const string ApplicationFrameHostExe = "applicationframehost.exe";
-    private const int PidCacheLimit = 256;
 
     /// <summary>This process's exe name (lowercase-insensitive compare target).</summary>
     private static readonly string SelfExe = Process.GetCurrentProcess().ProcessName + ".exe";
@@ -62,9 +61,6 @@ public sealed class FocusTracker : IDisposable
     private readonly EnumChildProc _enumChildProc;
     private readonly IntPtr _winEventHook;
     private readonly DispatcherTimer _timer;
-
-    /// <summary>Pid → exe name (lowercase, ".exe" included) cache; null entry = lookup failed.</summary>
-    private readonly Dictionary<int, string?> _exeCache = new();
 
     /// <summary>Pid of the UWP CoreWindow child found during enumeration.</summary>
     private uint _coreWindowPid;
@@ -179,6 +175,11 @@ public sealed class FocusTracker : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Resolves the pid's exe name live (no pid cache: pids get reused after a process
+    /// exits, and a stale cache would make the new owner render the previous app's
+    /// profile — the "cross-talk" between per-app plans).
+    /// </summary>
     private string? GetExeName(uint pid)
     {
         if (pid == 0)
@@ -186,29 +187,14 @@ public sealed class FocusTracker : IDisposable
             return null;
         }
 
-        int key = (int)pid;
-        if (_exeCache.TryGetValue(key, out string? cached))
-        {
-            return cached;
-        }
-
-        string? exe = null;
         try
         {
-            exe = (Process.GetProcessById(key).ProcessName + ".exe").ToLowerInvariant();
+            return (Process.GetProcessById((int)pid).ProcessName + ".exe").ToLowerInvariant();
         }
         catch (ArgumentException)
         {
-            exe = null; // exited between enumeration and lookup
+            return null; // exited between enumeration and lookup
         }
-
-        if (_exeCache.Count >= PidCacheLimit)
-        {
-            _exeCache.Clear();
-        }
-
-        _exeCache[key] = exe;
-        return exe;
     }
 
     private static string GetClassName(IntPtr hwnd)
