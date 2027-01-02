@@ -96,7 +96,7 @@ public partial class SettingsWindow
         // small top inset keeps the band near the shell top.
         // Top inset 12 puts the header band at shell+24, matching the shell's 24px right inset
         // so the close button's top and right margins are identical.
-        Grid header = new() { Margin = new Thickness(0, 12, 0, 2) };
+        Grid header = new() { Margin = new Thickness(0, 8, 0, 2) };
         header.MouseLeftButtonDown += (_, e) =>
         {
             // Ignore drags started on the close button so it stays clickable.

@@ -104,7 +104,7 @@ public sealed class WidgetLayer : IDisposable
             if (host is not null && _sigSlots[i] == sig)
             {
                 host.Placement = placement;
-                host.UpdateEnvironment(WithThickness(environment, ThicknessDip(profile, placement, scale)));
+                host.UpdateEnvironment(WithThickness(environment, BandDip(profile, placement, scale)));
                 MoveTo(host, profile, placement, scale, animate);
                 if (pulse)
                 {
@@ -119,7 +119,7 @@ public sealed class WidgetLayer : IDisposable
                 // Plan switch kept the widget on the same edge: swap the view in place so it
                 // never hides and re-shows; only settings/environment refresh, with a blur pulse.
                 host.SwapView(descriptor, placement,
-                    WithThickness(environment, ThicknessDip(profile, placement, scale)));
+                    WithThickness(environment, BandDip(profile, placement, scale)));
                 MoveTo(host, profile, placement, scale, animate);
                 if (pulse)
                 {
@@ -135,7 +135,7 @@ public sealed class WidgetLayer : IDisposable
             _slots[i] = null;
 
             var created = new WidgetHostWindow(descriptor, placement,
-                WithThickness(environment, ThicknessDip(profile, placement, scale)));
+                WithThickness(environment, BandDip(profile, placement, scale)));
             MoveTo(created, profile, placement, scale, animate: false); // first placement: no animation
             if (_visible)
             {
@@ -271,6 +271,19 @@ public sealed class WidgetLayer : IDisposable
         return px / scale;
     }
 
+    /// <summary>
+    /// The widget's own band size across the edge in DIPs: thickness 脳 size factor when
+    /// following thickness, else the fixed physical size. This is what the widget view
+    /// receives as its ThicknessDip, so the coefficient actually scales the rendered widget.
+    /// </summary>
+    private static double BandDip(Profile profile, WidgetPlacement placement, double scale)
+    {
+        double thicknessDip = ThicknessDip(profile, placement, scale);
+        return placement.FollowThickness
+            ? thicknessDip * Math.Clamp(placement.SizeFactor, 0.1, 8.0)
+            : Math.Max(1.0, placement.Size / scale);
+    }
+
     private static WidgetEnvironment WithThickness(WidgetEnvironment baseEnvironment, double thicknessDip) => new()
     {
         ThicknessDip = thicknessDip,
@@ -290,8 +303,8 @@ public sealed class WidgetLayer : IDisposable
 
     /// <summary>
     /// Physical-pixel screen rect for one placement: band direction size follows the edge's
-    /// effective thickness (× sizeFactor) or the placement's fixed physical size; along-edge size
-    /// is band size × the widget's preferred aspect; position is the normalized offset mapped into
+    /// effective thickness (脳 sizeFactor) or the placement's fixed physical size; along-edge size
+    /// is band size 脳 the widget's preferred aspect; position is the normalized offset mapped into
     /// the span between the edge's corner radii, clamped to fit, centred inside the band.
     /// </summary>
     private (int X, int Y, int W, int H) ComputeRect(Profile profile, WidgetPlacement placement, double scale)
@@ -300,9 +313,7 @@ public sealed class WidgetLayer : IDisposable
         bool horizontal = edge is "top" or "bottom";
 
         double thicknessDip = ThicknessDip(profile, placement, scale);
-        double bandDip = placement.FollowThickness
-            ? thicknessDip * Math.Clamp(placement.SizeFactor, 0.1, 8.0)
-            : Math.Max(1.0, placement.Size / scale);
+        double bandDip = BandDip(profile, placement, scale);
 
         double aspect = 3.0;
         WidgetDescriptor? descriptor = WidgetRegistry.Find(placement.WidgetId);
@@ -362,7 +373,7 @@ public sealed class WidgetLayer : IDisposable
         return (x, y, w, h);
     }
 
-    /// <summary>#RRGGBB / #AARRGGBB → Color; unparseable falls back to black.</summary>
+    /// <summary>#RRGGBB / #AARRGGBB 鈫?Color; unparseable falls back to black.</summary>
     private static MediaColor ParseColor(string colorSpec)
     {
         try

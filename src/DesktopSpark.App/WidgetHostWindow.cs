@@ -74,7 +74,7 @@ public sealed class WidgetHostWindow : Window
     }
 
     /// <summary>Placement context handed to the widget view: static edge/settings plus the live environment.</summary>
-    public WidgetContext Context { get; }
+    public WidgetContext Context { get; private set; }
 
     /// <summary>The placement this host currently renders for (the layer compares by value, not reference).</summary>
     public WidgetPlacement Placement { get; set; }
@@ -208,7 +208,9 @@ public sealed class WidgetHostWindow : Window
         _blur.BeginAnimation(BlurEffect.RadiusProperty, null);
         _blur.Radius = 0;
         Placement = placement;
-        UpdateEnvironment(environment);
+        // Fresh context per view: the old one snapshotted the previous placement's settings,
+        // so setting edits (sizePercent etc.) would never reach the rebuilt view.
+        Context = new WidgetContext(NormalizeEdge(placement.Edge), environment, placement.Settings);
         if (Content is Border border)
         {
             border.Child = descriptor.CreateView(Context);
