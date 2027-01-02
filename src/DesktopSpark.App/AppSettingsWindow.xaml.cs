@@ -45,6 +45,9 @@ public partial class AppSettingsWindow : Window
             System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
         AboutLineText.Text = $"DesktopSpark {version} By Bushidiao";
         ConfigPathText.Text = FrameSettings.ConfigPath;
+        // Pre-fill the path box with the active config location so it can be edited in place
+        // (Enter re-imports/switches to whatever is typed there).
+        ImportPathBox.Text = FrameSettings.ConfigPath;
     }
 
     private void SaveLanguage()
@@ -298,6 +301,7 @@ public partial class AppSettingsWindow : Window
             OverlayManager.ApplySettings(loaded);
             Lang.Set(loaded.Language);
             ConfigPathText.Text = FrameSettings.ConfigPath;
+            ImportPathBox.Text = FrameSettings.ConfigPath;
             ConfigImported?.Invoke();
             BackupStatusText.Text = Lang.T("已导入并设为活动配置", "Imported and set as active config");
         }
