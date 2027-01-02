@@ -106,7 +106,7 @@
         <!-- Profile selector row (below the monitor info, above the uniform-thickness switch):
              the fields below edit the selected profile — default, desktop (only offered when
              a desktop profile exists) or a per-app profile; the round remove button deletes
-             the selected non-default profile (disabled while the default is selected). -->
+             the selected per-app profile (disabled for the permanent default/desktop slots). -->
         <Grid Margin="0,4,0,8">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />

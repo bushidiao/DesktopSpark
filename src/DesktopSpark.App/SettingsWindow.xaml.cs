@@ -253,9 +253,14 @@ public partial class SettingsWindow : Window
         _selectedProfileKey = (ProfileCombo.SelectedItem as ProfileOption)?.Key ?? "default";
         _suppressProfileSelection = false;
 
-        // the default profile can never be removed
-        ProfileRemoveButton.IsEnabled = !string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
+        // default and desktop slots are permanent; only per-app profiles can be removed
+        ProfileRemoveButton.IsEnabled = IsRemovableKey(_selectedProfileKey);
     }
+
+    /// <summary>Only per-app profiles are removable; the default and desktop slots persist.</summary>
+    private static bool IsRemovableKey(string key) =>
+        !string.Equals(key, "default", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(key, "desktop", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>User picked a profile in the selector combo: track the slot and load its values into the fields.</summary>
     private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -285,7 +290,7 @@ public partial class SettingsWindow : Window
             LoadProfileIntoFields(target);
         }
 
-        ProfileRemoveButton.IsEnabled = !string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
+        ProfileRemoveButton.IsEnabled = IsRemovableKey(_selectedProfileKey);
     }
 
     /// <summary>
@@ -542,20 +547,13 @@ public partial class SettingsWindow : Window
     /// </summary>
     private void ProfileRemoveButton_Click(object sender, RoutedEventArgs e)
     {
-        if (string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase))
+        if (!IsRemovableKey(_selectedProfileKey))
         {
             return;
         }
 
         FrameSettings s = Settings;
-        if (string.Equals(_selectedProfileKey, "desktop", StringComparison.OrdinalIgnoreCase))
-        {
-            s.DesktopProfile = null;
-        }
-        else
-        {
-            s.AppProfiles.Remove(_selectedProfileKey);
-        }
+        s.AppProfiles.Remove(_selectedProfileKey);
 
         _selectedProfileKey = "default";
         RebuildProfileCombo();
