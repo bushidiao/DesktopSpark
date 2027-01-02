@@ -51,14 +51,21 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 | `pollSeconds` | 轮询间隔（秒），夹紧到 5..60 | `5` |
 | `mode` | `current`（当前速度）或 `average`（近期均值） | `current` |
 | `averageWindow` | 均值窗口：取最后 N 个非零样本，夹紧到 1..120 | `10` |
-| `transition` | 主行数值切换效果：`direct`（直接切换）/ `blur`（模糊渐显）/ `scroll`（垂直滚动），非法值回退 `direct`；副行状态文本始终直接切换 | `direct` |
+| `weight` | 数字与单位字重：`Light` / `Normal` / `SemiBold` / `Bold` | `SemiBold` |
+| `transition` | 主行数值切换效果：`direct`（直接切换）/ `blur`（模糊渐显）/ `scroll`（垂直滚动），非法值回退 `direct` | `direct` |
 
 左键点击立即强制刷新一次（不等定时器）。ToolTip 显示当前 `baseUrl`。
 
-布局按边带取向自适应（`WidgetContext.Edge`）：**横边框（上/下）高度紧约束 → 单行**，
-主行字号 = 厚度 ×0.65 上限 44，副行隐藏；**竖边框（左/右）宽度紧约束 → 两行叠放**，
-主行 = 厚度 ×0.5，副行 = 主行 ×0.45 且不超过厚度 ×0.16。字号始终随边带厚度等比，
-不会像旧版固定 44px + Viewbox Uniform 那样在细边带上把副行压没。
+布局按边带取向自适应（`WidgetContext.Edge`），单位统一简化为 `tok/s`：
+
+- **横边框（上/下）**：高度紧约束 → 单行内联，单位在数字**左边**
+  （`tok/s 300`），主行字号 = 厚度 ×0.65 上限 44，单位字号 = 主行 ×0.5；
+- **竖边框（左/右）**：宽度紧约束 → 两行叠放，第一行数字（主行 = 厚度 ×0.38，
+  宽度封顶），第二行单位 `tok/s`（= 主行 ×0.5）。
+
+字号始终随边带厚度等比，不会像旧版固定 44px + Viewbox Uniform 那样在细边带上
+把单位压没；旧版状态副行（`tok/s · now` / `offline · last` 等）已移除，状态信息
+不再单独显示。
 
 ## 切换效果实现（两个组件共用同一 `TextTransition` 模式，逐字符生效）
 

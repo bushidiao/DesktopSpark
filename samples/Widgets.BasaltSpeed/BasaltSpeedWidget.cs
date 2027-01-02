@@ -31,6 +31,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         new WidgetSetting { Key = "pollSeconds", Label = "轮询间隔(秒)", Kind = WidgetSettingKind.Integer, DefaultValue = "5" },
         new WidgetSetting { Key = "mode", Label = "显示模式", Kind = WidgetSettingKind.Choice, DefaultValue = "current", Choices = new[] { "current", "average" } },
         new WidgetSetting { Key = "averageWindow", Label = "均值窗口(样本数)", Kind = WidgetSettingKind.Integer, DefaultValue = "10" },
+        new WidgetSetting { Key = "weight", Label = "字重", Kind = WidgetSettingKind.Choice, DefaultValue = "SemiBold", Choices = new[] { "Light", "Normal", "SemiBold", "Bold" } },
         new WidgetSetting { Key = "transition", Label = "切换效果", Kind = WidgetSettingKind.Choice, DefaultValue = "direct", Choices = new[] { "direct", "blur", "scroll" } },
     };
 
@@ -55,14 +56,23 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             _ => TextTransition.Mode.Direct,
         };
 
+        string weightSetting = context.GetSetting("weight", "SemiBold");
+        FontWeight weight = weightSetting.Trim().ToLowerInvariant() switch
+        {
+            "light" => FontWeights.Light,
+            "normal" => FontWeights.Normal,
+            "bold" => FontWeights.Bold,
+            _ => FontWeights.SemiBold,
+        };
+
         // Layout follows the band orientation: horizontal edges (top/bottom) are short in
-        // height, so they get a single proportional line; vertical edges (left/right) are
-        // narrow in width but tall, so they get the stacked two-line layout. Font sizes are
-        // proportional to the band thickness; on vertical edges the sub-line is additionally
-        // capped against the band width (the tight axis there).
+        // height, so they get a single inline line with the unit left of the number; vertical
+        // edges (left/right) are narrow in width but tall, so they get the stacked two-line
+        // layout. Font sizes are proportional to the band thickness; vertical bands cap the
+        // main line against the band width (the tight axis there).
         bool horizontal = context.Edge.Trim().ToLowerInvariant() is "top" or "bottom";
-        double ComputeMainFont(double bandDip) => Math.Min(44.0, bandDip * (horizontal ? 0.65 : 0.5));
-        double ComputeSubFont(double bandDip, double mainFont) => Math.Min(mainFont * 0.45, bandDip * 0.16);
+        double ComputeMainFont(double bandDip) => Math.Min(44.0, bandDip * (horizontal ? 0.65 : 0.38));
+        double ComputeUnitFont(double mainFont) => mainFont * 0.5;
 
         double bandDip = context.Environment.ThicknessDip;
         if (bandDip <= 0)
@@ -75,7 +85,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         Func<TextBlock> charFactory = () => new TextBlock
         {
             FontFamily = new FontFamily("Segoe UI"),
-            FontWeight = FontWeights.SemiBold,
+            FontWeight = weight,
             Foreground = foreground,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
@@ -84,24 +94,37 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         transition.SetMode(transitionMode);
         transition.SetInitial("…");
 
-        var sub = new TextBlock
+        // Unit label simplified to a plain "tok/s"; on horizontal edges it sits inline left
+        // of the number, on vertical edges as the second line.
+        var unit = new TextBlock
         {
             FontFamily = new FontFamily("Segoe UI"),
-            FontSize = ComputeSubFont(bandDip, ComputeMainFont(bandDip)),
+            FontWeight = weight,
+            FontSize = ComputeUnitFont(ComputeMainFont(bandDip)),
             Opacity = 0.78,
             Foreground = foreground,
+            Text = "tok/s",
+            VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
-            Visibility = horizontal ? Visibility.Collapsed : Visibility.Visible,
-            Text = "…",
+            Margin = horizontal ? new Thickness(0, 0, Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0)
+                                : new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
         };
 
-        var panel = new StackPanel
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Children = { transition.Host, sub },
-        };
+        var panel = horizontal
+            ? new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { unit, transition.Host },
+            }
+            : new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { transition.Host, unit },
+            };
 
         var root = new Border
         {
@@ -121,15 +144,14 @@ public sealed class BasaltSpeedWidget : ISparkWidget
 
         void SetOffline()
         {
+            // Unit label is a static "tok/s"; only the number changes here.
             if (lastGood > 0)
             {
                 transition.Change(BasaltMetrics.FormatSpeed(lastGood));
-                sub.Text = "offline · last";
             }
             else
             {
                 transition.Change("–");
-                sub.Text = "offline";
             }
         }
 
@@ -139,7 +161,6 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             {
                 double value = mode == "average" ? result.Average : result.Current;
                 transition.Change(BasaltMetrics.FormatSpeed(value));
-                sub.Text = mode == "average" ? "tok/s · avg" : "tok/s · now";
                 lastGood = value;
                 return;
             }
@@ -148,19 +169,16 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             if (result.Prefill > 0)
             {
                 transition.Change(BasaltMetrics.FormatSpeed(result.Prefill));
-                sub.Text = "prefill tok/s";
                 return;
             }
 
             if (lastGood > 0)
             {
                 transition.Change(BasaltMetrics.FormatSpeed(lastGood));
-                sub.Text = "tok/s · last";
                 return;
             }
 
             transition.Change(BasaltMetrics.FormatSpeed(0));
-            sub.Text = "idle";
         }
 
         async Task FetchAsync()
@@ -245,7 +263,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
 
             double mainFont = ComputeMainFont(band);
             transition.SetFontSize(mainFont); // band thickness may have changed with the profile
-            sub.FontSize = ComputeSubFont(band, mainFont);
+            unit.FontSize = ComputeUnitFont(mainFont);
         }
 
         void OnClicked(object sender, MouseButtonEventArgs e)
