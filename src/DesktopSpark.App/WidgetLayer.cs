@@ -365,33 +365,24 @@ public sealed class WidgetLayer : IDisposable
             ? Math.Clamp(center, alongDip / 2.0, edgeLenDip - alongDip / 2.0)
             : edgeLenDip / 2.0;
 
-        // Cross-edge origin per anchor: borderInner centres the widget inside the band,
-        // borderOuter starts just past the band toward the screen centre, screenInner starts
-        // flush at the screen edge.
+        // Cross-edge origin per anchor: borderInner sits flush against the screen edge,
+        // borderOuter flush against the band's outer edge (toward screen centre).
+        // Direction is derived per edge, never hard-coded.
         double crossOriginDip = NormalizeAnchor(placement.Anchor) switch
         {
             "borderOuter" => edge switch
             {
-                // Horizontal edges root the bars at the band's outer edge: the host rect ends
-                // exactly on that line so the bar bottoms sit flush against it.
-                "top" => Math.Max(0.0, thicknessDip - bandDip),
+                "top" => thicknessDip,
                 "bottom" => monitorHDip - thicknessDip - bandDip,
                 "left" => thicknessDip,
                 _ => monitorWDip - thicknessDip - bandDip,
             },
-            "screenInner" => edge switch
+            _ => edge switch
             {
                 "top" => 0.0,
                 "bottom" => monitorHDip - bandDip,
                 "left" => 0.0,
                 _ => monitorWDip - bandDip,
-            },
-            _ => edge switch
-            {
-                "top" => thicknessDip / 2.0 - bandDip / 2.0,
-                "bottom" => monitorHDip - thicknessDip / 2.0 - bandDip / 2.0,
-                "left" => thicknessDip / 2.0 - bandDip / 2.0,
-                _ => monitorWDip - thicknessDip / 2.0 - bandDip / 2.0,
             },
         };
 
@@ -409,11 +400,10 @@ public sealed class WidgetLayer : IDisposable
         return (x, y, w, h);
     }
 
-    /// <summary>Normalizes the anchor string; unknown/blank values fall back to borderInner.</summary>
+    /// <summary>Normalizes the anchor string; legacy screenInner and unknown/blank values fall back to borderInner.</summary>
     private static string NormalizeAnchor(string? anchor) => anchor?.Trim().ToLowerInvariant() switch
     {
         "borderouter" => "borderOuter",
-        "screeninner" => "screenInner",
         _ => "borderInner",
     };
 

@@ -61,14 +61,17 @@ public sealed class AudioVizWidget : ISparkWidget
                 RadiusX = 1.5,
                 RadiusY = 1.5,
                 Margin = new Thickness(horizontal ? gap / 2 : 0, horizontal ? 0 : gap / 2, horizontal ? gap / 2 : 0, 0),
+                // 底部对齐 roots the bars at the host edge facing the screen centre (the free
+                // end); 居中对齐 centres them across the band thickness. Per-edge direction
+                // is derived from the actual edge, never hard-coded.
                 VerticalAlignment = horizontal
-                    ? (centered ? VerticalAlignment.Center : VerticalAlignment.Bottom)
+                    ? (centered ? VerticalAlignment.Center : (context.Edge == "top" ? VerticalAlignment.Bottom : VerticalAlignment.Top))
                     : VerticalAlignment.Top,
                 HorizontalAlignment = horizontal
                     ? HorizontalAlignment.Stretch
                     : (centered
                         ? HorizontalAlignment.Center
-                        : (context.Edge == "left" ? HorizontalAlignment.Left : HorizontalAlignment.Right)),
+                        : (context.Edge == "left" ? HorizontalAlignment.Right : HorizontalAlignment.Left)),
             };
             bars[i] = rect;
             panel.Children.Add(rect);

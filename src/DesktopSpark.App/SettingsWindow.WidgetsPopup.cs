@@ -183,23 +183,12 @@ public partial class SettingsWindow
         };
         anchorCombo.Items.Add(Lang.T("边框内侧", "Border inner"));
         anchorCombo.Items.Add(Lang.T("边框外侧", "Border outer"));
-        anchorCombo.Items.Add(Lang.T("屏幕内侧", "Screen inner"));
-        anchorCombo.SelectedIndex = placement.Anchor?.Trim().ToLowerInvariant() switch
-        {
-            "borderouter" => 1,
-            "screeninner" => 2,
-            _ => 0,
-        };
+        anchorCombo.SelectedIndex = placement.Anchor?.Trim().ToLowerInvariant() == "borderouter" ? 1 : 0;
         body.Children.Add(MakeLabeledRow(Lang.T("贴边锚点", "Edge anchor"), anchorCombo, onSurface));
 
         void ApplyAnchor()
         {
-            placement.Anchor = anchorCombo.SelectedIndex switch
-            {
-                1 => "borderOuter",
-                2 => "screenInner",
-                _ => "borderInner",
-            };
+            placement.Anchor = anchorCombo.SelectedIndex == 1 ? "borderOuter" : "borderInner";
         }
 
         anchorCombo.SelectionChanged += (_, _) =>

@@ -23,9 +23,9 @@ public sealed class WidgetPlacement
     [JsonPropertyName("vOffset")] public double VOffset { get; set; } = 0;
 
     /// <summary>
-    /// Cross-edge anchor: "borderInner" centres the widget inside the band (default),
-    /// "borderOuter" places it just outside the band toward the screen centre,
-    /// "screenInner" places it flush against the screen edge. Unknown values fall back to borderInner.
+    /// Cross-edge anchor: "borderInner" (default) sits the widget flush against the screen edge,
+    /// "borderOuter" flush against the band's outer edge toward the screen centre. Extension
+    /// direction is derived from the actual edge. Unknown/legacy values fall back to borderInner.
     /// </summary>
     [JsonPropertyName("anchor")] public string Anchor { get; set; } = "borderInner";
 
