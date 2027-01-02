@@ -91,9 +91,10 @@ public partial class SettingsWindow
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // scroll body
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // footer
 
-        // Header: title + widget name + round close button; visible top inset 24 so the
-        // headline breathes below the shell top instead of hugging it.
-        Grid header = new() { Margin = new Thickness(0, 24, 0, 2) };
+        // Header: title + widget name + round close button; visible top inset 12 so the
+        // headline breathes below the shell top without hugging it.
+        const double HeaderTopInset = 12;
+        Grid header = new() { Margin = new Thickness(0, HeaderTopInset, 0, 2) };
         header.MouseLeftButtonDown += (_, e) =>
         {
             // Ignore drags started on the close button so it stays clickable.
@@ -131,7 +132,9 @@ public partial class SettingsWindow
             ToolTip = Lang.T("关闭", "Close"),
             Content = new PackIcon { Kind = PackIconKind.Close, Width = 20, Height = 20 },
             VerticalAlignment = VerticalAlignment.Top, // main dialog's title-bar button placement
-            Margin = new Thickness(0, 3, 0, 0),
+            // Negative top margin cancels the header's inset so the close button stays at the
+            // shell top instead of dropping with the title block.
+            Margin = new Thickness(0, 3 - HeaderTopInset, 0, 0),
         };
         Grid.SetColumn(closeButton, 1);
         header.Children.Add(closeButton);
