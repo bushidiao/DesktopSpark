@@ -702,9 +702,10 @@ public partial class SettingsWindow : Window
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)
     {
-        // Live edits already drive the overlays; persist silently so closing never loses them.
-        LiveApply();
-        Settings.Save(FrameSettings.ConfigPath);
+        // Close undoes every unsaved live edit: reload the last persisted config and push it
+        // back to the overlays, discarding everything done since the last save.
+        FrameSettings loaded = FrameSettings.Load();
+        OverlayManager.ApplySettings(loaded);
         Close();
     }
 
