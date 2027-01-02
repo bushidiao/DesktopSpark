@@ -25,6 +25,7 @@ public sealed class AudioVizWidget : ISparkWidget
         new WidgetSetting { Key = "smoothing", Label = "平滑 (0-95%)", Kind = WidgetSettingKind.Integer, DefaultValue = "70" },
         new WidgetSetting { Key = "style", Label = "样式", Kind = WidgetSettingKind.Choice, DefaultValue = "bars", Choices = new[] { "bars", "mirror" } },
         new WidgetSetting { Key = "gain", Label = "灵敏度(0.5-4.0)", Kind = WidgetSettingKind.Text, DefaultValue = "1.5" },
+        new WidgetSetting { Key = "color", Label = "频谱颜色(#RRGGBB,空=自动)", Kind = WidgetSettingKind.Text, DefaultValue = "" },
     };
 
     public FrameworkElement CreateView(WidgetContext context)
@@ -35,8 +36,9 @@ public sealed class AudioVizWidget : ISparkWidget
         bool mirror = string.Equals(context.GetSetting("style", "bars"), "mirror", StringComparison.OrdinalIgnoreCase);
         double gain = double.TryParse(context.GetSetting("gain", "1.5"), out double g) ? Math.Clamp(g, 0.5, 4.0) : 1.5;
 
-        Brush barBrush = new SolidColorBrush(context.Environment.ForegroundColor);
-        barBrush.Freeze();
+        // Custom colour when the setting parses, else the band's high-contrast foreground.
+        string customColor = context.GetSetting("color", "");
+        Brush barBrush = ResolveBrush(customColor, context.Environment.ForegroundColor);
 
         var root = new Grid { Background = Brushes.Transparent };
         var bars = new Rectangle[barCount];
@@ -175,8 +177,7 @@ public sealed class AudioVizWidget : ISparkWidget
         };
         context.EnvironmentChanged += () =>
         {
-            barBrush = new SolidColorBrush(context.Environment.ForegroundColor);
-            barBrush.Freeze();
+            barBrush = ResolveBrush(customColor, context.Environment.ForegroundColor);
             foreach (Rectangle rect in bars)
             {
                 rect.Fill = barBrush;
@@ -184,6 +185,30 @@ public sealed class AudioVizWidget : ISparkWidget
         };
 
         return root;
+    }
+
+    /// <summary>Parses a #RRGGBB/#AARRGGBB custom colour; blank or invalid falls back to the band foreground.</summary>
+    private static Brush ResolveBrush(string custom, Color fallback)
+    {
+        Color color = fallback;
+        if (!string.IsNullOrWhiteSpace(custom))
+        {
+            try
+            {
+                if (ColorConverter.ConvertFromString(custom) is Color parsed)
+                {
+                    color = parsed;
+                }
+            }
+            catch (FormatException)
+            {
+                // keep the fallback
+            }
+        }
+
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     private static int ClampInt(string text, int min, int max, int fallback)
