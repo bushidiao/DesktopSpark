@@ -21,7 +21,7 @@
   <!-- App-settings dialog (language, config, update/version): same M3 dialog shell as the
        border settings (28dp surface + elevation 3 + capsule actions), sampled wallpaper
        theme via M3Theme, strings via Lang (switched by the combo below). Rows are grouped
-       under two small section headings: 配置 and 更新与版本. -->
+       under two small section headings: 配置 and 关于. -->
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="56" CornerRadius="28"
                   ResizeBorderThickness="0" GlassFrameThickness="0" />
@@ -55,19 +55,13 @@
       </Grid.RowDefinitions>
 
       <!-- Heading = title bar: whole row drags the window (same mechanism as the settings
-           dialog); trailing GitHub round icon button (moved here from the border-settings
-           dialog); the single close action lives bottom-right -->
+           dialog); the single close action lives bottom-right, GitHub icon bottom-left -->
       <Grid Grid.Row="0" Margin="0,10,0,2" Background="Transparent"
             WindowChrome.IsHitTestVisibleInChrome="True"
             MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
         <TextBlock x:Name="TitleText" HorizontalAlignment="Left" VerticalAlignment="Center"
                    Style="{StaticResource MaterialDesignHeadline5TextBlock}"
                    Text="软件设置" />
-        <Button x:Name="GithubButton" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Margin="0,3,0,0" Style="{StaticResource M3EIconRound}"
-                Padding="0" Click="GithubButton_Click" ToolTip="GitHub 仓库">
-          <materialDesign:PackIcon Kind="Github" Width="24" Height="24" />
-        </Button>
       </Grid>
 
       <StackPanel Grid.Row="1" Margin="0,16,0,0">
@@ -134,12 +128,26 @@
                      TextTrimming="CharacterEllipsis" />
         </Grid>
 
-        <!-- Section heading: update & version rows -->
+        <!-- Section heading: about rows (app name, author, version, update) -->
         <TextBlock x:Name="UpdateVersionSectionHeader" Margin="0,20,0,8" FontSize="13"
                    FontWeight="SemiBold" Foreground="{DynamicResource M3.OnSurface}"
-                   Text="更新与版本" />
+                   Text="关于" />
 
         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+          <TextBlock x:Name="AboutAppLabel" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="应用" />
+          <TextBlock x:Name="AboutAppText" Margin="8,0,0,0" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="DesktopSpark" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <TextBlock x:Name="AboutAuthorLabel" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="作者" />
+          <TextBlock x:Name="AboutAuthorText" Margin="8,0,0,0" FontSize="12"
+                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="bushidiao" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
           <TextBlock x:Name="VersionLabel" FontSize="12"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="版本" />
           <TextBlock x:Name="VersionText" Margin="8,0,0,0" FontSize="12"
@@ -166,8 +174,13 @@
         </Grid>
       </StackPanel>
 
-      <!-- Single trailing action: close (language applies immediately, no apply needed) -->
+      <!-- Actions: GitHub round icon leading bottom-left; single close action bottom-right -->
       <Grid Grid.Row="2" Margin="0,20,0,0">
+        <Button x:Name="GithubButton" HorizontalAlignment="Left"
+                Style="{StaticResource M3EIconRound}"
+                Padding="0" Click="GithubButton_Click" ToolTip="GitHub 仓库">
+          <materialDesign:PackIcon Kind="Github" Width="24" Height="24" />
+        </Button>
         <Button x:Name="CloseContentButton" Style="{StaticResource M3EPillFilled}"
                 HorizontalAlignment="Right" Content="关闭"
                 IsDefault="True" Click="CloseButton_Click" />
