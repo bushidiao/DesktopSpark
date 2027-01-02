@@ -53,6 +53,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        WindowFade.Attach(this);
         // Baseline scheme roles follow the Windows app-mode setting (light/dark), detected once
         // on open. Added after InitializeComponent: the generated code replaces Window.Resources,
         // so dictionaries merged before it would be discarded.
