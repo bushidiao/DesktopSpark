@@ -329,7 +329,8 @@
         <StackPanel Orientation="Horizontal" Margin="0,28,0,0">
           <CheckBox x:Name="WidgetsFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
                     Foreground="{DynamicResource M3.OnSurface}" />
-          <TextBlock x:Name="WidgetsText" FontSize="14" FontWeight="Medium"
+          <!-- Section small heading: one step above the 14 Medium switch-row labels -->
+          <TextBlock x:Name="WidgetsText" FontSize="16" FontWeight="SemiBold"
                      VerticalAlignment="Center" Foreground="{DynamicResource M3.OnSurface}"
                      Text="小组件" />
         </StackPanel>

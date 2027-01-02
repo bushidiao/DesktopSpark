@@ -99,33 +99,19 @@ public partial class SettingsWindow
         // Single compact row: labeled widget selector + labeled edge selector + settings popup
         // button + round remove button. All other fields live in the popup (labeled rows).
         Grid row1 = new() { Margin = new Thickness(0, 4, 0, 0) };
-        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // widget combo
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // position label
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // position combo
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // tune button
         row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        TextBlock widgetLabel = new()
-        {
-            Text = Lang.T("组件", "Widget"),
-            FontSize = 14,
-            FontWeight = FontWeights.Medium,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        if (TryFindResource("M3.OnSurface") is System.Windows.Media.Brush rowLabelBrush)
-        {
-            widgetLabel.Foreground = rowLabelBrush;
-        }
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // remove button
 
         TextBlock edgeLabel = new()
         {
-            Text = Lang.T("边", "Edge"),
+            Text = Lang.T("位置", "Position"),
             FontSize = 14,
             FontWeight = FontWeights.Medium,
             VerticalAlignment = VerticalAlignment.Center,
@@ -173,7 +159,7 @@ public partial class SettingsWindow
             RebuildWidgetRows(); // the declared settings depend on the picked widget
             LiveApply();
         };
-        Grid.SetColumn(widgetCombo, 2);
+        Grid.SetColumn(widgetCombo, 0);
 
         System.Windows.Controls.ComboBox edgeCombo = new()
         {
@@ -206,7 +192,7 @@ public partial class SettingsWindow
 
             LiveApply();
         };
-        Grid.SetColumn(edgeCombo, 6);
+        Grid.SetColumn(edgeCombo, 4);
 
         System.Windows.Controls.Button settingsButton = new()
         {
@@ -217,7 +203,7 @@ public partial class SettingsWindow
             Content = new PackIcon { Kind = PackIconKind.Tune, Width = 20, Height = 20 },
         };
         settingsButton.Click += (_, _) => OpenWidgetSettingsPopup(source, index, readOnly);
-        Grid.SetColumn(settingsButton, 8);
+        Grid.SetColumn(settingsButton, 6);
 
         System.Windows.Controls.Button removeButton = new()
         {
@@ -238,11 +224,9 @@ public partial class SettingsWindow
             RebuildWidgetRows();
             LiveApply();
         };
-        Grid.SetColumn(removeButton, 10);
+        Grid.SetColumn(removeButton, 8);
 
-        Grid.SetColumn(widgetLabel, 0);
-        Grid.SetColumn(edgeLabel, 4);
-        row1.Children.Add(widgetLabel);
+        Grid.SetColumn(edgeLabel, 2);
         row1.Children.Add(widgetCombo);
         row1.Children.Add(edgeLabel);
         row1.Children.Add(edgeCombo);

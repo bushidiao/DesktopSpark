@@ -96,12 +96,11 @@ public partial class SettingsWindow
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         StackPanel headerText = new() { Orientation = Orientation.Vertical };
+        // Same heading style as the main dialog's title bar for visual parity.
         headerText.Children.Add(new TextBlock
         {
             Text = Lang.T("小组件设置", "Widget settings"),
-            FontSize = 18,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = onSurface,
+            Style = (Style)FindResource("MaterialDesignHeadline5TextBlock"),
         });
         string widgetName = descriptor?.DisplayName ?? placement.WidgetId;
         headerText.Children.Add(new TextBlock
@@ -328,15 +327,15 @@ public partial class SettingsWindow
         Button syncButton = new()
         {
             Style = (Style)FindResource("M3EPillFlat"),
-            Content = Lang.T("同步同名", "Sync same-name"),
+            Content = Lang.T("同步到所有", "Sync to all"),
             ToolTip = Lang.T(
                 "把本组件的摆放与全部设置项同步到所有计划(默认/桌面/各应用)中的同名组件, 各自保留所在边; 一次更改应用到全部",
                 "Copy this widget's placement and every setting to the same-named widgets in all plans (default/desktop/each app); each keeps its own edge"),
             IsEnabled = !readOnly,
         };
-        footerButtons.Children.Add(syncButton);
-        footerButtons.Children.Add(new Border { Width = 8 });
         footerButtons.Children.Add(cancelButton);
+        footerButtons.Children.Add(new Border { Width = 8 });
+        footerButtons.Children.Add(syncButton);
         footerButtons.Children.Add(new Border { Width = 8 });
         footerButtons.Children.Add(saveButton);
         Grid.SetColumn(footerButtons, 3);
