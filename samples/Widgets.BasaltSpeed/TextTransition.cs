@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -10,7 +10,7 @@ namespace Widgets.BasaltSpeed;
 /// <summary>
 /// Swaps a line of text character by character with an optional transition:
 /// direct (instant) or blur (changed characters blur out, then the new text blurs in).
-/// Characters that did not change stay perfectly still 鈥?the effect never touches them.
+/// Characters that did not change stay perfectly still 閳?the effect never touches them.
 /// </summary>
 internal sealed class TextTransition
 {
