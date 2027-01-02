@@ -36,6 +36,15 @@
 
 小组件是绘制在边框带上的独立 C# DLL 插件。每条边框(上/右/下/左)可放任意多个小组件,同一方案也可重复添加同一组件。
 
+### 随附小组件(开源)
+
+| 小组件 | 仓库 | 发布 |
+|---|---|---|
+| 时钟 — 边框上的数字时钟 | [DesktopSpark-Widget-Clock](https://github.com/bushidiao/DesktopSpark-Widget-Clock) | [v1.0.0](https://github.com/bushidiao/DesktopSpark-Widget-Clock/releases/tag/v1.0.0) |
+| Basalt Speed — 从 llama.cpp 风格 /metrics 端点实时解码 tok/s | [DesktopSpark-Widget-BasaltSpeed](https://github.com/bushidiao/DesktopSpark-Widget-BasaltSpeed) | [v1.0.0](https://github.com/bushidiao/DesktopSpark-Widget-BasaltSpeed/releases/tag/v1.0.0) |
+
+从 Release 下载 DLL 放入 `%APPDATA%\DesktopSpark\widgets\`,或在设置弹窗中导入。两个仓库均附宿主契约包与完整插件源码(GPL-3.0)。
+
 ### 导入与编辑
 
 主页设置窗底部有**小组件**区块:

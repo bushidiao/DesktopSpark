@@ -57,6 +57,17 @@ Widgets are standalone C# DLL plugins rendered on the border bands. Every edge c
 number of widgets, and the same widget can be placed on the same edge several times within a
 profile.
 
+### Bundled widgets (open source)
+
+| Widget | Repo | Release |
+|---|---|---|
+| Clock — digital clock on the band | [DesktopSpark-Widget-Clock](https://github.com/bushidiao/DesktopSpark-Widget-Clock) | [v1.0.0](https://github.com/bushidiao/DesktopSpark-Widget-Clock/releases/tag/v1.0.0) |
+| Basalt Speed — live tok/s from a llama.cpp-style /metrics endpoint | [DesktopSpark-Widget-BasaltSpeed](https://github.com/bushidiao/DesktopSpark-Widget-BasaltSpeed) | [v1.0.0](https://github.com/bushidiao/DesktopSpark-Widget-BasaltSpeed/releases/tag/v1.0.0) |
+
+Download the DLL from the release and drop it into `%APPDATA%\DesktopSpark\widgets\`, or import
+it from the settings dialog. Both repos include the host contract package and the full plugin
+source (GPL-3.0).
+
 ### Importing and editing
 
 The Home settings dialog has a **Widgets** section at the bottom:
