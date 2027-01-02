@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -70,6 +71,7 @@ public partial class AppSettingsWindow : Window
         BrowseButton.Content = Lang.T("浏览", "Browse");
         ExportButton.Content = Lang.T("导出", "Export");
         CloseContentButton.Content = Lang.T("关闭", "Close");
+        GithubButton.ToolTip = Lang.T("GitHub 仓库", "GitHub repo");
     }
 
     /// <summary>
@@ -330,6 +332,11 @@ public partial class AppSettingsWindow : Window
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>Opens the project repository (moved here from the border-settings dialog).</summary>
+    private void GithubButton_Click(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(
+            "https://github.com/bushidiao/DesktopSpark") { UseShellExecute = true });
 
     // Same hero entrance as the settings dialog (expressive spatial spring + surface fade).
     private void PlayEntrance()

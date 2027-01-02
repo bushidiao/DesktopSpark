@@ -128,9 +128,6 @@ public partial class SettingsWindow : Window
         OpacityText.Text = Lang.T("边框不透明度", "Border opacity");
         ClickThroughText.Text = Lang.T("点击穿透", "Click-through");
         AppSettingsButton.ToolTip = Lang.T("软件设置", "App settings");
-        MinimizeButton.ToolTip = Lang.T("最小化", "Minimize");
-        CloseButton.ToolTip = Lang.T("关闭", "Close");
-        GithubButton.ToolTip = Lang.T("GitHub 仓库", "GitHub repo");
         TextCloseButton.Content = Lang.T("关闭", "Close");
         ApplyButton.Content = Lang.T("应用", "Apply");
     }
@@ -454,9 +451,6 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void MinimizeButton_Click(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState.Minimized;
-
     private void AppSettingsButton_Click(object sender, RoutedEventArgs e) =>
         ((App)System.Windows.Application.Current).ShowAppSettings();
 
@@ -654,10 +648,6 @@ public partial class SettingsWindow : Window
         int.TryParse(box.Text, out int v) && v >= 0 ? v : null;
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
-
-    private void GithubButton_Click(object sender, RoutedEventArgs e) =>
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-            "https://github.com/bushidiao/DesktopSpark") { UseShellExecute = true });
 
     // Hero moment (the one on this screen): dialog enters with an expressive spatial
     // spring (default spatial 500ms, overshoot) while the surface fades in (effects).
