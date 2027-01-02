@@ -31,6 +31,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         new WidgetSetting { Key = "pollSeconds", Label = "轮询间隔(秒)", Kind = WidgetSettingKind.Integer, DefaultValue = "5" },
         new WidgetSetting { Key = "mode", Label = "显示模式", Kind = WidgetSettingKind.Choice, DefaultValue = "current", Choices = new[] { "current", "average" } },
         new WidgetSetting { Key = "averageWindow", Label = "均值窗口(样本数)", Kind = WidgetSettingKind.Integer, DefaultValue = "10" },
+        new WidgetSetting { Key = "transition", Label = "切换效果", Kind = WidgetSettingKind.Choice, DefaultValue = "direct", Choices = new[] { "direct", "blur", "scroll" } },
     };
 
     public FrameworkElement CreateView(WidgetContext context)
@@ -46,15 +47,30 @@ public sealed class BasaltSpeedWidget : ISparkWidget
 
         var foreground = new SolidColorBrush(context.Environment.ForegroundColor);
 
-        var main = new TextBlock
+        string transitionSetting = context.GetSetting("transition", "direct").Trim().ToLowerInvariant();
+        TextTransition.Mode transitionMode = transitionSetting switch
+        {
+            "blur" => TextTransition.Mode.Blur,
+            "scroll" => TextTransition.Mode.Scroll,
+            _ => TextTransition.Mode.Direct,
+        };
+
+        // The speed line goes through a transition host (direct / blur / scroll); the state
+        // sub-line swaps instantly since it changes rarely.
+        Func<TextBlock> lineFactory = () => new TextBlock
         {
             FontFamily = new FontFamily("Segoe UI"),
             FontWeight = FontWeights.SemiBold,
             FontSize = 44,
             Foreground = foreground,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Text = "…",
+            VerticalAlignment = VerticalAlignment.Center,
         };
+        var transition = new TextTransition(lineFactory, 44 * 1.35);
+        transition.SetMode(transitionMode);
+        var initialLine = lineFactory();
+        initialLine.Text = "…";
+        transition.SetInitial(initialLine);
 
         var sub = new TextBlock
         {
@@ -69,7 +85,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         var panel = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { main, sub },
+            Children = { transition.Host, sub },
         };
 
         var root = new Border
@@ -98,12 +114,12 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         {
             if (lastGood > 0)
             {
-                main.Text = BasaltMetrics.FormatSpeed(lastGood);
+                transition.Change(BasaltMetrics.FormatSpeed(lastGood));
                 sub.Text = "offline · last";
             }
             else
             {
-                main.Text = "–";
+                transition.Change("–");
                 sub.Text = "offline";
             }
         }
@@ -113,7 +129,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             if (result.HasNonZero)
             {
                 double value = mode == "average" ? result.Average : result.Current;
-                main.Text = BasaltMetrics.FormatSpeed(value);
+                transition.Change(BasaltMetrics.FormatSpeed(value));
                 sub.Text = mode == "average" ? "tok/s · avg" : "tok/s · now";
                 lastGood = value;
                 return;
@@ -122,19 +138,19 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             // No decode data (idle/sleeping): prefer the last prefill speed, then the last known speed.
             if (result.Prefill > 0)
             {
-                main.Text = BasaltMetrics.FormatSpeed(result.Prefill);
+                transition.Change(BasaltMetrics.FormatSpeed(result.Prefill));
                 sub.Text = "prefill tok/s";
                 return;
             }
 
             if (lastGood > 0)
             {
-                main.Text = BasaltMetrics.FormatSpeed(lastGood);
+                transition.Change(BasaltMetrics.FormatSpeed(lastGood));
                 sub.Text = "tok/s · last";
                 return;
             }
 
-            main.Text = BasaltMetrics.FormatSpeed(0);
+            transition.Change(BasaltMetrics.FormatSpeed(0));
             sub.Text = "idle";
         }
 

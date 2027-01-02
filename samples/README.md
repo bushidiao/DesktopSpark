@@ -38,6 +38,7 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 | `font` | 字体族名（如 `Segoe UI`、`Microsoft YaHei`、`Consolas`），空串回退默认 | `Segoe UI` |
 | `weight` | 字重：`Light` / `Normal` / `SemiBold` / `Bold`，非法值回退 `SemiBold` | `SemiBold` |
 | `sizePercent` | 字号缩放百分比，夹紧到 40..200；字号始终按边带厚度等比换算（100% = 带宽的 75%），>100 会溢出边带 | `100` |
+| `transition` | 数码切换效果：`direct`（直接切换）/ `blur`（模糊渐显）/ `scroll`（垂直滚动），非法值回退 `direct` | `direct` |
 
 非法格式串自动回退 `HH:mm:ss`。左键点击显示区域即把当前时间文本复制到剪贴板
 （剪贴板被占用时重试一次，仍失败则静默忽略）。
@@ -50,8 +51,18 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 | `pollSeconds` | 轮询间隔（秒），夹紧到 5..60 | `5` |
 | `mode` | `current`（当前速度）或 `average`（近期均值） | `current` |
 | `averageWindow` | 均值窗口：取最后 N 个非零样本，夹紧到 1..120 | `10` |
+| `transition` | 主行数值切换效果：`direct`（直接切换）/ `blur`（模糊渐显）/ `scroll`（垂直滚动），非法值回退 `direct`；副行状态文本始终直接切换 | `direct` |
 
 左键点击立即强制刷新一次（不等定时器）。ToolTip 显示当前 `baseUrl`。
+
+## 切换效果实现（两个组件共用同一 `TextTransition` 模式）
+
+- **direct**：直接换文本，零开销。
+- **blur**：换文本后对当前行施加 `BlurEffect`（radius 7→0，280ms CubicEase-Out 渐清）。
+  注意 .NET 10 起 `BlurEffect` 位于 `System.Windows.Media.Effects` 命名空间。
+- **scroll**：固定高度（字号 ×1.35）的 `ClipToBounds` 容器内叠放新旧两行，
+  `TranslateTransform.Y` 0→-行高（320ms CubicEase-Out）垂直滚动换入新行，
+  动画结束收敛为单行；动画中再次变化会先瞬时收敛再启动新动画。
 
 ## Basalt 字段映射
 

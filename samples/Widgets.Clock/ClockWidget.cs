@@ -52,6 +52,14 @@ public sealed class ClockWidget : ISparkWidget
             Kind = WidgetSettingKind.Integer,
             DefaultValue = "100",
         },
+        new WidgetSetting
+        {
+            Key = "transition",
+            Label = "切换效果",
+            Kind = WidgetSettingKind.Choice,
+            DefaultValue = "direct",
+            Choices = new[] { "direct", "blur", "scroll" },
+        },
     };
 
     public FrameworkElement CreateView(WidgetContext context)
@@ -76,6 +84,14 @@ public sealed class ClockWidget : ISparkWidget
 
         int sizePercent = ClampPercent(context.GetSetting("sizePercent", "100"));
 
+        string transitionSetting = context.GetSetting("transition", "direct").Trim().ToLowerInvariant();
+        TextTransition.Mode transitionMode = transitionSetting switch
+        {
+            "blur" => TextTransition.Mode.Blur,
+            "scroll" => TextTransition.Mode.Scroll,
+            _ => TextTransition.Mode.Direct,
+        };
+
         // Font size is proportional to the band thickness so the default (100%) always fits;
         // sizePercent lets the user scale it up (may overflow the band) or down.
         double ComputeFontSize()
@@ -89,16 +105,21 @@ public sealed class ClockWidget : ISparkWidget
             return Math.Max(8.0, bandDip * sizePercent / 100.0 * 0.75);
         }
 
-        var text = new TextBlock
+        // One-line text with the configured change transition (direct / blur / scroll).
+        Func<TextBlock> lineFactory = () => new TextBlock
         {
             FontFamily = new FontFamily(fontFamily),
             FontWeight = weight,
             FontSize = ComputeFontSize(),
-            Text = DateTime.Now.ToString(format),
             Foreground = brush,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
+        var transition = new TextTransition(lineFactory, Math.Max(8.0, ComputeFontSize() * 1.35));
+        transition.SetMode(transitionMode);
+        var initialLine = lineFactory();
+        initialLine.Text = DateTime.Now.ToString(format);
+        transition.SetInitial(initialLine);
 
         var root = new Border
         {
@@ -112,7 +133,7 @@ public sealed class ClockWidget : ISparkWidget
                 Stretch = Stretch.None, // font size is already band-proportional; no extra scaling
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = text,
+                Child = transition.Host,
             },
         };
 
@@ -124,7 +145,7 @@ public sealed class ClockWidget : ISparkWidget
             // Re-align to the next whole-second boundary so ticks never drift or pile up.
             DateTime now = DateTime.Now;
             timer.Interval = TimeSpan.FromMilliseconds(1000 - now.Millisecond);
-            text.Text = DateTime.Now.ToString(format);
+            transition.Change(DateTime.Now.ToString(format));
         }
 
         void OnLoaded(object sender, RoutedEventArgs e)
@@ -159,12 +180,14 @@ public sealed class ClockWidget : ISparkWidget
         void OnEnvironmentChanged()
         {
             brush.Color = context.Environment.ForegroundColor;
-            text.FontSize = ComputeFontSize(); // band thickness may have changed with the profile
+            double fontSize = ComputeFontSize(); // band thickness may have changed with the profile
+            transition.Current.FontSize = fontSize;
+            transition.SetLineHeight(Math.Max(8.0, fontSize * 1.35));
         }
 
         void OnClicked(object sender, MouseButtonEventArgs e)
         {
-            CopyToClipboard(text.Text);
+            CopyToClipboard(transition.CurrentText);
         }
 
         root.Loaded += OnLoaded;
