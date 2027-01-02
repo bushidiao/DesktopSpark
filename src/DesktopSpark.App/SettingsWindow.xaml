@@ -136,7 +136,10 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <ComboBox x:Name="ProfileAddCombo" Width="180" VerticalAlignment="Center"
+          <!-- The exe picker stretches across the middle column so it sits right next to
+               the trailing add button instead of floating short at the left gutter -->
+          <ComboBox x:Name="ProfileAddCombo" Grid.Column="1" Margin="0,0,8,0"
+                    VerticalAlignment="Center" HorizontalAlignment="Stretch"
                     Style="{StaticResource MaterialDesignComboBox}" />
           <Button x:Name="ProfileAddButton" Grid.Column="2" Style="{StaticResource M3EPillFlat}"
                   Content="添加方案" Click="ProfileAddButton_Click" />
