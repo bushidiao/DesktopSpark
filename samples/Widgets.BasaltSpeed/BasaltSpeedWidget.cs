@@ -117,11 +117,11 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             Opacity = 0.78,
             Foreground = foreground,
             Text = "tok/s",
-            // Horizontal edges: unit sits at the bottom of the number's line (aligned baselines
-            // feel tight, bottom edge reads cleaner); vertical edges: centered below the number.
-            VerticalAlignment = horizontal ? VerticalAlignment.Bottom : VerticalAlignment.Center,
+            // Horizontal edges: unit shares the number's vertical centre line; vertical edges:
+            // centered below the number.
+            VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = horizontal ? new Thickness(Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0, 0, Math.Max(1.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.3))
+            Margin = horizontal ? new Thickness(Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0, 0, 0)
                                 : new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
         };
 
@@ -171,14 +171,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         StackPanel panel;
         if (horizontal)
         {
-            // Number + unit form one row that is vertically centred as a whole (the unit hugs the
-            // number's bottom inside the row), so the icon and the text share the same centre line.
-            var numberRow = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children = { transition.Host, unit },
-            };
+            // One horizontal row; icon, number and unit all share the same vertical centre line.
             panel = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -190,7 +183,8 @@ public sealed class BasaltSpeedWidget : ISparkWidget
                 panel.Children.Add(icon);
             }
 
-            panel.Children.Add(numberRow);
+            panel.Children.Add(transition.Host);
+            panel.Children.Add(unit);
         }
         else
         {
