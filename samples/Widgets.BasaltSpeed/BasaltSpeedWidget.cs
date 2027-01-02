@@ -117,7 +117,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             // feel tight, bottom edge reads cleaner); vertical edges: centered below the number.
             VerticalAlignment = horizontal ? VerticalAlignment.Bottom : VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = horizontal ? new Thickness(Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0, 0, Math.Max(1.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.12))
+            Margin = horizontal ? new Thickness(Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0, 0, Math.Max(1.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.3))
                                 : new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
         };
 
