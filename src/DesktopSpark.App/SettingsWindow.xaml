@@ -75,8 +75,6 @@
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <!-- Heading = title bar: whole row drags the window (WindowChrome CaptionHeight covers
@@ -139,13 +137,10 @@
                   Content="添加方案" Click="ProfileAddButton_Click" />
         </StackPanel>
 
-        <!-- Follow-default checkbox: bare square above each config group (no text hint) -->
-        <CheckBox x:Name="ThicknessFollowBox" Margin="0,16,0,0"
-                  Foreground="{DynamicResource M3.OnSurface}" />
-
-        <!-- Uniform thickness switch: ALWAYS above the thickness fields (per-side grid and
-             the single field); checking it collapses the 2x2 grid into the single field -->
-        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+        <!-- Follow-default checkboxes inline on each group's header row (bare square, no text) -->
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+          <CheckBox x:Name="ThicknessFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
+                    Foreground="{DynamicResource M3.OnSurface}" />
           <ToggleButton x:Name="UniformThicknessBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
@@ -194,10 +189,9 @@
 
         <!-- Corner radius group: uniform switch collapses the 2x2 per-corner grid into the
              single field, mirroring the thickness group -->
-        <CheckBox x:Name="CornerFollowBox" Margin="0,16,0,0"
-                  Foreground="{DynamicResource M3.OnSurface}" />
-
-        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+          <CheckBox x:Name="CornerFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
+                    Foreground="{DynamicResource M3.OnSurface}" />
           <ToggleButton x:Name="UniformCornerBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
@@ -242,27 +236,31 @@
                  materialDesign:HintAssist.Hint="圆角半径 px"
                  materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
-        <!-- Color field with trailing 24dp swatch (live preview); hidden while the wallpaper
-             sampling switch below is on (the border color then follows the wallpaper) -->
-        <CheckBox x:Name="ColorFollowBox" Margin="0,16,0,0"
-                  Foreground="{DynamicResource M3.OnSurface}" />
+        <!-- Color field with leading follow checkbox and trailing 24dp swatch (live preview);
+             hidden while the wallpaper sampling switch below is on -->
         <Grid x:Name="ColorFieldGrid" Margin="0,16,0,0">
-          <TextBox x:Name="ColorBox"
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <CheckBox x:Name="ColorFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
+                    Foreground="{DynamicResource M3.OnSurface}" />
+          <TextBox x:Name="ColorBox" Grid.Column="1"
                    Style="{StaticResource M3ETextBox}"
                    materialDesign:HintAssist.Hint="边框颜色"
                    materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}"
                    Padding="16,16,48,16" />
-          <Ellipse x:Name="Swatch" Width="24" Height="24" HorizontalAlignment="Right"
+          <Ellipse x:Name="Swatch" Grid.Column="1" Width="24" Height="24" HorizontalAlignment="Right"
                    Margin="0,0,16,0" IsHitTestVisible="False"
                    Stroke="{DynamicResource M3.OutlineVariant}" StrokeThickness="1"
                    Fill="{DynamicResource M3.Primary}" />
         </Grid>
 
-        <!-- Wallpaper sampling switch directly under the color field: toggling it hides the
+        <!-- Wallpaper sampling switch under the color field: toggling it hides the
              hex color field (ColorFieldGrid) and lets the border follow the wallpaper -->
-        <CheckBox x:Name="WallpaperFollowBox" Margin="0,16,0,0"
-                  Foreground="{DynamicResource M3.OnSurface}" />
-        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+          <CheckBox x:Name="WallpaperFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
+                    Foreground="{DynamicResource M3.OnSurface}" />
           <ToggleButton x:Name="WallpaperColorBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
@@ -274,25 +272,30 @@
 
       </StackPanel>
 
-      <!-- Opacity: follow-default checkbox, label row with live value, M3 slider below -->
-      <CheckBox x:Name="OpacityFollowBox" Grid.Row="2" Margin="0,16,0,0"
-                Foreground="{DynamicResource M3.OnSurface}" />
-      <Grid Grid.Row="3" Margin="0,8,0,4">
-        <TextBlock x:Name="OpacityText" FontSize="14" FontWeight="Medium" Text="边框不透明度"
+      <!-- Opacity: follow checkbox inline on the label row, live value right, M3 slider below -->
+      <Grid Grid.Row="2" Margin="0,16,0,4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <CheckBox x:Name="OpacityFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
+                  Foreground="{DynamicResource M3.OnSurface}" />
+        <TextBlock x:Name="OpacityText" Grid.Column="1" FontSize="14" FontWeight="Medium" Text="边框不透明度"
+                   VerticalAlignment="Center"
                    Foreground="{DynamicResource M3.OnSurface}" />
-        <TextBlock x:Name="OpacityValueText" FontSize="12" HorizontalAlignment="Right"
+        <TextBlock x:Name="OpacityValueText" Grid.Column="2" FontSize="12"
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource M3.OnSurfaceVariant}" />
       </Grid>
-      <Slider x:Name="OpacitySlider" Grid.Row="4"
+      <Slider x:Name="OpacitySlider" Grid.Row="3"
               Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="False" />
 
-      <!-- Click-through: follow-default checkbox + M3 switch (52x32 track, 16->24dp handle)
-           via MDIX ToggleButton style -->
-      <CheckBox x:Name="ClickThroughFollowBox" Grid.Row="5" Margin="0,16,0,0"
-                Foreground="{DynamicResource M3.OnSurface}" />
-      <StackPanel Grid.Row="6">
-        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+      <!-- Click-through: follow checkbox inline on the switch row + M3 switch -->
+      <StackPanel Grid.Row="4">
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+          <CheckBox x:Name="ClickThroughFollowBox" VerticalAlignment="Center" Margin="0,0,12,0"
+                    Foreground="{DynamicResource M3.OnSurface}" />
           <ToggleButton x:Name="ClickThroughBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
@@ -306,7 +309,7 @@
       <!-- Dialog actions, MD3 Expressive capsules (round shape, 20dp full radius + pressed
            morph): filled "应用" (high) + text "关闭" trailing-aligned, lower emphasis left
            of the primary -->
-      <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+      <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
         <Button x:Name="TextCloseButton" Style="{StaticResource M3EPillFlat}"
                 Content="关闭" Margin="0,0,8,0" Click="CloseButton_Click" />
         <Button x:Name="ApplyButton" Style="{StaticResource M3EPillFilled}"
@@ -316,7 +319,7 @@
       <!-- M3 snackbar: inverse surface + inverse on-surface (baseline tokens). Rendered here
             (not MDIX Snackbar): MDIX's SnackbarMessage content never paints inside this window
             (circular measure + template alignment); ours rises with the spatial spring. -->
-      <Border x:Name="Snackbar" Grid.Row="0" Grid.RowSpan="8"
+      <Border x:Name="Snackbar" Grid.Row="0" Grid.RowSpan="6"
               VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
               Margin="0,0,0,8" Padding="16,14" CornerRadius="4"
               Background="{DynamicResource M3.InverseSurface}" Opacity="0">
