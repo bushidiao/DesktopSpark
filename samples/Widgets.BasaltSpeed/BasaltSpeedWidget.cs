@@ -5,7 +5,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 using DesktopSpark.Widgets;
 
@@ -40,7 +39,6 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         new WidgetSetting { Key = "weight", Label = "字重", Kind = WidgetSettingKind.Choice, DefaultValue = "SemiBold", Choices = new[] { "Light", "Normal", "SemiBold", "Bold" } },
         new WidgetSetting { Key = "sizePercent", Label = "数字字号(%)", Kind = WidgetSettingKind.Integer, DefaultValue = "100" },
         new WidgetSetting { Key = "transition", Label = "切换效果", Kind = WidgetSettingKind.Choice, DefaultValue = "direct", Choices = new[] { "direct", "blur" } },
-        new WidgetSetting { Key = "showIcon", Label = "速度图标", Kind = WidgetSettingKind.Choice, DefaultValue = "show", Choices = new[] { "show", "hide" } },
     };
 
     public FrameworkElement CreateView(WidgetContext context)
@@ -71,8 +69,6 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             "bold" => FontWeights.Bold,
             _ => FontWeights.SemiBold,
         };
-
-        bool showIcon = context.GetSetting("showIcon", "show").Trim().ToLowerInvariant() != "hide";
 
         // Layout follows the band orientation: horizontal edges (top/bottom) are short in
         // height, so they get a single inline line with the unit left of the number; vertical
@@ -125,82 +121,21 @@ public sealed class BasaltSpeedWidget : ISparkWidget
                                 : new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
         };
 
-        // Optional speed gauge icon (vector path, no font/resource dependency inside the plugin
-        // DLL): left of the number on horizontal edges, above it on vertical ones.
-        FrameworkElement? icon = null;
-        if (showIcon)
-        {
-            double iconDip = Math.Clamp(bandDip * 0.42, 10.0, 28.0);
-            var gaugeCanvas = new Canvas { Width = 24, Height = 24 };
-            var arc = new Path
-            {
-                // 240° arc through the top: left-low → top → right-low.
-                Data = Geometry.Parse("M 4.21 16.5 A 9 9 0 1 1 19.79 16.5"),
-                Stroke = foreground,
-                StrokeThickness = 2.4,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-            };
-            var needle = new Path
-            {
-                Data = Geometry.Parse("M 12 12 L 16.5 4.2"),
-                Stroke = foreground,
-                StrokeThickness = 2.4,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-            };
-            var pivot = new Ellipse { Width = 3.2, Height = 3.2, Fill = foreground };
-            Canvas.SetLeft(pivot, 10.4);
-            Canvas.SetTop(pivot, 10.4);
-            gaugeCanvas.Children.Add(arc);
-            gaugeCanvas.Children.Add(needle);
-            gaugeCanvas.Children.Add(pivot);
-            icon = new Viewbox
-            {
-                Width = iconDip,
-                Height = iconDip,
-                Stretch = Stretch.Uniform,
-                Child = gaugeCanvas,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = horizontal
-                    ? new Thickness(0, 0, Math.Max(4.0, ComputeUnitFont(ComputeMainFont(bandDip)) * 0.6), 0)
-                    : new Thickness(0, 0, 0, Math.Max(2.0, bandDip * 0.05)),
-            };
-        }
-
-        StackPanel panel;
-        if (horizontal)
-        {
-            panel = new StackPanel
+        var panel = horizontal
+            ? new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-            };
-            if (icon is not null)
-            {
-                panel.Children.Add(icon);
+                Children = { transition.Host, unit },
             }
-
-            panel.Children.Add(transition.Host);
-            panel.Children.Add(unit);
-        }
-        else
-        {
-            panel = new StackPanel
+            : new StackPanel
             {
                 Orientation = Orientation.Vertical,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
+                Children = { transition.Host, unit },
             };
-            if (icon is not null)
-            {
-                panel.Children.Add(icon);
-            }
-
-            panel.Children.Add(transition.Host);
-            panel.Children.Add(unit);
-        }
 
         var root = new Border
         {
@@ -368,12 +303,6 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             double mainFont = ComputeMainFont(band);
             transition.SetFontSize(mainFont); // band thickness may have changed with the profile
             unit.FontSize = ComputeUnitFont(mainFont);
-            if (icon is Viewbox iconBox)
-            {
-                double iconDip = Math.Clamp(band * 0.42, 10.0, 28.0);
-                iconBox.Width = iconDip;
-                iconBox.Height = iconDip;
-            }
         }
 
         void OnClicked(object sender, MouseButtonEventArgs e)
