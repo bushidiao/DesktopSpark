@@ -45,6 +45,9 @@
         <!-- Shared MD3 Expressive button styles (capsules + round icon buttons, no pressed
              morph, fade-in/out hover overlay): Themes/M3Buttons.xaml, used by both dialogs -->
         <ResourceDictionary Source="/Themes/M3Buttons.xaml" />
+        <!-- MD3 Expressive slider (capsule track + halo-ring thumb + hover value bubble):
+             Themes/M3Slider.xaml -->
+        <ResourceDictionary Source="/Themes/M3Slider.xaml" />
       </ResourceDictionary.MergedDictionaries>
 
       <!-- Outlined text fields with enlarged hint labels: the floating label renders at the
@@ -298,7 +301,7 @@
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource M3.OnSurfaceVariant}" />
       </Grid>
-      <Slider x:Name="OpacitySlider" Grid.Row="3"
+      <Slider x:Name="OpacitySlider" Grid.Row="3" Style="{StaticResource M3ESlider}"
               Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="False" />
 
       <!-- Click-through: follow checkbox inline on the switch row + M3 switch -->
