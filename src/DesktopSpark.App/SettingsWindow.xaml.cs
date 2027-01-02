@@ -290,12 +290,12 @@ public partial class SettingsWindow : Window
         CornerRadiusTopRightBox.Text = p.CornerRadiusTopRight?.ToString(CultureInfo.InvariantCulture) ?? "";
         CornerRadiusBottomRightBox.Text = p.CornerRadiusBottomRight?.ToString(CultureInfo.InvariantCulture) ?? "";
         CornerRadiusBottomLeftBox.Text = p.CornerRadiusBottomLeft?.ToString(CultureInfo.InvariantCulture) ?? "";
-        ThicknessFollowBox.IsChecked = p.FollowThickness;
-        CornerFollowBox.IsChecked = p.FollowCornerRadius;
-        ColorFollowBox.IsChecked = p.FollowColor;
-        WallpaperFollowBox.IsChecked = p.FollowWallpaperColor;
-        OpacityFollowBox.IsChecked = p.FollowOpacity;
-        ClickThroughFollowBox.IsChecked = p.FollowClickThrough;
+        ThicknessFollowBox.IsChecked = !p.FollowThickness;
+        CornerFollowBox.IsChecked = !p.FollowCornerRadius;
+        ColorFollowBox.IsChecked = !p.FollowColor;
+        WallpaperFollowBox.IsChecked = !p.FollowWallpaperColor;
+        OpacityFollowBox.IsChecked = !p.FollowOpacity;
+        ClickThroughFollowBox.IsChecked = !p.FollowClickThrough;
         ColorBox.Text = p.Color;
         OpacitySlider.Value = p.Opacity;
         ClickThroughBox.IsChecked = p.ClickThrough;
@@ -331,7 +331,8 @@ public partial class SettingsWindow : Window
         Profile d = s.DefaultProfile;
 
         // With the follow checkboxes present, indent every group's sub-rows so they align
-        // under the header column (checkbox gutter).
+        // under the header column (checkbox gutter). Checkbox checked = own values;
+        // unchecked = follow default (fields gray out and show the default plan's values).
         double indent = isDefault ? 0.0 : 32.0;
         ThicknessGridTop.Margin = new Thickness(indent, 16, 0, 0);
         ThicknessGridBottom.Margin = new Thickness(indent, 16, 0, 0);
@@ -342,7 +343,7 @@ public partial class SettingsWindow : Window
         OpacitySlider.Margin = new Thickness(indent, 8, 0, 0);
 
         ThicknessFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followThickness = !isDefault && ThicknessFollowBox.IsChecked == true;
+        bool followThickness = !isDefault && ThicknessFollowBox.IsChecked != true;
         if (followThickness)
         {
             UniformThicknessBox.IsChecked = d.UniformThickness;
@@ -362,7 +363,7 @@ public partial class SettingsWindow : Window
         ThicknessLeftBox.IsEnabled = !followThickness;
 
         CornerFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followCorner = !isDefault && CornerFollowBox.IsChecked == true;
+        bool followCorner = !isDefault && CornerFollowBox.IsChecked != true;
         if (followCorner)
         {
             UniformCornerBox.IsChecked = d.UniformCorner;
@@ -382,7 +383,7 @@ public partial class SettingsWindow : Window
         CornerRadiusBottomLeftBox.IsEnabled = !followCorner;
 
         ColorFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followColor = !isDefault && ColorFollowBox.IsChecked == true;
+        bool followColor = !isDefault && ColorFollowBox.IsChecked != true;
         if (followColor)
         {
             ColorBox.Text = d.Color;
@@ -391,7 +392,7 @@ public partial class SettingsWindow : Window
         ColorBox.IsEnabled = !followColor;
 
         WallpaperFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followWallpaper = !isDefault && WallpaperFollowBox.IsChecked == true;
+        bool followWallpaper = !isDefault && WallpaperFollowBox.IsChecked != true;
         if (followWallpaper)
         {
             WallpaperColorBox.IsChecked = d.WallpaperColor;
@@ -400,7 +401,7 @@ public partial class SettingsWindow : Window
         WallpaperColorBox.IsEnabled = !followWallpaper;
 
         OpacityFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followOpacity = !isDefault && OpacityFollowBox.IsChecked == true;
+        bool followOpacity = !isDefault && OpacityFollowBox.IsChecked != true;
         if (followOpacity)
         {
             OpacitySlider.Value = d.Opacity;
@@ -409,13 +410,27 @@ public partial class SettingsWindow : Window
         OpacitySlider.IsEnabled = !followOpacity;
 
         ClickThroughFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
-        bool followClickThrough = !isDefault && ClickThroughFollowBox.IsChecked == true;
+        bool followClickThrough = !isDefault && ClickThroughFollowBox.IsChecked != true;
         if (followClickThrough)
         {
             ClickThroughBox.IsChecked = d.ClickThrough;
         }
 
         ClickThroughBox.IsEnabled = !followClickThrough;
+
+        if (!isDefault)
+        {
+            // Live-sync the model flags with the checkbox states so the overlay renders the
+            // checkbox's meaning immediately (checked = own values, unchecked = follow default);
+            // Apply just persists them.
+            p.FollowThickness = followThickness;
+            p.FollowCornerRadius = followCorner;
+            p.FollowColor = followColor;
+            p.FollowWallpaperColor = followWallpaper;
+            p.FollowOpacity = followOpacity;
+            p.FollowClickThrough = followClickThrough;
+            OverlayManager.Refresh();
+        }
     }
 
     /// <summary>Uniform corner mode shows the single radius field and collapses the per-corner grids.</summary>
@@ -554,14 +569,15 @@ public partial class SettingsWindow : Window
         Profile profile = GetSelectedProfile();
         bool isDefault = string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
 
-        // Follow-default flags (non-default profiles only): a checked group is rendered from
-        // the default plan, so its fields below are skipped on write.
-        profile.FollowThickness = !isDefault && ThicknessFollowBox.IsChecked == true;
-        profile.FollowCornerRadius = !isDefault && CornerFollowBox.IsChecked == true;
-        profile.FollowColor = !isDefault && ColorFollowBox.IsChecked == true;
-        profile.FollowWallpaperColor = !isDefault && WallpaperFollowBox.IsChecked == true;
-        profile.FollowOpacity = !isDefault && OpacityFollowBox.IsChecked == true;
-        profile.FollowClickThrough = !isDefault && ClickThroughFollowBox.IsChecked == true;
+        // Follow-default flags (non-default profiles only), checkbox checked = own values:
+        // an unchecked group is rendered from the default plan, so its fields below are
+        // skipped on write.
+        profile.FollowThickness = !isDefault && ThicknessFollowBox.IsChecked != true;
+        profile.FollowCornerRadius = !isDefault && CornerFollowBox.IsChecked != true;
+        profile.FollowColor = !isDefault && ColorFollowBox.IsChecked != true;
+        profile.FollowWallpaperColor = !isDefault && WallpaperFollowBox.IsChecked != true;
+        profile.FollowOpacity = !isDefault && OpacityFollowBox.IsChecked != true;
+        profile.FollowClickThrough = !isDefault && ClickThroughFollowBox.IsChecked != true;
 
         if (!profile.FollowThickness)
         {
