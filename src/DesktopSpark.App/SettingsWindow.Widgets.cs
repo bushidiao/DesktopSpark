@@ -261,7 +261,7 @@ public partial class SettingsWindow
             Style = (Style)FindResource("M3ETextBox"),
             FontSize = 14,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 8, 0, 0),
+            Margin = new Thickness(0, 10, 0, 0), // uniform popup row spacing (matches labeled rows)
         };
         HintAssist.SetHint(box, hint);
         if (TryFindResource("M3.SC.High") is System.Windows.Media.Brush high)
