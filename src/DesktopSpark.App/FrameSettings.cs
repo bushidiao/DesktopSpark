@@ -34,8 +34,44 @@ public sealed class Profile
 
     [JsonIgnore] public int LeftThickness => ThicknessLeft ?? Thickness;
 
-    /// <summary>Inner-hole corner rounding in physical pixels (outer rounding auto-grows by the max side thickness).</summary>
+    /// <summary>Uniform corner-radius mode: one value drives all four corners (per-corner overrides cleared).</summary>
+    [JsonPropertyName("uniformCorner")] public bool UniformCorner { get; set; } = true;
+
+    /// <summary>Corner rounding in physical pixels: the uniform value, and the fallback for corners without an override.</summary>
     [JsonPropertyName("cornerRadius")] public int CornerRadius { get; set; } = 24;
+
+    /// <summary>Per-corner rounding overrides in physical pixels (only when <see cref="UniformCorner"/> is off); null = <see cref="CornerRadius"/>.</summary>
+    [JsonPropertyName("cornerRadiusTopLeft")] public int? CornerRadiusTopLeft { get; set; }
+
+    [JsonPropertyName("cornerRadiusTopRight")] public int? CornerRadiusTopRight { get; set; }
+
+    [JsonPropertyName("cornerRadiusBottomRight")] public int? CornerRadiusBottomRight { get; set; }
+
+    [JsonPropertyName("cornerRadiusBottomLeft")] public int? CornerRadiusBottomLeft { get; set; }
+
+    /// <summary>Effective per-corner rounding (uniform mode collapses every corner onto <see cref="CornerRadius"/>).</summary>
+    public int EffectiveCornerRadiusTopLeft => UniformCorner ? CornerRadius : CornerRadiusTopLeft ?? CornerRadius;
+
+    public int EffectiveCornerRadiusTopRight => UniformCorner ? CornerRadius : CornerRadiusTopRight ?? CornerRadius;
+
+    public int EffectiveCornerRadiusBottomRight => UniformCorner ? CornerRadius : CornerRadiusBottomRight ?? CornerRadius;
+
+    public int EffectiveCornerRadiusBottomLeft => UniformCorner ? CornerRadius : CornerRadiusBottomLeft ?? CornerRadius;
+
+    // Per-option "follow default" flags (only meaningful on non-default profiles): when set,
+    // the overlay renders the default profile's value for that option and the settings GUI
+    // grays the field out. Resolved by FrameSettings.EffectiveProfile.
+    [JsonPropertyName("followThickness")] public bool FollowThickness { get; set; }
+
+    [JsonPropertyName("followCornerRadius")] public bool FollowCornerRadius { get; set; }
+
+    [JsonPropertyName("followColor")] public bool FollowColor { get; set; }
+
+    [JsonPropertyName("followWallpaperColor")] public bool FollowWallpaperColor { get; set; }
+
+    [JsonPropertyName("followOpacity")] public bool FollowOpacity { get; set; }
+
+    [JsonPropertyName("followClickThrough")] public bool FollowClickThrough { get; set; }
 
     /// <summary>Border colour, #RRGGBB or #AARRGGBB.</summary>
     [JsonPropertyName("color")] public string Color { get; set; } = "#000000";
@@ -96,6 +132,90 @@ public sealed class FrameSettings
 
         return DefaultProfile;
     }
+
+    /// <summary>
+    /// The profile actually rendered for a focus key: the resolved plan, with every option
+    /// flagged "follow default" (on non-default plans) replaced by the default plan's value.
+    /// </summary>
+    public Profile EffectiveProfile(string? focusKey)
+    {
+        Profile profile = ResolveProfile(focusKey);
+        if (ReferenceEquals(profile, DefaultProfile))
+        {
+            return profile;
+        }
+
+        Profile eff = Clone(profile);
+        Profile def = DefaultProfile;
+        if (profile.FollowThickness)
+        {
+            eff.UniformThickness = def.UniformThickness;
+            eff.Thickness = def.Thickness;
+            eff.ThicknessTop = def.ThicknessTop;
+            eff.ThicknessRight = def.ThicknessRight;
+            eff.ThicknessBottom = def.ThicknessBottom;
+            eff.ThicknessLeft = def.ThicknessLeft;
+        }
+
+        if (profile.FollowCornerRadius)
+        {
+            eff.UniformCorner = def.UniformCorner;
+            eff.CornerRadius = def.CornerRadius;
+            eff.CornerRadiusTopLeft = def.CornerRadiusTopLeft;
+            eff.CornerRadiusTopRight = def.CornerRadiusTopRight;
+            eff.CornerRadiusBottomRight = def.CornerRadiusBottomRight;
+            eff.CornerRadiusBottomLeft = def.CornerRadiusBottomLeft;
+        }
+
+        if (profile.FollowColor)
+        {
+            eff.Color = def.Color;
+        }
+
+        if (profile.FollowWallpaperColor)
+        {
+            eff.WallpaperColor = def.WallpaperColor;
+        }
+
+        if (profile.FollowOpacity)
+        {
+            eff.Opacity = def.Opacity;
+        }
+
+        if (profile.FollowClickThrough)
+        {
+            eff.ClickThrough = def.ClickThrough;
+        }
+
+        return eff;
+    }
+
+    /// <summary>Field-by-field copy of a profile (used for desktop-slot cloning and follow-default merging).</summary>
+    public static Profile Clone(Profile source) => new()
+    {
+        UniformThickness = source.UniformThickness,
+        Thickness = source.Thickness,
+        ThicknessTop = source.ThicknessTop,
+        ThicknessRight = source.ThicknessRight,
+        ThicknessBottom = source.ThicknessBottom,
+        ThicknessLeft = source.ThicknessLeft,
+        UniformCorner = source.UniformCorner,
+        CornerRadius = source.CornerRadius,
+        CornerRadiusTopLeft = source.CornerRadiusTopLeft,
+        CornerRadiusTopRight = source.CornerRadiusTopRight,
+        CornerRadiusBottomRight = source.CornerRadiusBottomRight,
+        CornerRadiusBottomLeft = source.CornerRadiusBottomLeft,
+        FollowThickness = source.FollowThickness,
+        FollowCornerRadius = source.FollowCornerRadius,
+        FollowColor = source.FollowColor,
+        FollowWallpaperColor = source.FollowWallpaperColor,
+        FollowOpacity = source.FollowOpacity,
+        FollowClickThrough = source.FollowClickThrough,
+        Color = source.Color,
+        Opacity = source.Opacity,
+        ClickThrough = source.ClickThrough,
+        WallpaperColor = source.WallpaperColor,
+    };
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

@@ -39,7 +39,7 @@ public sealed class OverlayWindow : Window
         ShowInTaskbar = false;
         Topmost = true;
         Background = System.Windows.Media.Brushes.Transparent;
-        IsHitTestVisible = Settings.ResolveProfile(OverlayManager.FocusKey).ClickThrough;
+        IsHitTestVisible = Settings.EffectiveProfile(OverlayManager.FocusKey).ClickThrough;
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
 
@@ -104,7 +104,7 @@ public sealed class OverlayWindow : Window
     /// </summary>
     private void ApplyProfile(SparkFrame frame, bool animateThickness)
     {
-        Profile profile = Settings.ResolveProfile(OverlayManager.FocusKey);
+        Profile profile = Settings.EffectiveProfile(OverlayManager.FocusKey);
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         Win32.ApplyOverlayStyle(hwnd, profile.ClickThrough);
@@ -117,7 +117,10 @@ public sealed class OverlayWindow : Window
             profile.BottomThickness / scale,
             profile.LeftThickness / scale,
             animateThickness);
-        frame.CornerRadius = profile.CornerRadius / scale;
+        frame.CornerRadiusTopLeft = profile.EffectiveCornerRadiusTopLeft / scale;
+        frame.CornerRadiusTopRight = profile.EffectiveCornerRadiusTopRight / scale;
+        frame.CornerRadiusBottomRight = profile.EffectiveCornerRadiusBottomRight / scale;
+        frame.CornerRadiusBottomLeft = profile.EffectiveCornerRadiusBottomLeft / scale;
         frame.BandOpacity = profile.Opacity;
         if (!profile.WallpaperColor)
         {
@@ -153,7 +156,7 @@ public sealed class OverlayWindow : Window
     /// </summary>
     private void UpdateSampledColor(SparkFrame frame)
     {
-        Profile profile = Settings.ResolveProfile(OverlayManager.FocusKey);
+        Profile profile = Settings.EffectiveProfile(OverlayManager.FocusKey);
         if (!profile.WallpaperColor)
         {
             frame.Color = profile.Color;
@@ -329,7 +332,7 @@ public sealed class OverlayWindow : Window
                 handled = true;
                 break;
 
-            case WM_NCHITTEST when Settings.ResolveProfile(OverlayManager.FocusKey).ClickThrough:
+            case WM_NCHITTEST when Settings.EffectiveProfile(OverlayManager.FocusKey).ClickThrough:
                 // Fallback for compositing paths that ignore WS_EX_TRANSPARENT.
                 handled = true;
                 break;

@@ -68,6 +68,20 @@ public partial class SettingsWindow : Window
         OpacitySlider.ValueChanged += (_, _) => UpdateOpacityText();
         UniformThicknessBox.Checked += (_, _) => UpdateThicknessMode();
         UniformThicknessBox.Unchecked += (_, _) => UpdateThicknessMode();
+        UniformCornerBox.Checked += (_, _) => UpdateCornerMode();
+        UniformCornerBox.Unchecked += (_, _) => UpdateCornerMode();
+        ThicknessFollowBox.Checked += (_, _) => UpdateFollowUi();
+        ThicknessFollowBox.Unchecked += (_, _) => UpdateFollowUi();
+        CornerFollowBox.Checked += (_, _) => UpdateFollowUi();
+        CornerFollowBox.Unchecked += (_, _) => UpdateFollowUi();
+        ColorFollowBox.Checked += (_, _) => UpdateFollowUi();
+        ColorFollowBox.Unchecked += (_, _) => UpdateFollowUi();
+        WallpaperFollowBox.Checked += (_, _) => UpdateFollowUi();
+        WallpaperFollowBox.Unchecked += (_, _) => UpdateFollowUi();
+        OpacityFollowBox.Checked += (_, _) => UpdateFollowUi();
+        OpacityFollowBox.Unchecked += (_, _) => UpdateFollowUi();
+        ClickThroughFollowBox.Checked += (_, _) => UpdateFollowUi();
+        ClickThroughFollowBox.Unchecked += (_, _) => UpdateFollowUi();
         WallpaperColorBox.Checked += (_, _) => UpdateColorFieldVisibility();
         WallpaperColorBox.Unchecked += (_, _) => UpdateColorFieldVisibility();
         ProfileCombo.SelectionChanged += ProfileCombo_SelectionChanged;
@@ -97,7 +111,18 @@ public partial class SettingsWindow : Window
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessBottomBox, Lang.T("下边框厚度 px", "Bottom thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessLeftBox, Lang.T("左边框厚度 px", "Left thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(UniformThicknessValueBox, Lang.T("边框厚度 px", "Border thickness px"));
-        MaterialDesignThemes.Wpf.HintAssist.SetHint(RadiusBox, Lang.T("圆角半径 px", "Corner radius px"));
+        ThicknessFollowBox.Content = Lang.T("跟随默认厚度", "Follow default thickness");
+        CornerFollowBox.Content = Lang.T("跟随默认圆角", "Follow default corner radius");
+        UniformCornerText.Text = Lang.T("统一圆角半径", "Uniform corner radius");
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(UniformRadiusBox, Lang.T("圆角半径 px", "Corner radius px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(CornerRadiusTopLeftBox, Lang.T("左上圆角 px", "Top-left radius px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(CornerRadiusTopRightBox, Lang.T("右上圆角 px", "Top-right radius px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(CornerRadiusBottomLeftBox, Lang.T("左下圆角 px", "Bottom-left radius px"));
+        MaterialDesignThemes.Wpf.HintAssist.SetHint(CornerRadiusBottomRightBox, Lang.T("右下圆角 px", "Bottom-right radius px"));
+        ColorFollowBox.Content = Lang.T("跟随默认颜色", "Follow default color");
+        WallpaperFollowBox.Content = Lang.T("跟随默认壁纸取色", "Follow default wallpaper color");
+        OpacityFollowBox.Content = Lang.T("跟随默认不透明度", "Follow default opacity");
+        ClickThroughFollowBox.Content = Lang.T("跟随默认点击穿透", "Follow default click-through");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ColorBox, Lang.T("边框颜色", "Border color"));
         WallpaperColorText.Text = Lang.T("壁纸取色", "Wallpaper color");
         OpacityText.Text = Lang.T("边框不透明度", "Border opacity");
@@ -255,24 +280,149 @@ public partial class SettingsWindow : Window
         ProfileRemoveButton.IsEnabled = !string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Writes one profile's values into the editor fields (and refreshes the derived UI state).</summary>
+    /// <summary>
+    /// Writes one profile's values into the editor fields (and refreshes the derived UI state).
+    /// <see cref="_loadingFields"/> suppresses the follow-checkbox round-trips while filling.
+    /// </summary>
     private void LoadProfileIntoFields(Profile p)
     {
+        _loadingFields = true;
         UniformThicknessBox.IsChecked = p.UniformThickness;
         UniformThicknessValueBox.Text = p.Thickness.ToString(CultureInfo.InvariantCulture);
         ThicknessTopBox.Text = p.TopThickness.ToString(CultureInfo.InvariantCulture);
         ThicknessBottomBox.Text = p.BottomThickness.ToString(CultureInfo.InvariantCulture);
         ThicknessLeftBox.Text = p.LeftThickness.ToString(CultureInfo.InvariantCulture);
         ThicknessRightBox.Text = p.RightThickness.ToString(CultureInfo.InvariantCulture);
-        RadiusBox.Text = p.CornerRadius.ToString(CultureInfo.InvariantCulture);
+        UniformCornerBox.IsChecked = p.UniformCorner;
+        UniformRadiusBox.Text = p.CornerRadius.ToString(CultureInfo.InvariantCulture);
+        CornerRadiusTopLeftBox.Text = p.CornerRadiusTopLeft?.ToString(CultureInfo.InvariantCulture) ?? "";
+        CornerRadiusTopRightBox.Text = p.CornerRadiusTopRight?.ToString(CultureInfo.InvariantCulture) ?? "";
+        CornerRadiusBottomRightBox.Text = p.CornerRadiusBottomRight?.ToString(CultureInfo.InvariantCulture) ?? "";
+        CornerRadiusBottomLeftBox.Text = p.CornerRadiusBottomLeft?.ToString(CultureInfo.InvariantCulture) ?? "";
+        ThicknessFollowBox.IsChecked = p.FollowThickness;
+        CornerFollowBox.IsChecked = p.FollowCornerRadius;
+        ColorFollowBox.IsChecked = p.FollowColor;
+        WallpaperFollowBox.IsChecked = p.FollowWallpaperColor;
+        OpacityFollowBox.IsChecked = p.FollowOpacity;
+        ClickThroughFollowBox.IsChecked = p.FollowClickThrough;
         ColorBox.Text = p.Color;
         OpacitySlider.Value = p.Opacity;
         ClickThroughBox.IsChecked = p.ClickThrough;
         WallpaperColorBox.IsChecked = p.WallpaperColor;
+        _loadingFields = false;
         UpdateThicknessMode();
+        UpdateCornerMode();
+        UpdateFollowUi();
         UpdateColorFieldVisibility();
         UpdateSwatch();
         UpdateOpacityText();
+    }
+
+    /// <summary>Guards the follow-checkbox events against the programmatic fills in UpdateFollowUi/LoadProfileIntoFields.</summary>
+    private bool _loadingFields;
+
+    /// <summary>
+    /// Non-default profiles get a per-option "follow default" checkbox before each group: when
+    /// checked, the group's controls gray out and show the default plan's values (the overlay
+    /// renders the same merge via <see cref="FrameSettings.EffectiveProfile"/>). The default
+    /// profile collapses all six checkbox rows.
+    /// </summary>
+    private void UpdateFollowUi()
+    {
+        if (_loadingFields)
+        {
+            return;
+        }
+
+        FrameSettings s = Settings;
+        bool isDefault = string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
+        Profile p = GetSelectedProfile();
+        Profile d = s.DefaultProfile;
+
+        ThicknessFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+        bool followThickness = !isDefault && ThicknessFollowBox.IsChecked == true;
+        if (followThickness)
+        {
+            UniformThicknessBox.IsChecked = d.UniformThickness;
+            UniformThicknessValueBox.Text = d.Thickness.ToString(CultureInfo.InvariantCulture);
+            ThicknessTopBox.Text = d.TopThickness.ToString(CultureInfo.InvariantCulture);
+            ThicknessBottomBox.Text = d.BottomThickness.ToString(CultureInfo.InvariantCulture);
+            ThicknessLeftBox.Text = d.LeftThickness.ToString(CultureInfo.InvariantCulture);
+            ThicknessRightBox.Text = d.RightThickness.ToString(CultureInfo.InvariantCulture);
+            UpdateThicknessMode();
+        }
+
+        UniformThicknessBox.IsEnabled = !followThickness;
+        UniformThicknessValueBox.IsEnabled = !followThickness;
+        ThicknessTopBox.IsEnabled = !followThickness;
+        ThicknessRightBox.IsEnabled = !followThickness;
+        ThicknessBottomBox.IsEnabled = !followThickness;
+        ThicknessLeftBox.IsEnabled = !followThickness;
+
+        CornerFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+        bool followCorner = !isDefault && CornerFollowBox.IsChecked == true;
+        if (followCorner)
+        {
+            UniformCornerBox.IsChecked = d.UniformCorner;
+            UniformRadiusBox.Text = d.CornerRadius.ToString(CultureInfo.InvariantCulture);
+            CornerRadiusTopLeftBox.Text = d.CornerRadiusTopLeft?.ToString(CultureInfo.InvariantCulture) ?? "";
+            CornerRadiusTopRightBox.Text = d.CornerRadiusTopRight?.ToString(CultureInfo.InvariantCulture) ?? "";
+            CornerRadiusBottomRightBox.Text = d.CornerRadiusBottomRight?.ToString(CultureInfo.InvariantCulture) ?? "";
+            CornerRadiusBottomLeftBox.Text = d.CornerRadiusBottomLeft?.ToString(CultureInfo.InvariantCulture) ?? "";
+            UpdateCornerMode();
+        }
+
+        UniformCornerBox.IsEnabled = !followCorner;
+        UniformRadiusBox.IsEnabled = !followCorner;
+        CornerRadiusTopLeftBox.IsEnabled = !followCorner;
+        CornerRadiusTopRightBox.IsEnabled = !followCorner;
+        CornerRadiusBottomRightBox.IsEnabled = !followCorner;
+        CornerRadiusBottomLeftBox.IsEnabled = !followCorner;
+
+        ColorFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+        bool followColor = !isDefault && ColorFollowBox.IsChecked == true;
+        if (followColor)
+        {
+            ColorBox.Text = d.Color;
+        }
+
+        ColorBox.IsEnabled = !followColor;
+
+        WallpaperFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+        bool followWallpaper = !isDefault && WallpaperFollowBox.IsChecked == true;
+        if (followWallpaper)
+        {
+            WallpaperColorBox.IsChecked = d.WallpaperColor;
+        }
+
+        WallpaperColorBox.IsEnabled = !followWallpaper;
+
+        OpacityFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+        bool followOpacity = !isDefault && OpacityFollowBox.IsChecked == true;
+        if (followOpacity)
+        {
+            OpacitySlider.Value = d.Opacity;
+        }
+
+        OpacitySlider.IsEnabled = !followOpacity;
+
+        ClickThroughFollowBox.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
+        bool followClickThrough = !isDefault && ClickThroughFollowBox.IsChecked == true;
+        if (followClickThrough)
+        {
+            ClickThroughBox.IsChecked = d.ClickThrough;
+        }
+
+        ClickThroughBox.IsEnabled = !followClickThrough;
+    }
+
+    /// <summary>Uniform corner mode shows the single radius field and collapses the per-corner grids.</summary>
+    private void UpdateCornerMode()
+    {
+        bool uniform = UniformCornerBox.IsChecked == true;
+        CornerRadiusGridTop.Visibility = uniform ? Visibility.Collapsed : Visibility.Visible;
+        CornerRadiusGridBottom.Visibility = uniform ? Visibility.Collapsed : Visibility.Visible;
+        UniformRadiusBox.Visibility = uniform ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>The profile slot the fields currently edit (falls back to the default profile).</summary>
@@ -292,21 +442,8 @@ public partial class SettingsWindow : Window
         return s.DefaultProfile;
     }
 
-    /// <summary>Field-by-field copy of a profile (the model contract has no clone helper).</summary>
-    private static Profile CloneProfile(Profile source) => new()
-    {
-        UniformThickness = source.UniformThickness,
-        Thickness = source.Thickness,
-        ThicknessTop = source.ThicknessTop,
-        ThicknessRight = source.ThicknessRight,
-        ThicknessBottom = source.ThicknessBottom,
-        ThicknessLeft = source.ThicknessLeft,
-        CornerRadius = source.CornerRadius,
-        Color = source.Color,
-        Opacity = source.Opacity,
-        ClickThrough = source.ClickThrough,
-        WallpaperColor = source.WallpaperColor,
-    };
+    /// <summary>Field-by-field copy of a profile (shared with the follow-default merge).</summary>
+    private static Profile CloneProfile(Profile source) => FrameSettings.Clone(source);
 
     /// <summary>Title-bar drag: any press on the heading row moves the window.</summary>
     private void TitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -416,48 +553,94 @@ public partial class SettingsWindow : Window
     {
         FrameSettings s = Settings;
         Profile profile = GetSelectedProfile();
+        bool isDefault = string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
 
-        if (int.TryParse(ThicknessTopBox.Text, out int top) && top >= 0)
-        {
-            profile.ThicknessTop = top;
-        }
+        // Follow-default flags (non-default profiles only): a checked group is rendered from
+        // the default plan, so its fields below are skipped on write.
+        profile.FollowThickness = !isDefault && ThicknessFollowBox.IsChecked == true;
+        profile.FollowCornerRadius = !isDefault && CornerFollowBox.IsChecked == true;
+        profile.FollowColor = !isDefault && ColorFollowBox.IsChecked == true;
+        profile.FollowWallpaperColor = !isDefault && WallpaperFollowBox.IsChecked == true;
+        profile.FollowOpacity = !isDefault && OpacityFollowBox.IsChecked == true;
+        profile.FollowClickThrough = !isDefault && ClickThroughFollowBox.IsChecked == true;
 
-        if (int.TryParse(ThicknessBottomBox.Text, out int bottom) && bottom >= 0)
+        if (!profile.FollowThickness)
         {
-            profile.ThicknessBottom = bottom;
-        }
-
-        if (int.TryParse(ThicknessLeftBox.Text, out int left) && left >= 0)
-        {
-            profile.ThicknessLeft = left;
-        }
-
-        if (int.TryParse(ThicknessRightBox.Text, out int right) && right >= 0)
-        {
-            profile.ThicknessRight = right;
-        }
-
-        // Uniform mode: one value drives every side; per-side overrides are cleared.
-        profile.UniformThickness = UniformThicknessBox.IsChecked == true;
-        if (profile.UniformThickness)
-        {
-            if (int.TryParse(UniformThicknessValueBox.Text, out int uniform) && uniform >= 0)
+            if (int.TryParse(ThicknessTopBox.Text, out int top) && top >= 0)
             {
-                profile.Thickness = uniform;
+                profile.ThicknessTop = top;
             }
 
-            profile.ThicknessTop = profile.ThicknessRight = profile.ThicknessBottom = profile.ThicknessLeft = null;
+            if (int.TryParse(ThicknessBottomBox.Text, out int bottom) && bottom >= 0)
+            {
+                profile.ThicknessBottom = bottom;
+            }
+
+            if (int.TryParse(ThicknessLeftBox.Text, out int left) && left >= 0)
+            {
+                profile.ThicknessLeft = left;
+            }
+
+            if (int.TryParse(ThicknessRightBox.Text, out int right) && right >= 0)
+            {
+                profile.ThicknessRight = right;
+            }
+
+            // Uniform mode: one value drives every side; per-side overrides are cleared.
+            profile.UniformThickness = UniformThicknessBox.IsChecked == true;
+            if (profile.UniformThickness)
+            {
+                if (int.TryParse(UniformThicknessValueBox.Text, out int uniform) && uniform >= 0)
+                {
+                    profile.Thickness = uniform;
+                }
+
+                profile.ThicknessTop = profile.ThicknessRight = profile.ThicknessBottom = profile.ThicknessLeft = null;
+            }
         }
 
-        profile.WallpaperColor = WallpaperColorBox.IsChecked == true;
-        profile.CornerRadius = int.TryParse(RadiusBox.Text, out int r) ? Math.Max(0, r) : profile.CornerRadius;
-        if (!string.IsNullOrWhiteSpace(ColorBox.Text))
+        if (!profile.FollowCornerRadius)
+        {
+            profile.UniformCorner = UniformCornerBox.IsChecked == true;
+            if (profile.UniformCorner)
+            {
+                if (int.TryParse(UniformRadiusBox.Text, out int ur) && ur >= 0)
+                {
+                    profile.CornerRadius = ur;
+                }
+
+                profile.CornerRadiusTopLeft = profile.CornerRadiusTopRight =
+                    profile.CornerRadiusBottomRight = profile.CornerRadiusBottomLeft = null;
+            }
+            else
+            {
+                // Empty corner boxes stay null: the corner falls back to profile.CornerRadius.
+                profile.CornerRadiusTopLeft = ParseOptional(CornerRadiusTopLeftBox);
+                profile.CornerRadiusTopRight = ParseOptional(CornerRadiusTopRightBox);
+                profile.CornerRadiusBottomRight = ParseOptional(CornerRadiusBottomRightBox);
+                profile.CornerRadiusBottomLeft = ParseOptional(CornerRadiusBottomLeftBox);
+            }
+        }
+
+        if (!profile.FollowColor && !string.IsNullOrWhiteSpace(ColorBox.Text))
         {
             profile.Color = ColorBox.Text.Trim();
         }
 
-        profile.Opacity = OpacitySlider.Value;
-        profile.ClickThrough = ClickThroughBox.IsChecked == true;
+        if (!profile.FollowWallpaperColor)
+        {
+            profile.WallpaperColor = WallpaperColorBox.IsChecked == true;
+        }
+
+        if (!profile.FollowOpacity)
+        {
+            profile.Opacity = OpacitySlider.Value;
+        }
+
+        if (!profile.FollowClickThrough)
+        {
+            profile.ClickThrough = ClickThroughBox.IsChecked == true;
+        }
 
         s.Save(FrameSettings.ConfigPath);
 
@@ -465,6 +648,10 @@ public partial class SettingsWindow : Window
         ApplySampledTheme(); // the wallpaper may have changed since the window opened
         ShowSnackbar(Lang.T("已应用", "Applied"));
     }
+
+    /// <summary>Parses an optional non-negative integer field; null when empty or invalid (the corner then follows <c>cornerRadius</c>).</summary>
+    private static int? ParseOptional(System.Windows.Controls.TextBox box) =>
+        int.TryParse(box.Text, out int v) && v >= 0 ? v : null;
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 
