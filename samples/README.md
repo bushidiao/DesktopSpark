@@ -35,6 +35,9 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 | 键 | 说明 | 默认 |
 |---|---|---|
 | `format` | .NET `DateTime` 格式串，如 `HH:mm:ss`、`HH:mm`、`yyyy-MM-dd HH:mm` | `HH:mm:ss` |
+| `font` | 字体族名（如 `Segoe UI`、`Microsoft YaHei`、`Consolas`），空串回退默认 | `Segoe UI` |
+| `weight` | 字重：`Light` / `Normal` / `SemiBold` / `Bold`，非法值回退 `SemiBold` | `SemiBold` |
+| `sizePercent` | 字号缩放百分比，夹紧到 40..200；字号始终按边带厚度等比换算（100% = 带宽的 75%），>100 会溢出边带 | `100` |
 
 非法格式串自动回退 `HH:mm:ss`。左键点击显示区域即把当前时间文本复制到剪贴板
 （剪贴板被占用时重试一次，仍失败则静默忽略）。

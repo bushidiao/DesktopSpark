@@ -30,6 +30,28 @@ public sealed class ClockWidget : ISparkWidget
             Kind = WidgetSettingKind.Text,
             DefaultValue = DefaultFormat,
         },
+        new WidgetSetting
+        {
+            Key = "font",
+            Label = "字体",
+            Kind = WidgetSettingKind.Text,
+            DefaultValue = "Segoe UI",
+        },
+        new WidgetSetting
+        {
+            Key = "weight",
+            Label = "字重",
+            Kind = WidgetSettingKind.Choice,
+            DefaultValue = "SemiBold",
+            Choices = new[] { "Light", "Normal", "SemiBold", "Bold" },
+        },
+        new WidgetSetting
+        {
+            Key = "sizePercent",
+            Label = "字号缩放(%)",
+            Kind = WidgetSettingKind.Integer,
+            DefaultValue = "100",
+        },
     };
 
     public FrameworkElement CreateView(WidgetContext context)
@@ -37,11 +59,41 @@ public sealed class ClockWidget : ISparkWidget
         var brush = new SolidColorBrush(context.Environment.ForegroundColor);
         string format = ResolveFormat(context.GetSetting("format", DefaultFormat));
 
+        string fontFamily = context.GetSetting("font", "Segoe UI");
+        if (string.IsNullOrWhiteSpace(fontFamily))
+        {
+            fontFamily = "Segoe UI";
+        }
+
+        string weightSetting = context.GetSetting("weight", "SemiBold");
+        FontWeight weight = weightSetting.Trim().ToLowerInvariant() switch
+        {
+            "light" => FontWeights.Light,
+            "normal" => FontWeights.Normal,
+            "bold" => FontWeights.Bold,
+            _ => FontWeights.SemiBold,
+        };
+
+        int sizePercent = ClampPercent(context.GetSetting("sizePercent", "100"));
+
+        // Font size is proportional to the band thickness so the default (100%) always fits;
+        // sizePercent lets the user scale it up (may overflow the band) or down.
+        double ComputeFontSize()
+        {
+            double bandDip = context.Environment.ThicknessDip;
+            if (bandDip <= 0)
+            {
+                return 32;
+            }
+
+            return Math.Max(8.0, bandDip * sizePercent / 100.0 * 0.75);
+        }
+
         var text = new TextBlock
         {
-            FontFamily = new FontFamily("Segoe UI"),
-            FontWeight = FontWeights.SemiBold,
-            FontSize = 40,
+            FontFamily = new FontFamily(fontFamily),
+            FontWeight = weight,
+            FontSize = ComputeFontSize(),
             Text = DateTime.Now.ToString(format),
             Foreground = brush,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -57,9 +109,9 @@ public sealed class ClockWidget : ISparkWidget
             VerticalAlignment = VerticalAlignment.Stretch,
             Child = new Viewbox
             {
-                Stretch = Stretch.Uniform,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch,
+                Stretch = Stretch.None, // font size is already band-proportional; no extra scaling
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
                 Child = text,
             },
         };
@@ -107,6 +159,7 @@ public sealed class ClockWidget : ISparkWidget
         void OnEnvironmentChanged()
         {
             brush.Color = context.Environment.ForegroundColor;
+            text.FontSize = ComputeFontSize(); // band thickness may have changed with the profile
         }
 
         void OnClicked(object sender, MouseButtonEventArgs e)
@@ -117,6 +170,12 @@ public sealed class ClockWidget : ISparkWidget
         root.Loaded += OnLoaded;
         root.Unloaded += OnUnloaded;
         return root;
+    }
+
+    /// <summary>Size percent setting: clamped to 40..200, invalid values fall back to 100.</summary>
+    private static int ClampPercent(string? raw)
+    {
+        return int.TryParse(raw, out int value) ? Math.Clamp(value, 40, 200) : 100;
     }
 
     /// <summary>Invalid .NET format strings fall back to HH:mm:ss.</summary>
