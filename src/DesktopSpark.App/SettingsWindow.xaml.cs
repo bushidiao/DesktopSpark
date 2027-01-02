@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -102,7 +103,7 @@ public partial class SettingsWindow : Window
         WallpaperColorBox.Unchecked += (_, _) => UpdateColorFieldVisibility();
         ProfileCombo.SelectionChanged += ProfileCombo_SelectionChanged;
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
-        Loaded += (_, _) => PlayEntrance();
+        Loaded += (_, _) => { SnapToPixelGrid(); PlayEntrance(); };
     }
 
     /// <summary>Resampled when the window opens and again on Apply (the wallpaper may have changed).</summary>
@@ -711,6 +712,22 @@ public partial class SettingsWindow : Window
 
     // Hero moment (the one on this screen): dialog enters with an expressive spatial
     // spring (default spatial 500ms, overshoot) while the surface fades in (effects).
+    /// <summary>Snap the window origin to whole physical pixels. CenterScreen can land on
+    /// fractional DIPs at non-100% scale (e.g. 125%), and a layered window sitting on a
+    /// half-pixel boundary renders its ClearType text slightly fuzzy; rounding the origin to
+    /// the device-pixel grid keeps glyph edges crisp.</summary>
+    private void SnapToPixelGrid()
+    {
+        CompositionTarget? target = PresentationSource.FromVisual(this)?.CompositionTarget;
+        if (target == null)
+        {
+            return;
+        }
+        double scale = target.TransformToDevice.M11;
+        Left = Math.Round(Left * scale) / scale;
+        Top = Math.Round(Top * scale) / scale;
+    }
+
     private void PlayEntrance()
     {
         RootBorder.Opacity = 0;

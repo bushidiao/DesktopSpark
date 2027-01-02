@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
@@ -36,7 +37,7 @@ public partial class AppSettingsWindow : Window
         LanguageCombo.SelectionChanged += (_, _) => SaveLanguage();
         _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
         M3Theme.Apply(this);
-        Loaded += (_, _) => PlayEntrance();
+        Loaded += (_, _) => { SnapToPixelGrid(); PlayEntrance(); };
     }
 
     private FrameSettings Settings => OverlayManager.Settings;
@@ -395,6 +396,20 @@ public partial class AppSettingsWindow : Window
     }
 
     // Same hero entrance as the settings dialog (expressive spatial spring + surface fade).
+    /// <summary>Snap the window origin to whole physical pixels (see SettingsWindow's
+    /// counterpart): fractional CenterScreen origins at 125% scale soften ClearType text.</summary>
+    private void SnapToPixelGrid()
+    {
+        CompositionTarget? target = PresentationSource.FromVisual(this)?.CompositionTarget;
+        if (target == null)
+        {
+            return;
+        }
+        double scale = target.TransformToDevice.M11;
+        Left = Math.Round(Left * scale) / scale;
+        Top = Math.Round(Top * scale) / scale;
+    }
+
     private void PlayEntrance()
     {
         RootBorder.Opacity = 0;
