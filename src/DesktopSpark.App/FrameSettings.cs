@@ -74,7 +74,7 @@ public sealed class Profile
     [JsonPropertyName("uniformThickness")] public bool UniformThickness { get; set; } = true;
 
     /// <summary>Default border band thickness in physical pixels (sides without an override).</summary>
-    [JsonPropertyName("thickness")] public int Thickness { get; set; } = 9;
+    [JsonPropertyName("thickness")] public int Thickness { get; set; } = 2;
 
     /// <summary>Per-side thickness overrides in physical pixels; null = use <see cref="Thickness"/>.</summary>
     [JsonPropertyName("thicknessTop")] public int? ThicknessTop { get; set; }
@@ -159,8 +159,8 @@ public sealed class FrameSettings
 {
     public const string ConfigFileName = "config.json";
 
-    /// <summary>UI language: "en" (default) or "zh", switched in the app-settings dialog.</summary>
-    [JsonPropertyName("language")] public string Language { get; set; } = "en";
+    /// <summary>UI language: "zh" (default) or "en", switched in the app-settings dialog.</summary>
+    [JsonPropertyName("language")] public string Language { get; set; } = "zh";
 
     /// <summary>Draw a frame on every monitor.</summary>
     [JsonPropertyName("allMonitors")] public bool AllMonitors { get; set; } = true;
@@ -169,7 +169,58 @@ public sealed class FrameSettings
     [JsonPropertyName("default")] public Profile DefaultProfile { get; set; } = new();
 
     /// <summary>Optional plan applied while the desktop itself is focused; null = fall back to the default.</summary>
-    [JsonPropertyName("desktop")] public Profile? DesktopProfile { get; set; }
+    [JsonPropertyName("desktop")] public Profile? DesktopProfile { get; set; } = SeedDesktopProfile();
+
+    /// <summary>Fresh-install desktop plan: 50px top band with the audio-spectrum and clock widgets.</summary>
+    private static Profile SeedDesktopProfile() => new()
+    {
+        UniformThickness = false,
+        Thickness = 2,
+        ThicknessTop = 50,
+        UniformCorner = true,
+        CornerRadius = 24,
+        Color = "#000000",
+        Opacity = 1.0,
+        ClickThrough = true,
+        WallpaperColor = false,
+        Widgets = new List<WidgetPlacement>
+        {
+            new()
+            {
+                WidgetId = "audio-viz",
+                Edge = "top",
+                Offset = 0.5,
+                Anchor = "borderInner",
+                FollowThickness = true,
+                SizeFactor = 1.0,
+                Settings = new Dictionary<string, string>
+                {
+                    ["barCount"] = "24",
+                    ["smoothing"] = "75",
+                    ["style"] = "底部对齐",
+                    ["gain"] = "1",
+                    ["color"] = "#ffffff",
+                },
+            },
+            new()
+            {
+                WidgetId = "clock",
+                Edge = "top",
+                Offset = 0.5,
+                Anchor = "borderInner",
+                FollowThickness = true,
+                SizeFactor = 1.0,
+                Settings = new Dictionary<string, string>
+                {
+                    ["sizePercent"] = "55",
+                    ["transition"] = "blur",
+                    ["weight"] = "Normal",
+                    ["format"] = "HH:mm:ss",
+                    ["font"] = "Segoe UI",
+                },
+            },
+        },
+    };
 
     /// <summary>Per-app plans: lowercase exe name (e.g. "chrome.exe") → plan.</summary>
     [JsonPropertyName("apps")] public Dictionary<string, Profile> AppProfiles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
