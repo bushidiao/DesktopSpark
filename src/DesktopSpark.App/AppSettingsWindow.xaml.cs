@@ -62,7 +62,6 @@ public partial class AppSettingsWindow : Window
         ConfigSectionHeader.Text = Lang.T("配置", "Config");
         UpdateVersionSectionHeader.Text = Lang.T("关于", "About");
         ConfigLabel.Text = Lang.T("配置文件", "Config file");
-        DeleteConfigButton.ToolTip = Lang.T("删除配置文件", "Delete config file");
         UpdateLabel.Text = Lang.T("更新", "Update");
         CheckUpdateButton.Content = Lang.T("检查更新", "Check for updates");
         BackupLabel.Text = Lang.T("配置备份", "Config backup");
@@ -164,46 +163,6 @@ public partial class AppSettingsWindow : Window
         {
             BackupStatusText.Text = string.Format(
                 Lang.T("导出失败: {0}", "Export failed: {0}"), ex.Message);
-        }
-    }
-
-    /// <summary>
-    /// Deletes the active config file, resets the active location to the conventional AppData
-    /// default and recreates an empty default config there; live settings hot-reload and the
-    /// border settings dialog is notified exactly like an import.
-    /// </summary>
-    private void DeleteConfigButton_Click(object sender, RoutedEventArgs e)
-    {
-        string active = FrameSettings.ConfigPath;
-        try
-        {
-            if (File.Exists(active))
-            {
-                File.Delete(active);
-            }
-        }
-        catch (Exception ex)
-        {
-            BackupStatusText.Text = string.Format(
-                Lang.T("删除失败: {0}", "Delete failed: {0}"), ex.Message);
-            return;
-        }
-
-        try
-        {
-            FrameSettings.SetConfigPath(FrameSettings.DefaultConfigPath);
-            FrameSettings loaded = FrameSettings.Load(); // missing file -> empty default written
-            OverlayManager.ApplySettings(loaded);
-            Lang.Set(loaded.Language);
-            ConfigPathText.Text = FrameSettings.ConfigPath;
-            ImportPathBox.Text = "";
-            ConfigImported?.Invoke();
-            BackupStatusText.Text = Lang.T("已删除并重建默认配置", "Deleted; default config recreated");
-        }
-        catch (Exception ex)
-        {
-            BackupStatusText.Text = string.Format(
-                Lang.T("重建默认配置失败: {0}", "Failed to recreate default config: {0}"), ex.Message);
         }
     }
 

@@ -116,26 +116,31 @@
           <TextBlock x:Name="ProfileLabel" Text="配置方案" VerticalAlignment="Center"
                      FontSize="14" FontWeight="Medium"
                      Foreground="{DynamicResource M3.OnSurface}" />
+          <!-- Selected profile text enlarged so the active plan reads as the page headline -->
           <ComboBox x:Name="ProfileCombo" Grid.Column="1" Width="180" Margin="12,0,8,0"
-                    VerticalAlignment="Center"
+                    VerticalAlignment="Center" FontSize="16" FontWeight="Medium"
                     Style="{StaticResource MaterialDesignComboBox}" />
           <Button x:Name="ProfileRemoveButton" Grid.Column="2" Style="{StaticResource M3EIconRound}"
                   Padding="0" Click="ProfileRemoveButton_Click" ToolTip="删除方案">
-            <!-- Custom 2dp-stroke close path, same construction as the title-bar buttons -->
-            <Path Width="20" Height="20" Stretch="None" StrokeThickness="2"
-                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
-                  Data="M 5,5 L 15,15 M 15,5 L 5,15" />
+            <materialDesign:PackIcon Kind="TrashCanOutline" Width="20" Height="20" />
           </Button>
         </Grid>
 
         <!-- Add-profile row: pick a running window-owning app and clone the default profile
-             into its slot, then select it so the fields below edit the new profile. -->
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+             into its slot, then select it so the fields below edit the new profile.
+             Grid mirrors the profile row above: combo on the left gutter, action button on
+             the right gutter so both rows share the same left/right margins. -->
+        <Grid Margin="0,0,0,16">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
           <ComboBox x:Name="ProfileAddCombo" Width="180" VerticalAlignment="Center"
                     Style="{StaticResource MaterialDesignComboBox}" />
-          <Button x:Name="ProfileAddButton" Style="{StaticResource M3EPillFlat}" Margin="8,0,0,0"
+          <Button x:Name="ProfileAddButton" Grid.Column="2" Style="{StaticResource M3EPillFlat}"
                   Content="添加方案" Click="ProfileAddButton_Click" />
-        </StackPanel>
+        </Grid>
 
         <!-- Follow-default checkboxes inline on each group's header row (bare square, no text);
              group headers carry the wider inter-group spacing -->
