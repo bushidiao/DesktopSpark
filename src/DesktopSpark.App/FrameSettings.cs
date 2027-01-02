@@ -22,6 +22,13 @@ public sealed class WidgetPlacement
     /// <summary>Manual vertical nudge in DIPs (positive = down), applied to the widget rect.</summary>
     [JsonPropertyName("vOffset")] public double VOffset { get; set; } = 0;
 
+    /// <summary>
+    /// Cross-edge anchor: "borderInner" centres the widget inside the band (default),
+    /// "borderOuter" places it just outside the band toward the screen centre,
+    /// "screenInner" places it flush against the screen edge. Unknown values fall back to borderInner.
+    /// </summary>
+    [JsonPropertyName("anchor")] public string Anchor { get; set; } = "borderInner";
+
     /// <summary>Whether the band-thickness-direction size follows the edge's effective thickness.</summary>
     [JsonPropertyName("followThickness")] public bool FollowThickness { get; set; } = true;
 
@@ -48,6 +55,7 @@ public sealed class WidgetPlacement
         Edge = Edge,
         Offset = Offset,
         VOffset = VOffset,
+        Anchor = Anchor,
         FollowThickness = FollowThickness,
         SizeFactor = SizeFactor,
         Size = Size,
@@ -510,6 +518,11 @@ public sealed class FrameSettings
                 if (string.IsNullOrWhiteSpace(widget.Edge))
                 {
                     widget.Edge = "top";
+                }
+
+                if (string.IsNullOrWhiteSpace(widget.Anchor))
+                {
+                    widget.Anchor = "borderInner";
                 }
             }
         }

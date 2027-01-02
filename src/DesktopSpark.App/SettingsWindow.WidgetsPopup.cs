@@ -175,6 +175,44 @@ public partial class SettingsWindow
         vOffsetBox.Text = placement.VOffset.ToString(CultureInfo.InvariantCulture);
         body.Children.Add(vOffsetBox);
 
+        // Cross-edge anchor: where along the thickness axis the widget sits relative to the band.
+        ComboBox anchorCombo = new()
+        {
+            Style = (Style)FindResource("MaterialDesignComboBox"),
+            IsEnabled = !readOnly,
+        };
+        anchorCombo.Items.Add(Lang.T("边框内侧", "Border inner"));
+        anchorCombo.Items.Add(Lang.T("边框外侧", "Border outer"));
+        anchorCombo.Items.Add(Lang.T("屏幕内侧", "Screen inner"));
+        anchorCombo.SelectedIndex = placement.Anchor?.Trim().ToLowerInvariant() switch
+        {
+            "borderouter" => 1,
+            "screeninner" => 2,
+            _ => 0,
+        };
+        body.Children.Add(MakeLabeledRow(Lang.T("贴边锚点", "Edge anchor"), anchorCombo, onSurface));
+
+        void ApplyAnchor()
+        {
+            placement.Anchor = anchorCombo.SelectedIndex switch
+            {
+                1 => "borderOuter",
+                2 => "screenInner",
+                _ => "borderInner",
+            };
+        }
+
+        anchorCombo.SelectionChanged += (_, _) =>
+        {
+            if (readOnly)
+            {
+                return;
+            }
+
+            ApplyAnchor();
+            LiveApply();
+        };
+
         CheckBox followBox = new() { IsEnabled = !readOnly, VerticalAlignment = VerticalAlignment.Center };
         if (onSurface is System.Windows.Media.Brush b1)
         {
@@ -425,6 +463,7 @@ public partial class SettingsWindow
                     placement.VOffset = Math.Clamp(voff, -400, 400);
                 }
 
+                ApplyAnchor();
                 placement.FollowThickness = followBox.IsChecked == true; // checked = factor
                 if (double.TryParse(sizeBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double sizeValue))
                 {
@@ -503,6 +542,7 @@ public partial class SettingsWindow
 
                 target.Offset = src.Offset;
                 target.VOffset = src.VOffset;
+                target.Anchor = src.Anchor;
                 target.FollowThickness = src.FollowThickness;
                 target.SizeFactor = src.SizeFactor;
                 target.Size = src.Size;

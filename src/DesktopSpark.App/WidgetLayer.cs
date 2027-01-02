@@ -352,17 +352,36 @@ public sealed class WidgetLayer : IDisposable
             ? Math.Clamp(center, alongDip / 2.0, edgeLenDip - alongDip / 2.0)
             : edgeLenDip / 2.0;
 
-        // Centre across the band itself.
-        double crossCenterDip = edge switch
+        // Cross-edge origin per anchor: borderInner centres the widget inside the band,
+        // borderOuter starts just past the band toward the screen centre, screenInner starts
+        // flush at the screen edge.
+        double crossOriginDip = NormalizeAnchor(placement.Anchor) switch
         {
-            "top" => thicknessDip / 2.0,
-            "bottom" => monitorHDip - thicknessDip / 2.0,
-            "left" => thicknessDip / 2.0,
-            _ => monitorWDip - thicknessDip / 2.0,
+            "borderOuter" => edge switch
+            {
+                "top" => thicknessDip,
+                "bottom" => monitorHDip - thicknessDip - bandDip,
+                "left" => thicknessDip,
+                _ => monitorWDip - thicknessDip - bandDip,
+            },
+            "screenInner" => edge switch
+            {
+                "top" => 0.0,
+                "bottom" => monitorHDip - bandDip,
+                "left" => 0.0,
+                _ => monitorWDip - bandDip,
+            },
+            _ => edge switch
+            {
+                "top" => thicknessDip / 2.0 - bandDip / 2.0,
+                "bottom" => monitorHDip - thicknessDip / 2.0 - bandDip / 2.0,
+                "left" => thicknessDip / 2.0 - bandDip / 2.0,
+                _ => monitorWDip - thicknessDip / 2.0 - bandDip / 2.0,
+            },
         };
 
-        double xDip = horizontal ? center - alongDip / 2.0 : crossCenterDip - bandDip / 2.0;
-        double yDip = horizontal ? crossCenterDip - bandDip / 2.0 : center - alongDip / 2.0;
+        double xDip = horizontal ? center - alongDip / 2.0 : crossOriginDip;
+        double yDip = horizontal ? crossOriginDip : center - alongDip / 2.0;
         // Manual up/down nudge (DIP), positive = down, clamped to a sane range.
         yDip += Math.Clamp(placement.VOffset, -400.0, 400.0);
         double wDip = horizontal ? alongDip : bandDip;
@@ -374,6 +393,14 @@ public sealed class WidgetLayer : IDisposable
         int h = Math.Max(1, (int)Math.Round(hDip * scale));
         return (x, y, w, h);
     }
+
+    /// <summary>Normalizes the anchor string; unknown/blank values fall back to borderInner.</summary>
+    private static string NormalizeAnchor(string? anchor) => anchor?.Trim().ToLowerInvariant() switch
+    {
+        "borderouter" => "borderOuter",
+        "screeninner" => "screenInner",
+        _ => "borderInner",
+    };
 
     /// <summary>#RRGGBB / #AARRGGBB 鈫?Color; unparseable falls back to black.</summary>
     private static MediaColor ParseColor(string colorSpec)
