@@ -23,7 +23,7 @@ public sealed class AudioVizWidget : ISparkWidget
     {
         new WidgetSetting { Key = "barCount", Label = "条数 (8-64)", Kind = WidgetSettingKind.Integer, DefaultValue = "24" },
         new WidgetSetting { Key = "smoothing", Label = "平滑 (0-95%)", Kind = WidgetSettingKind.Integer, DefaultValue = "70" },
-        new WidgetSetting { Key = "style", Label = "样式", Kind = WidgetSettingKind.Choice, DefaultValue = "bars", Choices = new[] { "bars", "mirror" } },
+        new WidgetSetting { Key = "style", Label = "样式", Kind = WidgetSettingKind.Choice, DefaultValue = "底部对齐", Choices = new[] { "底部对齐", "居中对齐" } },
         new WidgetSetting { Key = "gain", Label = "灵敏度(0.5-4.0)", Kind = WidgetSettingKind.Text, DefaultValue = "1.5" },
         new WidgetSetting { Key = "color", Label = "频谱颜色(#RRGGBB,空=自动)", Kind = WidgetSettingKind.Text, DefaultValue = "" },
     };
@@ -33,7 +33,9 @@ public sealed class AudioVizWidget : ISparkWidget
         bool horizontal = context.Edge is "top" or "bottom";
         int barCount = ClampInt(context.GetSetting("barCount", "24"), 8, 64, 24);
         double smoothing = ClampInt(context.GetSetting("smoothing", "70"), 0, 95, 70) / 100.0;
-        bool mirror = string.Equals(context.GetSetting("style", "bars"), "mirror", StringComparison.OrdinalIgnoreCase);
+        // 底部对齐 roots the bars at the band's outer edge (the look horizontal edges used);
+        // 居中对齐 centres them across the band thickness (the look vertical edges used).
+        bool centered = string.Equals(context.GetSetting("style", "底部对齐"), "居中对齐", StringComparison.Ordinal);
         double gain = double.TryParse(context.GetSetting("gain", "1.5"), out double g) ? Math.Clamp(g, 0.5, 4.0) : 1.5;
 
         // Custom colour when the setting parses, else the band's high-contrast foreground.
@@ -59,7 +61,14 @@ public sealed class AudioVizWidget : ISparkWidget
                 RadiusX = 1.5,
                 RadiusY = 1.5,
                 Margin = new Thickness(horizontal ? gap / 2 : 0, horizontal ? 0 : gap / 2, horizontal ? gap / 2 : 0, 0),
-                VerticalAlignment = mirror ? VerticalAlignment.Center : (horizontal ? VerticalAlignment.Bottom : VerticalAlignment.Top),
+                VerticalAlignment = horizontal
+                    ? (centered ? VerticalAlignment.Center : VerticalAlignment.Bottom)
+                    : VerticalAlignment.Top,
+                HorizontalAlignment = horizontal
+                    ? HorizontalAlignment.Stretch
+                    : (centered
+                        ? HorizontalAlignment.Center
+                        : (context.Edge == "left" ? HorizontalAlignment.Left : HorizontalAlignment.Right)),
             };
             bars[i] = rect;
             panel.Children.Add(rect);
