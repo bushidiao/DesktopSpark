@@ -171,6 +171,10 @@ public partial class SettingsWindow
         offsetBox.Text = (placement.Offset * 100).ToString(CultureInfo.InvariantCulture);
         body.Children.Add(offsetBox);
 
+        TextBox vOffsetBox = CreateWidgetTextBox(Lang.T("上下偏移(px)", "Vertical offset (px)"));
+        vOffsetBox.Text = placement.VOffset.ToString(CultureInfo.InvariantCulture);
+        body.Children.Add(vOffsetBox);
+
         CheckBox followBox = new() { IsEnabled = !readOnly, VerticalAlignment = VerticalAlignment.Center };
         if (onSurface is System.Windows.Media.Brush b1)
         {
@@ -224,6 +228,20 @@ public partial class SettingsWindow
             if (double.TryParse(offsetBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double pct))
             {
                 placement.Offset = Math.Clamp(pct, 0, 100) / 100.0;
+                LiveApply();
+            }
+        };
+
+        vOffsetBox.TextChanged += (_, _) =>
+        {
+            if (readOnly)
+            {
+                return;
+            }
+
+            if (double.TryParse(vOffsetBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double voff))
+            {
+                placement.VOffset = Math.Clamp(voff, -400, 400);
                 LiveApply();
             }
         };
@@ -402,6 +420,11 @@ public partial class SettingsWindow
                     placement.Offset = Math.Clamp(pct, 0, 100) / 100.0;
                 }
 
+                if (double.TryParse(vOffsetBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double voff))
+                {
+                    placement.VOffset = Math.Clamp(voff, -400, 400);
+                }
+
                 placement.FollowThickness = followBox.IsChecked == true; // checked = factor
                 if (double.TryParse(sizeBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double sizeValue))
                 {
@@ -479,6 +502,7 @@ public partial class SettingsWindow
                 }
 
                 target.Offset = src.Offset;
+                target.VOffset = src.VOffset;
                 target.FollowThickness = src.FollowThickness;
                 target.SizeFactor = src.SizeFactor;
                 target.Size = src.Size;

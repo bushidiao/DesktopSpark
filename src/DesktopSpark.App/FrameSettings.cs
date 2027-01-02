@@ -19,6 +19,9 @@ public sealed class WidgetPlacement
     /// <summary>Position along the edge, normalized 0..1.</summary>
     [JsonPropertyName("offset")] public double Offset { get; set; } = 0.5;
 
+    /// <summary>Manual vertical nudge in DIPs (positive = down), applied to the widget rect.</summary>
+    [JsonPropertyName("vOffset")] public double VOffset { get; set; } = 0;
+
     /// <summary>Whether the band-thickness-direction size follows the edge's effective thickness.</summary>
     [JsonPropertyName("followThickness")] public bool FollowThickness { get; set; } = true;
 
@@ -44,6 +47,7 @@ public sealed class WidgetPlacement
         WidgetId = WidgetId,
         Edge = Edge,
         Offset = Offset,
+        VOffset = VOffset,
         FollowThickness = FollowThickness,
         SizeFactor = SizeFactor,
         Size = Size,

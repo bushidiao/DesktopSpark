@@ -363,6 +363,8 @@ public sealed class WidgetLayer : IDisposable
 
         double xDip = horizontal ? center - alongDip / 2.0 : crossCenterDip - bandDip / 2.0;
         double yDip = horizontal ? crossCenterDip - bandDip / 2.0 : center - alongDip / 2.0;
+        // Manual up/down nudge (DIP), positive = down, clamped to a sane range.
+        yDip += Math.Clamp(placement.VOffset, -400.0, 400.0);
         double wDip = horizontal ? alongDip : bandDip;
         double hDip = horizontal ? bandDip : alongDip;
 
