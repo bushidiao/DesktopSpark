@@ -133,6 +133,7 @@ public partial class SettingsWindow
         Grid.SetRow(subtitleText, 1);
         headerText.Children.Add(subtitleText);
         Grid.SetColumn(headerText, 0);
+        Grid.SetRowSpan(headerText, 2); // span both header rows so the subtitle row keeps its height
         header.Children.Add(headerText);
 
         Button closeButton = new()
