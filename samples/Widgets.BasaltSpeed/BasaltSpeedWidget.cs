@@ -92,26 +92,50 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         EventHandler? tickHandler = null;
         CancellationTokenSource? cts = null;
         bool fetching = false;
+        double lastGood = 0; // last displayed speed, used to prefill when data is missing
 
         void SetOffline()
         {
-            main.Text = "–";
-            sub.Text = "offline";
+            if (lastGood > 0)
+            {
+                main.Text = BasaltMetrics.FormatSpeed(lastGood);
+                sub.Text = "offline · last";
+            }
+            else
+            {
+                main.Text = "–";
+                sub.Text = "offline";
+            }
         }
 
         void SetResult(BasaltMetricsResult result)
         {
-            bool idle = result.Sleeping || (!result.HasNonZero && result.Current == 0);
-            if (idle)
+            if (result.HasNonZero)
             {
-                main.Text = BasaltMetrics.FormatSpeed(0);
-                sub.Text = "idle";
+                double value = mode == "average" ? result.Average : result.Current;
+                main.Text = BasaltMetrics.FormatSpeed(value);
+                sub.Text = mode == "average" ? "tok/s · avg" : "tok/s · now";
+                lastGood = value;
                 return;
             }
 
-            double value = mode == "average" ? result.Average : result.Current;
-            main.Text = BasaltMetrics.FormatSpeed(value);
-            sub.Text = mode == "average" ? "tok/s · avg" : "tok/s · now";
+            // No decode data (idle/sleeping): prefer the last prefill speed, then the last known speed.
+            if (result.Prefill > 0)
+            {
+                main.Text = BasaltMetrics.FormatSpeed(result.Prefill);
+                sub.Text = "prefill tok/s";
+                return;
+            }
+
+            if (lastGood > 0)
+            {
+                main.Text = BasaltMetrics.FormatSpeed(lastGood);
+                sub.Text = "tok/s · last";
+                return;
+            }
+
+            main.Text = BasaltMetrics.FormatSpeed(0);
+            sub.Text = "idle";
         }
 
         async Task FetchAsync()

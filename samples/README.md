@@ -60,15 +60,19 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 - `history.tok_s`：按秒采样的解码速度（token/s），`0` 表示那一秒没在生成。
   - **当前速度** = 数组最后一个非零值；
   - **近期均值** = 最后 `averageWindow` 个非零值的平均。
-- `models[0].status.value`：模型状态。`sleeping` 时速度为 0 属正常，显示 `idle`。
-- 其它字段（`history.slot_tok_s`、`prefill_tok_s_mean`、`gpus`、`gaps`、`totals`）不使用。
+- `history.prefill_tok_s_mean`：预填充速度（prompt 处理吞吐），`null`/`0` 表示该窗口无预填充活动；
+  解码无数据时作为回退显示（副行 `prefill tok/s`）。
+- `models[0].status.value`：模型状态。`sleeping` 且无任何非零解码样本时显示 `idle`；
+  有非零样本时照常显示最后速度（不再被 sleeping 覆盖）。
 
-显示规则：
+显示规则（无数据时逐级回退预填充）：
 
-- 正常在线：主行数值（≥100 用 `0` 格式，否则 `0.0`，InvariantCulture），
+- 正常在线（`history.tok_s` 有非零样本）：主行数值（≥100 用 `0` 格式，否则 `0.0`，InvariantCulture），
   副行 `tok/s · now` 或 `tok/s · avg`（随 `mode`）。
-- `sleeping`，或当前为 0 且没有任何非零样本 → 副行 `idle`。
-- 非 2xx / 超时（3 秒）/ 连接失败 / 非法 `baseUrl` / JSON 解析失败 → 副行 `offline`。
+- 无解码数据时回退链：① 最后一个非零 `prefill_tok_s_mean`（副行 `prefill tok/s`）→
+  ② 组件本次会话记住的最后一次显示速度（副行 `tok/s · last`）→ ③ `idle`（主行 `0.0`）。
+- 非 2xx / 超时（3 秒）/ 连接失败 / 非法 `baseUrl` / JSON 解析失败 → 副行 `offline`；
+  若本次会话有过正常速度，主行预填充该速度并显示 `offline · last`，否则主行 `–`。
 - 首次加载中 → `…`。
 
 轮询间隔强制 ≥5 秒（服务方要求别每秒打接口）；请求带防重入保护，

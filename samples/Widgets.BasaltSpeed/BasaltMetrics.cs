@@ -8,7 +8,8 @@ namespace Widgets.BasaltSpeed;
 /// <param name="Average">Mean of the last <c>averageWindow</c> non-zero samples (0 when there is none).</param>
 /// <param name="Sleeping">models[0].status.value == "sleeping".</param>
 /// <param name="HasNonZero">Whether history.tok_s contained at least one non-zero sample.</param>
-internal readonly record struct BasaltMetricsResult(double Current, double Average, bool Sleeping, bool HasNonZero);
+/// <param name="Prefill">Last non-null non-zero sample of history.prefill_tok_s_mean (0 when there is none).</param>
+internal readonly record struct BasaltMetricsResult(double Current, double Average, bool Sleeping, bool HasNonZero, double Prefill);
 
 /// <summary>
 /// Pure parsing of the Basalt metrics JSON, kept free of network/UI code so it can be unit-tested.
@@ -33,38 +34,60 @@ internal static class BasaltMetrics
         double current = 0;
         double average = 0;
         bool hasNonZero = false;
+        double prefill = 0;
 
-        if (root.TryGetProperty("history", out JsonElement history) &&
-            history.TryGetProperty("tok_s", out JsonElement tokS) &&
-            tokS.ValueKind == JsonValueKind.Array)
+        if (root.TryGetProperty("history", out JsonElement history))
         {
-            var nonZero = new List<double>();
-            foreach (JsonElement item in tokS.EnumerateArray())
+            if (history.TryGetProperty("tok_s", out JsonElement tokS) &&
+                tokS.ValueKind == JsonValueKind.Array)
             {
-                if (item.ValueKind != JsonValueKind.Number)
+                var nonZero = new List<double>();
+                foreach (JsonElement item in tokS.EnumerateArray())
                 {
-                    continue;
+                    if (item.ValueKind != JsonValueKind.Number)
+                    {
+                        continue;
+                    }
+
+                    double sample = item.GetDouble();
+                    if (sample != 0)
+                    {
+                        nonZero.Add(sample);
+                        hasNonZero = true;
+                        current = sample; // keep the last non-zero sample
+                    }
                 }
 
-                double sample = item.GetDouble();
-                if (sample != 0)
+                if (nonZero.Count > 0)
                 {
-                    nonZero.Add(sample);
-                    hasNonZero = true;
-                    current = sample; // keep the last non-zero sample
+                    int take = Math.Min(averageWindow, nonZero.Count);
+                    double sum = 0;
+                    for (int i = nonZero.Count - take; i < nonZero.Count; i++)
+                    {
+                        sum += nonZero[i];
+                    }
+
+                    average = sum / take;
                 }
             }
 
-            if (nonZero.Count > 0)
+            // Prefill speed fallback: last non-null non-zero sample of prefill_tok_s_mean.
+            if (history.TryGetProperty("prefill_tok_s_mean", out JsonElement prefillS) &&
+                prefillS.ValueKind == JsonValueKind.Array)
             {
-                int take = Math.Min(averageWindow, nonZero.Count);
-                double sum = 0;
-                for (int i = nonZero.Count - take; i < nonZero.Count; i++)
+                foreach (JsonElement item in prefillS.EnumerateArray())
                 {
-                    sum += nonZero[i];
-                }
+                    if (item.ValueKind != JsonValueKind.Number)
+                    {
+                        continue;
+                    }
 
-                average = sum / take;
+                    double sample = item.GetDouble();
+                    if (sample != 0)
+                    {
+                        prefill = sample;
+                    }
+                }
             }
         }
 
@@ -79,7 +102,7 @@ internal static class BasaltMetrics
             sleeping = string.Equals(value.GetString(), "sleeping", StringComparison.OrdinalIgnoreCase);
         }
 
-        return new BasaltMetricsResult(current, average, sleeping, hasNonZero);
+        return new BasaltMetricsResult(current, average, sleeping, hasNonZero, prefill);
     }
 
     /// <summary>Format a tok/s value: no decimals at >= 100, one decimal otherwise (invariant culture).</summary>
