@@ -300,6 +300,23 @@ public partial class SettingsWindow : Window
     private void LoadProfileIntoFields(Profile p)
     {
         _loadingFields = true;
+        _suppressLiveApply = true;
+        // Follow checkboxes first (their handlers are suppressed while loading), then the
+        // fields whose writes WriteFieldsToProfile may SKIP under a follow flag: filling them
+        // before the thickness/corner boxes means the intermediate LiveApply fires triggered
+        // by the later fills already carry this profile's own color/opacity/click-through —
+        // otherwise a previous profile's stale values leak in and stick (the follow-color
+        // skip leaves B.Color holding A's color after a switch).
+        ThicknessFollowBox.IsChecked = !p.FollowThickness;
+        CornerFollowBox.IsChecked = !p.FollowCornerRadius;
+        ColorFollowBox.IsChecked = !p.FollowColor;
+        WallpaperFollowBox.IsChecked = !p.FollowWallpaperColor;
+        OpacityFollowBox.IsChecked = !p.FollowOpacity;
+        ClickThroughFollowBox.IsChecked = !p.FollowClickThrough;
+        ColorBox.Text = p.Color;
+        OpacitySlider.Value = p.Opacity;
+        ClickThroughBox.IsChecked = p.ClickThrough;
+        WallpaperColorBox.IsChecked = p.WallpaperColor;
         UniformThicknessBox.IsChecked = p.UniformThickness;
         UniformThicknessValueBox.Text = p.Thickness.ToString(CultureInfo.InvariantCulture);
         ThicknessTopBox.Text = p.TopThickness.ToString(CultureInfo.InvariantCulture);
@@ -312,17 +329,8 @@ public partial class SettingsWindow : Window
         CornerRadiusTopRightBox.Text = p.CornerRadiusTopRight?.ToString(CultureInfo.InvariantCulture) ?? "";
         CornerRadiusBottomRightBox.Text = p.CornerRadiusBottomRight?.ToString(CultureInfo.InvariantCulture) ?? "";
         CornerRadiusBottomLeftBox.Text = p.CornerRadiusBottomLeft?.ToString(CultureInfo.InvariantCulture) ?? "";
-        ThicknessFollowBox.IsChecked = !p.FollowThickness;
-        CornerFollowBox.IsChecked = !p.FollowCornerRadius;
-        ColorFollowBox.IsChecked = !p.FollowColor;
-        WallpaperFollowBox.IsChecked = !p.FollowWallpaperColor;
-        OpacityFollowBox.IsChecked = !p.FollowOpacity;
-        ClickThroughFollowBox.IsChecked = !p.FollowClickThrough;
-        ColorBox.Text = p.Color;
-        OpacitySlider.Value = p.Opacity;
-        ClickThroughBox.IsChecked = p.ClickThrough;
-        WallpaperColorBox.IsChecked = p.WallpaperColor;
         _loadingFields = false;
+        _suppressLiveApply = false;
         UpdateThicknessMode();
         UpdateCornerMode();
         UpdateFollowUi();
@@ -335,6 +343,11 @@ public partial class SettingsWindow : Window
 
     /// <summary>Guards the follow-checkbox events against the programmatic fills in UpdateFollowUi/LoadProfileIntoFields.</summary>
     private bool _loadingFields;
+
+    /// <summary>Suppresses the intermediate LiveApply fires caused by programmatic field fills
+    /// while loading a profile: without it, each box fill writes its not-yet-complete field set
+    /// into the newly selected profile, letting the previous profile's stale values stick.</summary>
+    private bool _suppressLiveApply;
 
     /// <summary>
     /// Non-default profiles get a per-option "follow default" checkbox before each group: when
@@ -595,6 +608,11 @@ public partial class SettingsWindow : Window
     /// </summary>
     private void LiveApply()
     {
+        if (_suppressLiveApply)
+        {
+            return;
+        }
+
         bool isDefault = string.Equals(_selectedProfileKey, "default", StringComparison.OrdinalIgnoreCase);
         WriteFieldsToProfile(GetSelectedProfile(), isDefault);
         OverlayManager.Refresh();
