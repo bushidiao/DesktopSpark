@@ -68,17 +68,17 @@
         <!-- Language: M3 combo; the items are self-naming (中文 / English) so the switcher
              stays readable in both languages. Switching persists to the active config and
              raises Lang.Changed, which every window and the tray menu listen to. -->
-        <TextBlock x:Name="LangLabel" FontSize="14" FontWeight="Medium"
+        <TextBlock x:Name="LangLabel" FontSize="16" FontWeight="Medium"
                    Foreground="{DynamicResource M3.OnSurface}" Text="语言" />
         <ComboBox x:Name="LanguageCombo" Width="160" HorizontalAlignment="Left"
-                  Margin="0,8,0,0"
+                  Margin="0,8,0,0" FontSize="14"
                   Style="{StaticResource MaterialDesignComboBox}">
           <ComboBoxItem>中文</ComboBoxItem>
           <ComboBoxItem>English</ComboBoxItem>
         </ComboBox>
 
         <!-- Section heading: config-related rows -->
-        <TextBlock x:Name="ConfigSectionHeader" Margin="0,20,0,8" FontSize="13"
+        <TextBlock x:Name="ConfigSectionHeader" Margin="0,20,0,8" FontSize="15"
                    FontWeight="SemiBold" Foreground="{DynamicResource M3.OnSurface}"
                    Text="配置" />
 
@@ -88,7 +88,7 @@
         <TextBox x:Name="ImportPathBox" Margin="0,12,0,0"
                  Style="{StaticResource MaterialDesignOutlinedTextBox}"
                  materialDesign:HintAssist.Hint="配置文件完整路径(回车切换)"
-                 FontSize="12" KeyDown="ImportPathBox_KeyDown" />
+                 FontSize="14" KeyDown="ImportPathBox_KeyDown" />
 
         <!-- Config backup: byte-exact export of the active config to a user-chosen file; the
              result is reported in BackupStatusText. -->
@@ -98,42 +98,39 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock x:Name="BackupLabel" VerticalAlignment="Center" FontSize="12"
+          <TextBlock x:Name="BackupLabel" VerticalAlignment="Center" FontSize="14"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置备份" />
           <Button x:Name="ExportButton" Grid.Column="1" Margin="8,0,0,0"
                   Style="{StaticResource M3EPillFlat}" Content="导出" Click="ExportButton_Click" />
           <TextBlock x:Name="BackupStatusText" Grid.Column="2" Margin="8,0,0,0"
-                     VerticalAlignment="Center" FontSize="12"
+                     VerticalAlignment="Center" FontSize="13"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}"
                      TextTrimming="CharacterEllipsis" />
         </Grid>
 
         <!-- Section heading: about rows (app name, author, version, update) -->
-        <TextBlock x:Name="UpdateVersionSectionHeader" Margin="0,20,0,8" FontSize="13"
+        <TextBlock x:Name="UpdateVersionSectionHeader" Margin="0,20,0,8" FontSize="15"
                    FontWeight="SemiBold" Foreground="{DynamicResource M3.OnSurface}"
                    Text="关于" />
 
         <!-- Single about line: app name + version + author -->
-        <TextBlock x:Name="AboutLineText" Margin="0,4,0,0" FontSize="12"
+        <TextBlock x:Name="AboutLineText" Margin="0,4,0,0" FontSize="14"
                    Foreground="{DynamicResource M3.OnSurfaceVariant}" />
 
-        <!-- Update check against the rolling nightly release: status line + check button;
-             install = download the asset zip, replace the install dir from a detached
-             updater script (running exe is locked), relaunch (UpdateService). -->
+        <!-- Update check against the rolling nightly release: check button leads left, status
+             trails right; install = download the asset zip, replace the install dir from a
+             detached updater script (running exe is locked), relaunch (UpdateService). -->
         <Grid Margin="0,12,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBlock x:Name="UpdateLabel" VerticalAlignment="Center" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="更新" />
-          <TextBlock x:Name="UpdateStatusText" Grid.Column="1" Margin="8,0,8,0"
-                     VerticalAlignment="Center" FontSize="12"
+          <Button x:Name="CheckUpdateButton" Style="{StaticResource M3EPillFlat}"
+                  Content="检查更新" Click="CheckUpdateButton_Click" />
+          <TextBlock x:Name="UpdateStatusText" Grid.Column="1" Margin="8,0,0,0"
+                     VerticalAlignment="Center" FontSize="13"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}"
                      TextTrimming="CharacterEllipsis" />
-          <Button x:Name="CheckUpdateButton" Grid.Column="2" Style="{StaticResource M3EPillFlat}"
-                  Content="检查更新" Click="CheckUpdateButton_Click" />
         </Grid>
       </StackPanel>
 

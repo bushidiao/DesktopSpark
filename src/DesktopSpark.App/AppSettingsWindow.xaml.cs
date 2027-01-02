@@ -67,7 +67,6 @@ public partial class AppSettingsWindow : Window
         LangLabel.Text = Lang.T("语言", "Language");
         ConfigSectionHeader.Text = Lang.T("配置", "Config");
         UpdateVersionSectionHeader.Text = Lang.T("关于", "About");
-        UpdateLabel.Text = Lang.T("更新", "Update");
         CheckUpdateButton.Content = Lang.T("检查更新", "Check for updates");
         BackupLabel.Text = Lang.T("配置备份", "Config backup");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ImportPathBox,
