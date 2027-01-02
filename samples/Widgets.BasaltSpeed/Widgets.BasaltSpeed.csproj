@@ -6,7 +6,7 @@
     <RootNamespace>Widgets.BasaltSpeed</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\DesktopSpark.Widgets\DesktopSpark.Widgets.csproj">
+    <ProjectReference Include="..\DesktopSpark.Widgets\DesktopSpark.Widgets.csproj">
       <Private>false</Private>
     </ProjectReference>
   </ItemGroup>
