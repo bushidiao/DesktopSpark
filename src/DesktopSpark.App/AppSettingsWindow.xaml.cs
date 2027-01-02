@@ -74,6 +74,7 @@ public partial class AppSettingsWindow : Window
             Lang.T("配置文件完整路径(回车切换)", "Full config path (Enter to apply)"));
         ExportButton.Content = Lang.T("导出", "Export");
         CloseContentButton.Content = Lang.T("关闭", "Close");
+        SaveContentButton.Content = Lang.T("保存", "Save");
         GithubButton.ToolTip = Lang.T("GitHub 仓库", "GitHub repo");
     }
 
@@ -335,7 +336,21 @@ public partial class AppSettingsWindow : Window
         }
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+    /// <summary>Close undoes unsaved live edits (same semantics as the border dialog): reload
+    /// the last persisted config and push it back to the overlays.</summary>
+    private void CloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        FrameSettings loaded = FrameSettings.Load();
+        OverlayManager.ApplySettings(loaded);
+        Close();
+    }
+
+    /// <summary>Save persists the current live settings to the active config path.</summary>
+    private void SaveContentButton_Click(object sender, RoutedEventArgs e)
+    {
+        OverlayManager.Settings.Save(FrameSettings.ConfigPath);
+        ShowSnackbar(Lang.T("已保存", "Saved"));
+    }
 
     /// <summary>Opens the project repository (moved here from the border-settings dialog).</summary>
     private void GithubButton_Click(object sender, RoutedEventArgs e) =>
