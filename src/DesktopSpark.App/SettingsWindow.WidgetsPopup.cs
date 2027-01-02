@@ -66,16 +66,6 @@ public partial class SettingsWindow
             FontFamily = new FontFamily("Segoe UI, Microsoft YaHei UI"),
             UseLayoutRounding = true,
         };
-        // Same invisible caption chrome as the main dialog: the window rect carries the same
-        // transparent band above the shell, so the title sits at the same distance from the
-        // window top as the main dialog's title in screenshots.
-        System.Windows.Shell.WindowChrome.SetWindowChrome(win, new System.Windows.Shell.WindowChrome
-        {
-            CaptionHeight = 56,
-            CornerRadius = new CornerRadius(28),
-            ResizeBorderThickness = new Thickness(0),
-            GlassFrameThickness = new Thickness(0),
-        });
         win.Resources = Resources; // share the main dialog's M3 roles / styles (incl. dynamic wallpaper scheme)
 
         System.Windows.Media.Brush shellBg = TryFindResource("M3.SC.High") as System.Windows.Media.Brush ?? Brushes.White;
@@ -83,10 +73,7 @@ public partial class SettingsWindow
 
         Border shell = new()
         {
-            // Top margin 78 reproduces the main dialog's invisible WindowChrome band (main
-            // window rect carries ~78px of transparent space above the shell); keeps the
-            // title at the same distance from the window rect top as the main dialog.
-            Margin = new Thickness(16, 58, 16, 16),
+            Margin = new Thickness(16),
             CornerRadius = new CornerRadius(28),
             Background = shellBg,
         };
@@ -104,10 +91,9 @@ public partial class SettingsWindow
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // scroll body
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // footer
 
-        // Header: title + widget name + round close button; vertical rhythm mirrors the main
-        // dialog's title row + monitor subtitle (bottom 12). Top inset 0 so the headline ink
-        // lands at the same distance from the shell top as the main dialog's centered title.
-        Grid header = new() { Margin = new Thickness(0, 0, 0, 2) };
+        // Header: title + widget name + round close button; visible top inset 24 so the
+        // headline breathes below the shell top instead of hugging it.
+        Grid header = new() { Margin = new Thickness(0, 24, 0, 2) };
         header.MouseLeftButtonDown += (_, e) =>
         {
             // Ignore drags started on the close button so it stays clickable.
