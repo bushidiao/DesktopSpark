@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace DesktopSpark.App;
 
@@ -32,6 +34,7 @@ public partial class AppSettingsWindow : Window
         ApplyLanguage();
         Lang.Changed += ApplyLanguage;
         LanguageCombo.SelectionChanged += (_, _) => SaveLanguage();
+        _snackbarHide.Tick += (_, _) => { _snackbarHide.Stop(); HideSnackbar(); };
         M3Theme.Apply(this);
         Loaded += (_, _) => PlayEntrance();
     }
@@ -44,9 +47,8 @@ public partial class AppSettingsWindow : Window
         string version =
             System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
         AboutLineText.Text = $"DesktopSpark {version} By Bushidiao";
-        ConfigPathText.Text = FrameSettings.ConfigPath;
-        // Pre-fill the path box with the active config location so it can be edited in place
-        // (Enter re-imports/switches to whatever is typed there).
+        // The path box is the only config row and doubles as the import control: pre-fill it
+        // with the active location so it can be edited in place (Enter switches/imports).
         ImportPathBox.Text = FrameSettings.ConfigPath;
     }
 
@@ -56,6 +58,7 @@ public partial class AppSettingsWindow : Window
         Settings.Language = code;
         Settings.Save(FrameSettings.ConfigPath);
         Lang.Set(code);
+        ShowSnackbar(Lang.T("语言已保存", "Language saved"));
     }
 
     private void ApplyLanguage()
@@ -64,14 +67,11 @@ public partial class AppSettingsWindow : Window
         LangLabel.Text = Lang.T("语言", "Language");
         ConfigSectionHeader.Text = Lang.T("配置", "Config");
         UpdateVersionSectionHeader.Text = Lang.T("关于", "About");
-        ConfigLabel.Text = Lang.T("配置文件", "Config file");
         UpdateLabel.Text = Lang.T("更新", "Update");
         CheckUpdateButton.Content = Lang.T("检查更新", "Check for updates");
         BackupLabel.Text = Lang.T("配置备份", "Config backup");
-        ImportPathLabel.Text = Lang.T("配置路径", "Config path");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ImportPathBox,
-            Lang.T("配置文件完整路径(回车导入;留空用浏览)", "Full path to config file (Enter to import; empty = browse)"));
-        BrowseButton.Content = Lang.T("浏览", "Browse");
+            Lang.T("配置文件完整路径(回车切换)", "Full config path (Enter to apply)"));
         ExportButton.Content = Lang.T("导出", "Export");
         CloseContentButton.Content = Lang.T("关闭", "Close");
         GithubButton.ToolTip = Lang.T("GitHub 仓库", "GitHub repo");
@@ -300,10 +300,10 @@ public partial class AppSettingsWindow : Window
             FrameSettings loaded = FrameSettings.Load();
             OverlayManager.ApplySettings(loaded);
             Lang.Set(loaded.Language);
-            ConfigPathText.Text = FrameSettings.ConfigPath;
             ImportPathBox.Text = FrameSettings.ConfigPath;
             ConfigImported?.Invoke();
             BackupStatusText.Text = Lang.T("已导入并设为活动配置", "Imported and set as active config");
+            ShowSnackbar(Lang.T("已导入并设为活动配置", "Imported and set as active config"));
         }
         catch (Exception ex)
         {
@@ -341,6 +341,44 @@ public partial class AppSettingsWindow : Window
     private void GithubButton_Click(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(
             "https://github.com/bushidiao/DesktopSpark") { UseShellExecute = true });
+
+    // Snackbar confirmation (same construction as the border settings dialog): inverse surface
+    // rises with the spatial spring while fading in; auto-hides after 3s.
+    private readonly DispatcherTimer _snackbarHide = new() { Interval = TimeSpan.FromSeconds(3) };
+
+    private void ShowSnackbar(string message)
+    {
+        SnackbarText.Text = message;
+        Snackbar.BeginAnimation(OpacityProperty, null);
+        SnackbarShift.BeginAnimation(TranslateTransform.YProperty, null);
+
+        var sb = new Storyboard();
+        DoubleAnimation fade = new(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = M3Motion.Effects };
+        Storyboard.SetTarget(fade, Snackbar);
+        Storyboard.SetTargetProperty(fade, new PropertyPath("Opacity"));
+        DoubleAnimation rise = new(56, 0, TimeSpan.FromMilliseconds(350)) { EasingFunction = M3Motion.Spatial };
+        Storyboard.SetTarget(rise, SnackbarShift);
+        Storyboard.SetTargetProperty(rise, new PropertyPath("Y"));
+        sb.Children.Add(fade);
+        sb.Children.Add(rise);
+        sb.Begin();
+        _snackbarHide.Stop();
+        _snackbarHide.Start();
+    }
+
+    private void HideSnackbar()
+    {
+        var sb = new Storyboard();
+        DoubleAnimation fade = new(Snackbar.Opacity, 0, TimeSpan.FromMilliseconds(200)) { EasingFunction = M3Motion.Effects };
+        Storyboard.SetTarget(fade, Snackbar);
+        Storyboard.SetTargetProperty(fade, new PropertyPath("Opacity"));
+        DoubleAnimation drop = new(0, 56, TimeSpan.FromMilliseconds(200)) { EasingFunction = M3Motion.Spatial };
+        Storyboard.SetTarget(drop, SnackbarShift);
+        Storyboard.SetTargetProperty(drop, new PropertyPath("Y"));
+        sb.Children.Add(fade);
+        sb.Children.Add(drop);
+        sb.Begin();
+    }
 
     // Same hero entrance as the settings dialog (expressive spatial spring + surface fade).
     private void PlayEntrance()

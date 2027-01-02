@@ -1,4 +1,4 @@
-<Window x:Class="DesktopSpark.App.AppSettingsWindow"
+﻿<Window x:Class="DesktopSpark.App.AppSettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DesktopSpark.App"
@@ -18,7 +18,7 @@
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
 
-  <!-- App-settings dialog (language, config, update/version): same M3 dialog shell as the
+  <!-- App-settings dialog (language, config, update/about): same M3 dialog shell as the
        border settings (28dp surface + elevation 3 + capsule actions), sampled wallpaper
        theme via M3Theme, strings via Lang (switched by the combo below). Rows are grouped
        under two small section headings: 配置 and 关于. -->
@@ -82,33 +82,13 @@
                    FontWeight="SemiBold" Foreground="{DynamicResource M3.OnSurface}"
                    Text="配置" />
 
-        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-          <TextBlock x:Name="ConfigLabel" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置文件" />
-          <TextBlock x:Name="ConfigPathText" Margin="8,0,0,0" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}"
-                     TextTrimming="CharacterEllipsis" MaxWidth="240" />
-        </StackPanel>
-
-        <!-- Config path is the import control: type/paste a full path and press Enter, or hit
-             Browse to pick a file (it fills the box and imports immediately). The chosen file
-             becomes the active config (read now, written back on changes, persisted across
-             restarts); a missing file is created as an empty default config first. -->
-        <Grid Margin="0,12,0,0">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <TextBlock x:Name="ImportPathLabel" VerticalAlignment="Center" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置路径" />
-          <TextBox x:Name="ImportPathBox" Grid.Column="1" Margin="8,0,0,0"
-                   Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                   materialDesign:HintAssist.Hint="配置文件完整路径(回车导入;留空用浏览)"
-                   FontSize="12" KeyDown="ImportPathBox_KeyDown" />
-          <Button x:Name="BrowseButton" Grid.Column="2" Margin="8,0,0,0"
-                  Style="{StaticResource M3EPillFlat}" Content="浏览" Click="BrowseButton_Click" />
-        </Grid>
+        <!-- The single config row: the full-path box doubles as the import control, pre-filled
+             with the active location. Edit + Enter switches/imports; a missing file is created
+             as an empty default config first. -->
+        <TextBox x:Name="ImportPathBox" Margin="0,12,0,0"
+                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                 materialDesign:HintAssist.Hint="配置文件完整路径(回车切换)"
+                 FontSize="12" KeyDown="ImportPathBox_KeyDown" />
 
         <!-- Config backup: byte-exact export of the active config to a user-chosen file; the
              result is reported in BackupStatusText. -->
@@ -121,7 +101,7 @@
           <TextBlock x:Name="BackupLabel" VerticalAlignment="Center" FontSize="12"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="配置备份" />
           <Button x:Name="ExportButton" Grid.Column="1" Margin="8,0,0,0"
-                   Style="{StaticResource M3EPillFlat}" Content="导出" Click="ExportButton_Click" />
+                  Style="{StaticResource M3EPillFlat}" Content="导出" Click="ExportButton_Click" />
           <TextBlock x:Name="BackupStatusText" Grid.Column="2" Margin="8,0,0,0"
                      VerticalAlignment="Center" FontSize="12"
                      Foreground="{DynamicResource M3.OnSurfaceVariant}"
@@ -153,7 +133,7 @@
                      Foreground="{DynamicResource M3.OnSurfaceVariant}"
                      TextTrimming="CharacterEllipsis" />
           <Button x:Name="CheckUpdateButton" Grid.Column="2" Style="{StaticResource M3EPillFlat}"
-                   Content="检查更新" Click="CheckUpdateButton_Click" />
+                  Content="检查更新" Click="CheckUpdateButton_Click" />
         </Grid>
       </StackPanel>
 
@@ -168,6 +148,18 @@
                 HorizontalAlignment="Right" Content="关闭"
                 IsDefault="True" Click="CloseButton_Click" />
       </Grid>
+
+      <!-- M3 snackbar toast: rises from the bottom edge on successful save/import -->
+      <Border x:Name="Snackbar" Grid.Row="0" Grid.RowSpan="3"
+              VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+              Margin="0,0,0,8" Padding="16,14" CornerRadius="4"
+              Background="{DynamicResource M3.InverseSurface}" Opacity="0">
+        <Border.RenderTransform>
+          <TranslateTransform x:Name="SnackbarShift" Y="56" />
+        </Border.RenderTransform>
+        <TextBlock x:Name="SnackbarText" Foreground="{DynamicResource M3.InverseOnSurface}"
+                   FontSize="14" FontWeight="Medium" />
+      </Border>
     </Grid>
   </Border>
 </Window>
