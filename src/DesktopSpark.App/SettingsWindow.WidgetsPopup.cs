@@ -138,10 +138,11 @@ public partial class SettingsWindow
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
 
-        // Placement rows.
-        TextBox offsetBox = CreateWidgetTextBox("");
+        // Placement rows: text fields carry their name as the native outlined floating hint
+        // (no separate left column); switches/combos keep the left name label.
+        TextBox offsetBox = CreateWidgetTextBox(Lang.T("位置 %", "Position %"));
         offsetBox.Text = (placement.Offset * 100).ToString(CultureInfo.InvariantCulture);
-        body.Children.Add(MakeLabeledRow(Lang.T("位置 %", "Position %"), offsetBox, onSurface));
+        body.Children.Add(offsetBox);
 
         CheckBox followBox = new() { IsEnabled = !readOnly, VerticalAlignment = VerticalAlignment.Center };
         if (onSurface is System.Windows.Media.Brush b1)
@@ -150,14 +151,15 @@ public partial class SettingsWindow
         }
 
         followBox.IsChecked = placement.FollowThickness;
-        TextBox sizeBox = CreateWidgetTextBox("");
-        sizeBox.Text = (placement.FollowThickness ? placement.SizeFactor : placement.Size).ToString(CultureInfo.InvariantCulture);
         body.Children.Add(MakeLabeledRow(Lang.T("随厚度", "Follow thickness"), followBox, onSurface));
-        body.Children.Add(MakeLabeledRow(
-            placement.FollowThickness ? Lang.T("尺寸系数", "Size factor") : Lang.T("尺寸 px", "Size px"),
-            sizeBox, onSurface));
 
-        // Declared settings: one labeled row each (name left, control right).
+        TextBox sizeBox = CreateWidgetTextBox(placement.FollowThickness
+            ? Lang.T("尺寸系数", "Size factor")
+            : Lang.T("尺寸 px", "Size px"));
+        sizeBox.Text = (placement.FollowThickness ? placement.SizeFactor : placement.Size).ToString(CultureInfo.InvariantCulture);
+        body.Children.Add(sizeBox);
+
+        // Declared settings: combos/switches get a left name label, text fields the native hint.
         List<(WidgetSetting Setting, FrameworkElement Control)> settingRows = new();
         if (descriptor?.Settings is { Count: > 0 } settings)
         {
@@ -171,8 +173,16 @@ public partial class SettingsWindow
                     current = saved;
                 }
 
-                settingRows.Add((setting, BuildPopupSettingControl(setting, current, !readOnly, onSurface)));
-                body.Children.Add(MakeLabeledRow(setting.Label, settingRows[^1].Control, onSurface));
+                FrameworkElement control = BuildPopupSettingControl(setting, current, !readOnly, onSurface);
+                settingRows.Add((setting, control));
+                if (control is TextBox textBox)
+                {
+                    body.Children.Add(textBox);
+                }
+                else
+                {
+                    body.Children.Add(MakeLabeledRow(setting.Label, control, onSurface));
+                }
             }
         }
 
@@ -304,9 +314,9 @@ public partial class SettingsWindow
                 return combo;
             }
 
-            default:
+            default: // Text / Integer: native outlined style, name as floating hint
             {
-                TextBox box = CreateWidgetTextBox("");
+                TextBox box = CreateWidgetTextBox(setting.Label);
                 box.Text = current;
                 box.IsEnabled = enabled;
                 return box;
