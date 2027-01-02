@@ -32,7 +32,12 @@ internal sealed class TextTransition
     private readonly StackPanel _row; // horizontal character cells
     private readonly Func<TextBlock> _charFactory;
     private readonly BlurEffect _blur = new() { Radius = 0 };
-    private readonly DispatcherTimer _settle = new() { Interval = TimeSpan.FromMilliseconds(RollMilliseconds + 40) };
+    // Render priority: the settle rebuild must land inside the render pass that follows the
+    // roll, otherwise the clear+re-add blinks as an empty frame between two paints.
+    private readonly DispatcherTimer _settle = new(DispatcherPriority.Render, Dispatcher.CurrentDispatcher)
+    {
+        Interval = TimeSpan.FromMilliseconds(RollMilliseconds + 40),
+    };
     private double _fontSize;
     private double _lineHeight;
     private Mode _mode = Mode.Direct;
@@ -275,10 +280,9 @@ internal sealed class TextTransition
     {
         var transform = new TranslateTransform();
         stack.RenderTransform = transform;
-        var anim = new DoubleAnimation(0, -_lineHeight, TimeSpan.FromMilliseconds(RollMilliseconds))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
-        };
+        // Linear: steady constant-speed roll so the incoming character visibly travels
+        // the whole clip window (ease-out front-loads it into a pop-in).
+        var anim = new DoubleAnimation(0, -_lineHeight, TimeSpan.FromMilliseconds(RollMilliseconds));
         transform.BeginAnimation(TranslateTransform.YProperty, anim);
     }
 }

@@ -55,6 +55,19 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             _ => TextTransition.Mode.Direct,
         };
 
+        // Font sizes are proportional to the band thickness so the two-line layout fits on
+        // thin horizontal bands too (a fixed 44px main line made Viewbox shrink the sub-line
+        // into invisibility on thin edges). Width is the tight axis on vertical edges, so the
+        // sub-line is additionally capped against the band width.
+        double ComputeMainFont(double bandDip) => Math.Min(44.0, bandDip * 0.5);
+        double ComputeSubFont(double bandDip, double mainFont) => Math.Min(mainFont * 0.45, bandDip * 0.16);
+
+        double bandDip = context.Environment.ThicknessDip;
+        if (bandDip <= 0)
+        {
+            bandDip = 32;
+        }
+
         // The speed line goes through a per-character transition host (direct / blur / scroll):
         // only digits that actually change get the effect; the state sub-line swaps instantly.
         Func<TextBlock> charFactory = () => new TextBlock
@@ -65,22 +78,24 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var transition = new TextTransition(charFactory, 44);
+        var transition = new TextTransition(charFactory, ComputeMainFont(bandDip));
         transition.SetMode(transitionMode);
         transition.SetInitial("…");
 
         var sub = new TextBlock
         {
             FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 18,
+            FontSize = ComputeSubFont(bandDip, ComputeMainFont(bandDip)),
             Opacity = 0.78,
             Foreground = foreground,
             HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, Math.Max(1.0, bandDip * 0.04), 0, 0),
             Text = "…",
         };
 
         var panel = new StackPanel
         {
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Children = { transition.Host, sub },
         };
@@ -92,13 +107,7 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             ToolTip = baseUrl,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
-            Child = new Viewbox
-            {
-                Stretch = Stretch.Uniform,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch,
-                Child = panel,
-            },
+            Child = panel,
         };
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(pollSeconds) };
@@ -225,6 +234,15 @@ public sealed class BasaltSpeedWidget : ISparkWidget
         void OnEnvironmentChanged()
         {
             foreground.Color = context.Environment.ForegroundColor;
+            double band = context.Environment.ThicknessDip;
+            if (band <= 0)
+            {
+                band = 32;
+            }
+
+            double mainFont = ComputeMainFont(band);
+            transition.SetFontSize(mainFont); // band thickness may have changed with the profile
+            sub.FontSize = ComputeSubFont(band, mainFont);
         }
 
         void OnClicked(object sender, MouseButtonEventArgs e)

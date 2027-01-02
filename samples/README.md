@@ -55,6 +55,10 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 
 左键点击立即强制刷新一次（不等定时器）。ToolTip 显示当前 `baseUrl`。
 
+布局随行边带厚度等比缩放（主行字号 = 厚度 ×0.5 上限 44，副行 = 主行 ×0.45 且
+不超过厚度 ×0.16），两行布局在细横边带（如 24px）上同样完整显示；竖边带宽度是
+紧约束轴，同样等比收敛，不会像旧版固定 44px + Viewbox Uniform 那样把副行压没。
+
 ## 切换效果实现（两个组件共用同一 `TextTransition` 模式，逐字符生效）
 
 文本按字符拆成横向单元格渲染，**只有发生变化的字符播放效果，不变的字符完全静止**
@@ -66,8 +70,10 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
   一次动画驱动所有变化字符；generation 计数防止过期回调覆盖新状态。
   注意 .NET 10 起 `BlurEffect` 位于 `System.Windows.Media.Effects` 命名空间。
 - **scroll**：变化字符所在单元格（固定高度 = 字号 ×1.35，`ClipToBounds`）内
-  叠放新旧两个字符，单元格内 `TranslateTransform.Y` 0→-行高（320ms CubicEase-InOut，
-  退出与进入两端都有可见滚动）垂直滚动换入；360ms 收敛定时器整行重建为静态字符。
+  叠放新旧两个字符，单元格内 `TranslateTransform.Y` 0→-行高（320ms **线性匀速**）
+  垂直滚动换入——线性保证进入端整段可见行程（ease-out 会把新字前载成"弹出"）；
+  360ms 收敛定时器以 `DispatcherPriority.Render` 整行重建为静态字符，
+  重建落在渲染 pass 内，不产生单帧空白闪烁。
   长度变化（如 `HH:mm` → `HH:mm:ss`）时退化为整行滚动。
   动画中再次变化会先瞬时收敛再启动新动画。
 
