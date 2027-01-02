@@ -111,18 +111,12 @@ public partial class SettingsWindow : Window
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessBottomBox, Lang.T("下边框厚度 px", "Bottom thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ThicknessLeftBox, Lang.T("左边框厚度 px", "Left thickness px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(UniformThicknessValueBox, Lang.T("边框厚度 px", "Border thickness px"));
-        ThicknessFollowBox.Content = Lang.T("跟随默认厚度", "Follow default thickness");
-        CornerFollowBox.Content = Lang.T("跟随默认圆角", "Follow default corner radius");
         UniformCornerText.Text = Lang.T("统一圆角半径", "Uniform corner radius");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(UniformRadiusBox, Lang.T("圆角半径 px", "Corner radius px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(CornerRadiusTopLeftBox, Lang.T("左上圆角 px", "Top-left radius px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(CornerRadiusTopRightBox, Lang.T("右上圆角 px", "Top-right radius px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(CornerRadiusBottomLeftBox, Lang.T("左下圆角 px", "Bottom-left radius px"));
         MaterialDesignThemes.Wpf.HintAssist.SetHint(CornerRadiusBottomRightBox, Lang.T("右下圆角 px", "Bottom-right radius px"));
-        ColorFollowBox.Content = Lang.T("跟随默认颜色", "Follow default color");
-        WallpaperFollowBox.Content = Lang.T("跟随默认壁纸取色", "Follow default wallpaper color");
-        OpacityFollowBox.Content = Lang.T("跟随默认不透明度", "Follow default opacity");
-        ClickThroughFollowBox.Content = Lang.T("跟随默认点击穿透", "Follow default click-through");
         MaterialDesignThemes.Wpf.HintAssist.SetHint(ColorBox, Lang.T("边框颜色", "Border color"));
         WallpaperColorText.Text = Lang.T("壁纸取色", "Wallpaper color");
         OpacityText.Text = Lang.T("边框不透明度", "Border opacity");

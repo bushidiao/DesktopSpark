@@ -41,8 +41,9 @@ public partial class AppSettingsWindow : Window
     private void LoadFromSettings()
     {
         LanguageCombo.SelectedIndex = Lang.IsEnglish ? 1 : 0;
-        VersionText.Text =
+        string version =
             System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+        AboutLineText.Text = $"DesktopSpark {version} By Bushidiao";
         ConfigPathText.Text = FrameSettings.ConfigPath;
     }
 
@@ -60,9 +61,6 @@ public partial class AppSettingsWindow : Window
         LangLabel.Text = Lang.T("语言", "Language");
         ConfigSectionHeader.Text = Lang.T("配置", "Config");
         UpdateVersionSectionHeader.Text = Lang.T("关于", "About");
-        AboutAppLabel.Text = Lang.T("应用", "App");
-        AboutAuthorLabel.Text = Lang.T("作者", "Author");
-        VersionLabel.Text = Lang.T("版本", "Version");
         ConfigLabel.Text = Lang.T("配置文件", "Config file");
         UpdateLabel.Text = Lang.T("更新", "Update");
         CheckUpdateButton.Content = Lang.T("检查更新", "Check for updates");

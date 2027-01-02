@@ -139,9 +139,13 @@
                   Content="添加方案" Click="ProfileAddButton_Click" />
         </StackPanel>
 
+        <!-- Follow-default checkbox: bare square above each config group (no text hint) -->
+        <CheckBox x:Name="ThicknessFollowBox" Margin="0,16,0,0"
+                  Foreground="{DynamicResource M3.OnSurface}" />
+
         <!-- Uniform thickness switch: ALWAYS above the thickness fields (per-side grid and
              the single field); checking it collapses the 2x2 grid into the single field -->
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
           <ToggleButton x:Name="UniformThicknessBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
                         VerticalAlignment="Center" />
@@ -188,15 +192,10 @@
                  materialDesign:HintAssist.Hint="边框厚度 px"
                  materialDesign:HintAssist.HintPaddingBrush="{DynamicResource M3.SC.High}" />
 
-        <!-- Follow-default checkbox rows only show while a non-default profile is selected
-             (UpdateFollowUi collapses them for the default plan). -->
-        <CheckBox x:Name="ThicknessFollowBox" Margin="0,16,0,0" FontSize="13"
-                  Foreground="{DynamicResource M3.OnSurface}" Content="跟随默认厚度" />
-
         <!-- Corner radius group: uniform switch collapses the 2x2 per-corner grid into the
              single field, mirroring the thickness group -->
-        <CheckBox x:Name="CornerFollowBox" Margin="0,16,0,0" FontSize="13"
-                  Foreground="{DynamicResource M3.OnSurface}" Content="跟随默认圆角" />
+        <CheckBox x:Name="CornerFollowBox" Margin="0,16,0,0"
+                  Foreground="{DynamicResource M3.OnSurface}" />
 
         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
           <ToggleButton x:Name="UniformCornerBox"
@@ -245,8 +244,8 @@
 
         <!-- Color field with trailing 24dp swatch (live preview); hidden while the wallpaper
              sampling switch below is on (the border color then follows the wallpaper) -->
-        <CheckBox x:Name="ColorFollowBox" Margin="0,16,0,0" FontSize="13"
-                  Foreground="{DynamicResource M3.OnSurface}" Content="跟随默认颜色" />
+        <CheckBox x:Name="ColorFollowBox" Margin="0,16,0,0"
+                  Foreground="{DynamicResource M3.OnSurface}" />
         <Grid x:Name="ColorFieldGrid" Margin="0,16,0,0">
           <TextBox x:Name="ColorBox"
                    Style="{StaticResource M3ETextBox}"
@@ -261,8 +260,8 @@
 
         <!-- Wallpaper sampling switch directly under the color field: toggling it hides the
              hex color field (ColorFieldGrid) and lets the border follow the wallpaper -->
-        <CheckBox x:Name="WallpaperFollowBox" Margin="0,16,0,0" FontSize="13"
-                  Foreground="{DynamicResource M3.OnSurface}" Content="跟随默认壁纸取色" />
+        <CheckBox x:Name="WallpaperFollowBox" Margin="0,16,0,0"
+                  Foreground="{DynamicResource M3.OnSurface}" />
         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
           <ToggleButton x:Name="WallpaperColorBox"
                         Style="{StaticResource MaterialDesignSwitchToggleButton}"
@@ -276,8 +275,8 @@
       </StackPanel>
 
       <!-- Opacity: follow-default checkbox, label row with live value, M3 slider below -->
-      <CheckBox x:Name="OpacityFollowBox" Grid.Row="2" Margin="0,16,0,0" FontSize="13"
-                Foreground="{DynamicResource M3.OnSurface}" Content="跟随默认不透明度" />
+      <CheckBox x:Name="OpacityFollowBox" Grid.Row="2" Margin="0,16,0,0"
+                Foreground="{DynamicResource M3.OnSurface}" />
       <Grid Grid.Row="3" Margin="0,8,0,4">
         <TextBlock x:Name="OpacityText" FontSize="14" FontWeight="Medium" Text="边框不透明度"
                    Foreground="{DynamicResource M3.OnSurface}" />
@@ -290,8 +289,8 @@
 
       <!-- Click-through: follow-default checkbox + M3 switch (52x32 track, 16->24dp handle)
            via MDIX ToggleButton style -->
-      <CheckBox x:Name="ClickThroughFollowBox" Grid.Row="5" Margin="0,16,0,0" FontSize="13"
-                Foreground="{DynamicResource M3.OnSurface}" Content="跟随默认点击穿透" />
+      <CheckBox x:Name="ClickThroughFollowBox" Grid.Row="5" Margin="0,16,0,0"
+                Foreground="{DynamicResource M3.OnSurface}" />
       <StackPanel Grid.Row="6">
         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
           <ToggleButton x:Name="ClickThroughBox"

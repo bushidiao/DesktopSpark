@@ -133,26 +133,9 @@
                    FontWeight="SemiBold" Foreground="{DynamicResource M3.OnSurface}"
                    Text="关于" />
 
-        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-          <TextBlock x:Name="AboutAppLabel" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="应用" />
-          <TextBlock x:Name="AboutAppText" Margin="8,0,0,0" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="DesktopSpark" />
-        </StackPanel>
-
-        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-          <TextBlock x:Name="AboutAuthorLabel" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="作者" />
-          <TextBlock x:Name="AboutAuthorText" Margin="8,0,0,0" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="bushidiao" />
-        </StackPanel>
-
-        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-          <TextBlock x:Name="VersionLabel" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" Text="版本" />
-          <TextBlock x:Name="VersionText" Margin="8,0,0,0" FontSize="12"
-                     Foreground="{DynamicResource M3.OnSurfaceVariant}" />
-        </StackPanel>
+        <!-- Single about line: app name + version + author -->
+        <TextBlock x:Name="AboutLineText" Margin="0,4,0,0" FontSize="12"
+                   Foreground="{DynamicResource M3.OnSurfaceVariant}" />
 
         <!-- Update check against the rolling nightly release: status line + check button;
              install = download the asset zip, replace the install dir from a detached
