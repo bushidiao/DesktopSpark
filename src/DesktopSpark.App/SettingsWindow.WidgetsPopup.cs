@@ -150,14 +150,103 @@ public partial class SettingsWindow
             followBox.Foreground = b1;
         }
 
-        followBox.IsChecked = placement.FollowThickness;
+        // Same convention as the main window's 随厚度 checkbox: checked = own px size,
+        // unchecked = band follows edge thickness × size factor.
+        followBox.IsChecked = !placement.FollowThickness;
         body.Children.Add(MakeLabeledRow(Lang.T("随厚度", "Follow thickness"), followBox, onSurface));
 
-        TextBox sizeBox = CreateWidgetTextBox(placement.FollowThickness
-            ? Lang.T("尺寸系数", "Size factor")
-            : Lang.T("尺寸 px", "Size px"));
-        sizeBox.Text = (placement.FollowThickness ? placement.SizeFactor : placement.Size).ToString(CultureInfo.InvariantCulture);
+        // Checked shows the physical px size; unchecked shows the thickness factor.
+        TextBox sizeBox = CreateWidgetTextBox(!placement.FollowThickness
+            ? Lang.T("尺寸 px", "Size px")
+            : Lang.T("尺寸系数", "Size factor"));
+        sizeBox.Text = (!placement.FollowThickness ? placement.Size : placement.SizeFactor).ToString(CultureInfo.InvariantCulture);
         body.Children.Add(sizeBox);
+
+        // Live apply: every control writes straight into the placement and refreshes the
+        // overlays on change, exactly like the inline editors used to (保存 only confirms).
+        void WriteSetting(string key, string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                placement.Settings?.Remove(key);
+            }
+            else
+            {
+                placement.Settings ??= new Dictionary<string, string>();
+                placement.Settings[key] = value;
+            }
+
+            LiveApply();
+        }
+
+        void UpdateSizeMeaning()
+        {
+            HintAssist.SetHint(sizeBox, !placement.FollowThickness
+                ? Lang.T("尺寸 px", "Size px")
+                : Lang.T("尺寸系数", "Size factor"));
+            sizeBox.Text = (!placement.FollowThickness ? placement.Size : placement.SizeFactor).ToString(CultureInfo.InvariantCulture);
+        }
+
+        offsetBox.TextChanged += (_, _) =>
+        {
+            if (readOnly)
+            {
+                return;
+            }
+
+            if (double.TryParse(offsetBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double pct))
+            {
+                placement.Offset = Math.Clamp(pct, 0, 100) / 100.0;
+                LiveApply();
+            }
+        };
+
+        followBox.Checked += (_, _) =>
+        {
+            if (readOnly)
+            {
+                return;
+            }
+
+            placement.FollowThickness = false; // checked = fixed px size
+            UpdateSizeMeaning();
+            LiveApply();
+        };
+        followBox.Unchecked += (_, _) =>
+        {
+            if (readOnly)
+            {
+                return;
+            }
+
+            placement.FollowThickness = true; // unchecked = thickness × factor
+            UpdateSizeMeaning();
+            LiveApply();
+        };
+
+        sizeBox.TextChanged += (_, _) =>
+        {
+            if (readOnly)
+            {
+                return;
+            }
+
+            if (!double.TryParse(sizeBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double sizeValue))
+            {
+                return; // unparseable/empty text leaves the model untouched
+            }
+
+            if (!placement.FollowThickness) // checkbox checked = px field
+            {
+                placement.Size = Math.Clamp(sizeValue, 4, 2000);
+            }
+            else
+            {
+                placement.SizeFactor = Math.Clamp(sizeValue, 0.1, 8);
+            }
+
+            LiveApply();
+        };
 
         // Declared settings: combos/switches get a left name label, text fields the native hint.
         List<(WidgetSetting Setting, FrameworkElement Control)> settingRows = new();
@@ -175,9 +264,41 @@ public partial class SettingsWindow
 
                 FrameworkElement control = BuildPopupSettingControl(setting, current, !readOnly, onSurface);
                 settingRows.Add((setting, control));
-                if (control is TextBox textBox)
+                if (control is CheckBox settingBox)
                 {
-                    body.Children.Add(textBox);
+                    settingBox.Checked += (_, _) => WriteSetting(setting.Key, "true");
+                    settingBox.Unchecked += (_, _) => WriteSetting(setting.Key, "false");
+                    body.Children.Add(MakeLabeledRow(setting.Label, settingBox, onSurface));
+                }
+                else if (control is ComboBox settingCombo)
+                {
+                    settingCombo.SelectionChanged += (_, _) =>
+                    {
+                        if (settingCombo.SelectedItem is string value)
+                        {
+                            WriteSetting(setting.Key, value);
+                        }
+                    };
+                    body.Children.Add(MakeLabeledRow(setting.Label, settingCombo, onSurface));
+                }
+                else if (control is TextBox settingTextBox)
+                {
+                    settingTextBox.TextChanged += (_, _) =>
+                    {
+                        string text = settingTextBox.Text.Trim();
+                        if (setting.Kind == WidgetSettingKind.Integer)
+                        {
+                            if (int.TryParse(text, out int intValue))
+                            {
+                                WriteSetting(setting.Key, intValue.ToString(CultureInfo.InvariantCulture));
+                            }
+
+                            return; // unparseable integers never reach the model
+                        }
+
+                        WriteSetting(setting.Key, text);
+                    };
+                    body.Children.Add(settingTextBox);
                 }
                 else
                 {
@@ -227,16 +348,16 @@ public partial class SettingsWindow
                     placement.Offset = Math.Clamp(pct, 0, 100) / 100.0;
                 }
 
-                placement.FollowThickness = followBox.IsChecked == true;
+                placement.FollowThickness = followBox.IsChecked != true; // checked = px
                 if (double.TryParse(sizeBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double sizeValue))
                 {
-                    if (placement.FollowThickness)
+                    if (!placement.FollowThickness)
                     {
-                        placement.SizeFactor = Math.Clamp(sizeValue, 0.1, 8);
+                        placement.Size = Math.Clamp(sizeValue, 4, 2000);
                     }
                     else
                     {
-                        placement.Size = Math.Clamp(sizeValue, 4, 2000);
+                        placement.SizeFactor = Math.Clamp(sizeValue, 0.1, 8);
                     }
                 }
 

@@ -18,6 +18,12 @@ public sealed class WidgetLayer : IDisposable
     private readonly WinRect _bounds; // the overlay's physical rect (= monitor bounds)
     private readonly List<WidgetHostWindow?> _slots = new();
 
+    // Per-slot signature of widget id + edge + settings content. EffectiveProfile returns the
+    // DefaultProfile un-cloned, so placements arrive by reference and Matches() would compare
+    // the same object with itself; the signature catches settings edits (weight etc.) so the
+    // host is rebuilt and the widget re-reads them live.
+    private readonly List<string> _sigSlots = new();
+
     // Last colour spec pushed to the hosts, so UpdateColor only fires on real changes.
     private string _colorSpec = "#000000";
 
@@ -56,11 +62,13 @@ public sealed class WidgetLayer : IDisposable
             int last = _slots.Count - 1;
             _slots[last]?.Dispose();
             _slots.RemoveAt(last);
+            _sigSlots.RemoveAt(last);
         }
 
         while (_slots.Count < placements.Count)
         {
             _slots.Add(null);
+            _sigSlots.Add(string.Empty);
         }
 
         double scale = Win32.GetMonitorDpi(_monitor.Handle) / 96.0;
@@ -81,8 +89,9 @@ public sealed class WidgetLayer : IDisposable
         {
             WidgetPlacement placement = placements[i];
             WidgetHostWindow? host = _slots[i];
+            string sig = PlacementSignature(placement);
 
-            if (host is not null && Matches(host.Placement, placement))
+            if (host is not null && Matches(host.Placement, placement) && _sigSlots[i] == sig)
             {
                 host.Placement = placement;
                 host.UpdateEnvironment(WithThickness(environment, ThicknessDip(profile, placement, scale)));
@@ -109,7 +118,17 @@ public sealed class WidgetLayer : IDisposable
 
             created.ReassertTopMost(); // land above the taskbar immediately, not only at the next timer tick
             _slots[i] = created;
+            _sigSlots[i] = sig;
         }
+    }
+
+    /// <summary>Stable fingerprint of everything the widget reads at build time.</summary>
+    private static string PlacementSignature(WidgetPlacement placement)
+    {
+        string settings = string.Join(",", placement.Settings
+            .OrderBy(p => p.Key, StringComparer.Ordinal)
+            .Select(p => $"{p.Key}={p.Value}"));
+        return $"{placement.WidgetId}|{placement.Edge}|{settings}";
     }
 
     /// <summary>Wallpaper sampling changed the band colour: refresh every host's environment.</summary>
