@@ -70,6 +70,11 @@ public partial class SettingsWindow
         System.Windows.Media.Brush shellBg = TryFindResource("M3.SC.High") as System.Windows.Media.Brush ?? Brushes.White;
         System.Windows.Media.Brush onSurface = TryFindResource("M3.OnSurface") as System.Windows.Media.Brush ?? Brushes.Black;
 
+        // MDIX TextBox templates fall back to Black when no ancestor supplies TextElement.Foreground,
+        // so the popup window must carry the resolved on-surface role itself (dark scheme otherwise
+        // paints field values and floating hints black on the dark shell).
+        win.Foreground = onSurface;
+
         Border shell = new()
         {
             Margin = new Thickness(16),
@@ -119,6 +124,7 @@ public partial class SettingsWindow
         {
             Text = Lang.T("小组件设置", "Widget settings"),
             Style = (Style)FindResource("MaterialDesignHeadline5TextBlock"),
+            Foreground = onSurface, // MDIX headline style doesn't pick up the dynamic role override
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetRow(titleText, 0);
