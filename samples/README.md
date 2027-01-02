@@ -55,14 +55,21 @@ dotnet build samples\Widgets.BasaltSpeed -c Release
 
 左键点击立即强制刷新一次（不等定时器）。ToolTip 显示当前 `baseUrl`。
 
-## 切换效果实现（两个组件共用同一 `TextTransition` 模式）
+## 切换效果实现（两个组件共用同一 `TextTransition` 模式，逐字符生效）
+
+文本按字符拆成横向单元格渲染，**只有发生变化的字符播放效果，不变的字符完全静止**
+（时钟秒级跳动时，时/分单元格不动，只有秒滚动；Basalt `300→305` 只有末位滚动）。
 
 - **direct**：直接换文本，零开销。
-- **blur**：换文本后对当前行施加 `BlurEffect`（radius 7→0，280ms CubicEase-Out 渐清）。
+- **blur**：双阶段慢切换——旧字符先模糊出（radius 0→8，260ms CubicEase-In），
+  换字后新字符再模糊进（radius 8→0，260ms CubicEase-Out）；共享一个 effect 实例，
+  一次动画驱动所有变化字符；generation 计数防止过期回调覆盖新状态。
   注意 .NET 10 起 `BlurEffect` 位于 `System.Windows.Media.Effects` 命名空间。
-- **scroll**：固定高度（字号 ×1.35）的 `ClipToBounds` 容器内叠放新旧两行，
-  `TranslateTransform.Y` 0→-行高（320ms CubicEase-Out）垂直滚动换入新行，
-  动画结束收敛为单行；动画中再次变化会先瞬时收敛再启动新动画。
+- **scroll**：变化字符所在单元格（固定高度 = 字号 ×1.35，`ClipToBounds`）内
+  叠放新旧两个字符，单元格内 `TranslateTransform.Y` 0→-行高（320ms CubicEase-InOut，
+  退出与进入两端都有可见滚动）垂直滚动换入；360ms 收敛定时器整行重建为静态字符。
+  长度变化（如 `HH:mm` → `HH:mm:ss`）时退化为整行滚动。
+  动画中再次变化会先瞬时收敛再启动新动画。
 
 ## Basalt 字段映射
 

@@ -4,13 +4,16 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.Windows.Threading;
 
 namespace Widgets.Clock;
 
 /// <summary>
-/// Swaps one line of text with an optional transition:
-/// direct (instant swap), blur (Gaussian blur sharpens in), scroll (vertical roll).
-/// The host is a fixed-height clip window, so the roll never shifts the layout.
+/// Swaps a line of text character by character with an optional transition:
+/// direct (instant), blur (changed characters blur out, then the new text blurs in),
+/// scroll (only the changed characters roll vertically). Characters that did
+/// not change stay perfectly still — the effect never touches them.
+/// The host is a fixed-height clip window so rolls never shift the layout.
 /// </summary>
 internal sealed class TextTransition
 {
@@ -21,125 +24,261 @@ internal sealed class TextTransition
         Scroll,
     }
 
-    private readonly Border _host;
-    private readonly StackPanel _stack;
-    private readonly TranslateTransform _transform;
-    private readonly Func<TextBlock> _lineFactory;
-    private TextBlock _current;
-    private Mode _mode = Mode.Direct;
-    private bool _scrolling;
-    private BlurEffect? _blur;
+    private const double RollMilliseconds = 320;
+    private const double BlurPhaseMilliseconds = 260; // each phase: blur-out then blur-in
+    private const double BlurPeakRadius = 8;
 
-    public TextTransition(Func<TextBlock> lineFactory, double lineHeight)
+    private readonly Border _host; // fixed-height clip window for the character row
+    private readonly StackPanel _row; // horizontal character cells
+    private readonly Func<TextBlock> _charFactory;
+    private readonly BlurEffect _blur = new() { Radius = 0 };
+    private readonly DispatcherTimer _settle = new() { Interval = TimeSpan.FromMilliseconds(RollMilliseconds + 40) };
+    private double _fontSize;
+    private double _lineHeight;
+    private Mode _mode = Mode.Direct;
+    private string _text = "";
+    private int _blurGeneration; // guards against a stale blur-out completion overwriting newer state
+
+    public TextTransition(Func<TextBlock> charFactory, double fontSize)
     {
-        _lineFactory = lineFactory;
-        _transform = new TranslateTransform();
-        _stack = new StackPanel { RenderTransform = _transform };
+        _charFactory = charFactory;
+        _fontSize = fontSize;
+        _lineHeight = Math.Max(8.0, fontSize * 1.35);
+        _row = new StackPanel { Orientation = Orientation.Horizontal };
         _host = new Border
         {
             ClipToBounds = true,
-            Height = lineHeight,
+            Height = _lineHeight,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Child = _stack,
+            Child = _row,
+        };
+        _settle.Tick += (_, _) =>
+        {
+            _settle.Stop();
+            RebuildStatic(_text);
         };
     }
 
     public FrameworkElement Host => _host;
 
-    /// <summary>The text block currently displayed (font size may be updated by the owner).</summary>
-    public TextBlock Current => _current;
-
-    public string CurrentText => _current?.Text ?? "";
+    public string CurrentText => _text;
 
     public void SetMode(Mode mode) => _mode = mode;
 
-    public void SetLineHeight(double lineHeight)
+    /// <summary>Font size changed (band thickness): rebuild the static row at the new size.</summary>
+    public void SetFontSize(double fontSize)
     {
-        _host.Height = lineHeight;
-        foreach (var child in _stack.Children)
-        {
-            if (child is TextBlock tb)
-            {
-                tb.Height = lineHeight;
-            }
-        }
+        _fontSize = fontSize;
+        _lineHeight = Math.Max(8.0, fontSize * 1.35);
+        _host.Height = _lineHeight;
+        RebuildStatic(_text);
     }
 
     /// <summary>Paints the initial line without any transition.</summary>
-    public void SetInitial(TextBlock first)
-    {
-        first.Height = _host.Height;
-        _stack.Children.Add(first);
-        _current = first;
-    }
+    public void SetInitial(string text) => RebuildStatic(text);
 
-    /// <summary>Switches to newText using the configured transition; no-op when unchanged.</summary>
+    /// <summary>Switches to newText; unchanged characters keep their current appearance.</summary>
     public void Change(string newText)
     {
-        if (_current is null || _current.Text == newText)
+        if (_text == newText)
         {
             return;
         }
 
+        string oldText = _text;
+        _text = newText;
+
         switch (_mode)
         {
             case Mode.Blur:
-                _current.Text = newText;
-                StartBlur();
+                StartBlur(oldText, newText);
                 break;
             case Mode.Scroll:
-                StartScroll(newText);
+                StartScroll(oldText, newText);
                 break;
             default:
-                _current.Text = newText;
+                RebuildStatic(newText);
                 break;
         }
     }
 
-    private void StartBlur()
+    private double CharWidth(char c)
     {
-        _blur ??= new BlurEffect { Radius = 7 };
-        _current.Effect = _blur;
-        var anim = new DoubleAnimation(7, 0, TimeSpan.FromMilliseconds(280))
+        TextBlock probe = MakeChar(c);
+        probe.Measure(new Size(double.PositiveInfinity, _lineHeight));
+        return Math.Max(1.0, probe.DesiredSize.Width);
+    }
+
+    private TextBlock MakeChar(char c)
+    {
+        var tb = _charFactory();
+        tb.Text = c.ToString();
+        tb.FontSize = _fontSize;
+        tb.VerticalAlignment = VerticalAlignment.Center;
+        return tb;
+    }
+
+    private void RebuildStatic(string text)
+    {
+        _row.Children.Clear();
+        foreach (char c in text)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            _row.Children.Add(MakeChar(c));
+        }
+    }
+
+    /// <summary>
+    /// Two-phase blur: changed characters of the old text blur out (radius 0 -> peak),
+    /// then the row swaps to the new text and blurs in (peak -> 0). Unchanged characters
+    /// never receive the effect. Length mismatch blurs the whole line as one cell.
+    /// </summary>
+    private void StartBlur(string oldText, string newText)
+    {
+        int generation = ++_blurGeneration;
+        bool[]? changed = null;
+        if (oldText.Length == newText.Length)
+        {
+            changed = new bool[newText.Length];
+            for (int i = 0; i < newText.Length; i++)
+            {
+                changed[i] = oldText[i] != newText[i];
+            }
+        }
+
+        BuildBlurRow(oldText, changed, radius: 0);
+        RunBlurPhase(0, BlurPeakRadius, EasingMode.EaseIn, () =>
+        {
+            if (generation != _blurGeneration)
+            {
+                return; // a newer change superseded this blur-out
+            }
+
+            BuildBlurRow(newText, changed, radius: BlurPeakRadius);
+            RunBlurPhase(BlurPeakRadius, 0, EasingMode.EaseOut, null);
+        });
+    }
+
+    private void BuildBlurRow(string displayed, bool[]? changed, double radius)
+    {
+        _row.Children.Clear();
+        _blur.Radius = radius; // base value before the animation takes over
+
+        if (changed is null)
+        {
+            var whole = _charFactory();
+            whole.Text = displayed;
+            whole.FontSize = _fontSize;
+            whole.VerticalAlignment = VerticalAlignment.Center;
+            whole.Effect = _blur;
+            _row.Children.Add(whole);
+            return;
+        }
+
+        for (int i = 0; i < displayed.Length; i++)
+        {
+            TextBlock tb = MakeChar(displayed[i]);
+            if (changed[i])
+            {
+                tb.Effect = _blur; // shared instance: one animation drives all changed chars
+            }
+
+            _row.Children.Add(tb);
+        }
+    }
+
+    private void RunBlurPhase(double from, double to, EasingMode easing, Action? completed)
+    {
+        var anim = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(BlurPhaseMilliseconds))
+        {
+            EasingFunction = new CubicEase { EasingMode = easing },
         };
+        if (completed is not null)
+        {
+            anim.Completed += (_, _) => completed();
+        }
+
         _blur.BeginAnimation(BlurEffect.RadiusProperty, anim);
     }
 
-    private void StartScroll(string newText)
+    private void StartScroll(string oldText, string newText)
     {
-        if (_scrolling)
+        _row.Children.Clear();
+
+        if (oldText.Length != newText.Length)
         {
-            // Finish an in-flight roll instantly before starting a new one.
-            _stack.Children.Clear();
-            _stack.Children.Add(_current);
-            _transform.BeginAnimation(TranslateTransform.YProperty, null);
-            _transform.Y = 0;
-            _scrolling = false;
+            // Length changed: whole-line roll (old out upward, new in from below).
+            var stack = NewRollStack(oldText, newText);
+            _row.Children.Add(stack);
+            AnimateRoll(stack);
+            _settle.Stop();
+            _settle.Start();
+            return;
         }
 
-        var incoming = _lineFactory();
-        incoming.Text = newText;
-        incoming.Height = _host.Height;
-        _stack.Children.Add(incoming);
+        bool anyChanged = false;
+        for (int i = 0; i < newText.Length; i++)
+        {
+            if (oldText[i] == newText[i])
+            {
+                _row.Children.Add(MakeChar(newText[i])); // unchanged: perfectly still
+                continue;
+            }
 
-        double height = _host.Height;
-        var anim = new DoubleAnimation(0, -height, TimeSpan.FromMilliseconds(320))
+            anyChanged = true;
+            double width = Math.Max(CharWidth(oldText[i]), CharWidth(newText[i]));
+            var cell = new Border
+            {
+                Width = width,
+                Height = _lineHeight,
+                ClipToBounds = true,
+                Child = NewRollStack(oldText[i].ToString(), newText[i].ToString()),
+            };
+            _row.Children.Add(cell);
+        }
+
+        if (!anyChanged)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        };
-        _scrolling = true;
-        anim.Completed += (_, _) =>
+            return;
+        }
+
+        foreach (var child in _row.Children)
         {
-            _stack.Children.Clear();
-            _stack.Children.Add(incoming);
-            _transform.BeginAnimation(TranslateTransform.YProperty, null);
-            _transform.Y = 0;
-            _current = incoming;
-            _scrolling = false;
+            if (child is Border { Child: StackPanel stack })
+            {
+                AnimateRoll(stack);
+            }
+        }
+
+        _settle.Stop();
+        _settle.Start();
+    }
+
+    private StackPanel NewRollStack(string topText, string bottomText)
+    {
+        var stack = new StackPanel { Orientation = Orientation.Vertical };
+        foreach (string part in new[] { topText, bottomText })
+        {
+            var tb = _charFactory();
+            tb.Text = part;
+            tb.FontSize = _fontSize;
+            tb.Height = _lineHeight;
+            tb.VerticalAlignment = VerticalAlignment.Center;
+            tb.HorizontalAlignment = HorizontalAlignment.Center;
+            stack.Children.Add(tb);
+        }
+
+        return stack;
+    }
+
+    private void AnimateRoll(StackPanel stack)
+    {
+        var transform = new TranslateTransform();
+        stack.RenderTransform = transform;
+        var anim = new DoubleAnimation(0, -_lineHeight, TimeSpan.FromMilliseconds(RollMilliseconds))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
         };
-        _transform.BeginAnimation(TranslateTransform.YProperty, anim);
+        transform.BeginAnimation(TranslateTransform.YProperty, anim);
     }
 }

@@ -105,21 +105,19 @@ public sealed class ClockWidget : ISparkWidget
             return Math.Max(8.0, bandDip * sizePercent / 100.0 * 0.75);
         }
 
-        // One-line text with the configured change transition (direct / blur / scroll).
-        Func<TextBlock> lineFactory = () => new TextBlock
+        // Per-character text with the configured change transition (direct / blur / scroll):
+        // only characters that actually change get the effect, unchanged digits stay still.
+        Func<TextBlock> charFactory = () => new TextBlock
         {
             FontFamily = new FontFamily(fontFamily),
             FontWeight = weight,
-            FontSize = ComputeFontSize(),
             Foreground = brush,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var transition = new TextTransition(lineFactory, Math.Max(8.0, ComputeFontSize() * 1.35));
+        var transition = new TextTransition(charFactory, ComputeFontSize());
         transition.SetMode(transitionMode);
-        var initialLine = lineFactory();
-        initialLine.Text = DateTime.Now.ToString(format);
-        transition.SetInitial(initialLine);
+        transition.SetInitial(DateTime.Now.ToString(format));
 
         var root = new Border
         {
@@ -180,9 +178,7 @@ public sealed class ClockWidget : ISparkWidget
         void OnEnvironmentChanged()
         {
             brush.Color = context.Environment.ForegroundColor;
-            double fontSize = ComputeFontSize(); // band thickness may have changed with the profile
-            transition.Current.FontSize = fontSize;
-            transition.SetLineHeight(Math.Max(8.0, fontSize * 1.35));
+            transition.SetFontSize(ComputeFontSize()); // band thickness may have changed with the profile
         }
 
         void OnClicked(object sender, MouseButtonEventArgs e)

@@ -55,22 +55,19 @@ public sealed class BasaltSpeedWidget : ISparkWidget
             _ => TextTransition.Mode.Direct,
         };
 
-        // The speed line goes through a transition host (direct / blur / scroll); the state
-        // sub-line swaps instantly since it changes rarely.
-        Func<TextBlock> lineFactory = () => new TextBlock
+        // The speed line goes through a per-character transition host (direct / blur / scroll):
+        // only digits that actually change get the effect; the state sub-line swaps instantly.
+        Func<TextBlock> charFactory = () => new TextBlock
         {
             FontFamily = new FontFamily("Segoe UI"),
             FontWeight = FontWeights.SemiBold,
-            FontSize = 44,
             Foreground = foreground,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var transition = new TextTransition(lineFactory, 44 * 1.35);
+        var transition = new TextTransition(charFactory, 44);
         transition.SetMode(transitionMode);
-        var initialLine = lineFactory();
-        initialLine.Text = "…";
-        transition.SetInitial(initialLine);
+        transition.SetInitial("…");
 
         var sub = new TextBlock
         {
